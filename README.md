@@ -58,6 +58,7 @@ build\Debug\app.exe
 * https://tie.digitraffic.fi/swagger/#/
 * https://www.digitraffic.fi/en/api-status/
 * https://data.tampere.fi/data/fi/dataset/tampereen-keskustan-maksulliset-pysakointialueet
+    * There is also bunch of other data available at [data.tampere](https://data.tampere.fi/data/fi/group/)
 
 
 ### Other reference implementations on similiar topic / data
