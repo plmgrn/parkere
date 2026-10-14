@@ -28,6 +28,16 @@ build\Debug\app.exe
     - [ ] And how to tie it with rest of the app
 - [ ] Check API functionality
 - [ ] Think about how to form the estimation of available parking spaces
+    - [ ] Ensure the API sources cite correct parking space locations
+        * (make sure the data is up-to-date)
+    - [ ] How to determine a baseline availability to compare/calculate against
+        * E.g. there are always some cars parked, but how many and where
+    - [ ] How to determine the portion of incoming traffic that will use public parking
+        * Need to estimate the amount of residents in the area vs visitors
+            * Could use traffic data on vehicles departing in the mornings (workers) with returning vehicle amounts
+                * This needs to take account of variables like weekdays/holiday season/etc.
+            * Another possibility is historical data analysis
+                * Traffic data from 2010 ->, available @ https://tie.digitraffic.fi/ui/tms/history/
 - [ ] Decide the UI framework
 - [ ] Figure out what should be used for HTTP requests
     * curl/libcurl is the first obvious choice
@@ -40,3 +50,23 @@ build\Debug\app.exe
 * https://tie.digitraffic.fi/swagger/#/
 * https://www.digitraffic.fi/en/api-status/
 * https://data.tampere.fi/data/fi/dataset/tampereen-keskustan-maksulliset-pysakointialueet
+
+
+### Other reference implementations on similiar topic / data
+* [Parkkikartta Tampere](https://avoindata.suomi.fi/data/en_GB/showcase/arkkikarttaampere)
+    * [The actual website](https://parkkikartta.iiroaarn.io/)
+    * **NOTES**
+        * Only shows the parking spaces
+        * Broken (Doesn't show all data)
+        * UI readability weak
+* [Parkkiin](https://parkkiin.com/en/free-parking-tampere)
+    * **NOTES**
+        * Full AI implementation (based on UI look)
+        * UI/UX in the map view isn't the best
+* [Parkopedia](https://fi.parkopedia.com/parking/tampere/)
+    * **NOTES**
+        * Nicer UI
+        * Options for different views
+        * Gives price data
+        * Gives travel estimates from parking space to destination
+        * Shows only paid parking :DD
