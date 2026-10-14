@@ -42,6 +42,14 @@ build\Debug\app.exe
 - [ ] Figure out what should be used for HTTP requests
     * curl/libcurl is the first obvious choice
     * Possibility of different platforms? -> Needs multitarget installation scripts
+- [ ] License of the software
+    * as per assignment instructions:
+        ```
+        The repositories should have clear LICENCE and README files, noting ownership and usage
+        rights agreed jointly by group members, as well as the environment required to run the software,
+        and what files need to be executed and for which purpose. 
+        ```
+    * We need a license that prevents any1 stealing this grand piece of technology, which was achieved with hard work
 
 
 
