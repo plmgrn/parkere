@@ -18,7 +18,7 @@ build\Debug\app.exe
 ```
 
 ## Python API check
-* needs requests 
+* needs requests (can use pip for installing)
     ```pip install requests```
 * run script:
     ```python scripts/check_apis.py```
