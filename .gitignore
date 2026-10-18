@@ -1,5 +1,5 @@
 build/
-
+.DS_Store
 ##Added a folder for my convenience to put course/ Group assignment stuff in
 ##Gitignored selfisly
 course/

@@ -1,22 +1,29 @@
-# [Application name] – Design Document
+# Parker's Map – Design Document
 
-COMP.SE.110 Software Design, 2026–2027
-Group: [group name/number]
-Members: [Name 1], [Name 2], [Name 3], [Name 4]
-Version: Prototype (proto-version), 23.10.2026
+COMP.SE.110 Software Design, 2026
+Group: TAOP
+Members: Pietari Vähäkuopus, Otto Palmgren, Tatu Paukkeri, Atte Toivanen
+Version: Prototype 23.10.2026
 
 ---
 
 ## 1. Overview
 
-<!-- 2–4 sentences: what the application does, for whom, and why the chosen data is worth combining. -->
+Parker's Map is a map-based desktop application that helps a driver decide where to park in Tampere city centre. It shows the city's parking areas on a map and gives each area an occypancy estimate, for example "LIKELY FREE", "FILLIGN UP", "LIKELY FULL" for a chosen date and time. The estimate is calculated by combining the parking area data with traffic volumes from Digitraffic and, optionally, weather data from the Finnish Meteorological Institute FMI. 
+
+No open real-time occupancy data exist for most street parking in Tampere, so the occupancy estimate is the value the application adds. It is derived from indirect signals (traffic towards the centre, time of day, weather) rather than read from single source. 
+
+### 1.1 Existing solutions
+
+| Service | What it does | Gap we address |
+|---|---|---|
+| Parkkikartta Tampere | Shows parking areas on a map | No occupancy information, incomplete data, weak readability |
+| Parkkiin | Lists free parking in Tampere | Map view UI/UX is weak, no occupancy information |
+| Parkopedia | Prices, several views, travel time to destination | Covers paid parking facilities only, no estimate based on traffic or weather |
 
 ## 2. Prototype
 
-<!-- State which option you chose (1: UI sketch, 2: rough implementation, 3: something in between).
-Add screenshots and link to Figma or the prototype code. Show transitions between views. -->
 
-**Prototype type:** [Option 1 / 2 / 3]
 
 **Link:** [Figma link / path in repository]
 
@@ -40,18 +47,32 @@ Add screenshots and link to Figma or the prototype code. Show transitions betwee
 
 ### 3.1 Use case
 
-<!-- Describe what the user does with the application, step by step. -->
+1. The user opens the application. The map shows the parking areas of Tampere city centre, coloured by the occupancy estimate for the current time. 
+2. The user changes the date and time, for example to Saturday at 14:00. The occupancy estimates update. 
+3. The user turns on the traffic layer to see the measurement stations and their current traffic volumes. 
+4. The user clicks a parking area. The detail panel shows the area's information and a chart of the occupancy estimate over the day, next to the traffic volume and precipitation. 
+5. The user filters the map, for example to show only areas in a certain payment zone, and picks a parking area. 
 
 ### 3.2 Data sources
 
-| API | Data used | Format | Authentication | Notes |
+| Data source | Data used | Format | Authentication | Notes |
 |---|---|---|---|---|
-| [API 1] | | JSON/XML | None | |
-| [API 2] | | | | |
+| Tampere: paid parking areas in the city centre (City of Tampere, GeoServer WFS) | Parking area polygons and attributes | GeoJSON via WFS | None | Static data, last updated 2019. Native coordinates ETRS-GK24 (EPSG:3878). License CC BY 4.0 |
+| Digitraffic road traffic, TMS (LAM) (Fintraffic) | Station locations; vehicle counts and average speeds per direction | JSON / GeoJSON; history as CSV | None (Digitraffic-User header recommended) | Real-time data plus daily raw CSV files for history |
+| FMI open data (optional) | Temperature, precipitation; observations and forecast | XML (WFS) | None | Third data source if time allows |
 
 ### 3.3 Combining the data
 
-<!-- How the data from different sources is linked (e.g. by location and time) and what the combination tells the user. -->
+The data is linkey by location and time: 
+* Location: each parking area is assigned the nearest TMS station on the main roads leading to the city centre. 
+* Time: the user's selected date and time determines which traffic and weather values are used. 
+
+The occupancy estimate is calculated as a score from 0 to 100, from three parts: 
+
+1. Base profile by time: typical demand by weekday and hour. Higher on weekday working hours and saturday afternoons.
+2. Traffic factor: traffic volume at the assigned stations. More traffic towards the centre than usual raises the estimate. 
+3. Weather factor (optional): rain, snow or cold raises the estimate, since more people drie instead of walking or cycling. 
+
 
 ### 3.4 API testing
 
@@ -72,53 +93,17 @@ Add screenshots and link to Figma or the prototype code. Show transitions betwee
 
 ## 5. Architecture
 
+
+
 ### 5.1 Main components
 
-| Component | Responsibility |
-|---|---|
-| UI / View | Displays views and visualizations, takes user input |
-| Controller | Handles user actions, coordinates data fetching |
-| Data source interface | Common interface for all APIs, makes adding new sources easy |
-| API clients ([API 1], [API 2]) | Fetch and parse data from each API |
-| Data model | Combined, source-independent data representation |
-| Visualization | Turns model data into charts/maps |
 
 ### 5.2 Component diagram
 
-```mermaid
-flowchart LR
-    UI[UI / View] --> C[Controller]
-    C --> DS[DataSource interface]
-    DS --> A1[API 1 client]
-    DS --> A2[API 2 client]
-    A1 --> M[Data model]
-    A2 --> M
-    M --> V[Visualization]
-    V --> UI
-```
 
 ### 5.3 Interaction example
 
-<!-- Sequence diagram of one key flow, e.g. the user changes the date and the views update. -->
 
-```mermaid
-sequenceDiagram
-    actor User
-    participant UI
-    participant Controller
-    participant API1 as API 1 client
-    participant API2 as API 2 client
-    participant Model
-
-    User->>UI: Select date / location
-    UI->>Controller: requestData(params)
-    Controller->>API1: fetch(params)
-    Controller->>API2: fetch(params)
-    API1-->>Model: parsed data
-    API2-->>Model: parsed data
-    Model-->>UI: combined data
-    UI-->>User: Updated visualization
-```
 
 ### 5.4 Extensibility
 
@@ -128,12 +113,12 @@ sequenceDiagram
 
 ### 6.1 Prototype and initial design
 
-| Member | Contribution |
+| Member | Prototype and initial design |
 |---|---|
-| [Name 1] | |
-| [Name 2] | |
-| [Name 3] | |
-| [Name 4] | |
+| Tatu Paukkeri | Figma prototype: views, transitions between them |
+| Atte Toivanen | Design document: chapters 1 - 6 |
+| Pietari Vähäkuopus | Design document:  |
+| Otto Palmgren | GitHub repository setup, API testing, design document section 3.4 |
 
 ### 6.2 Responsibilities going forward
 
@@ -146,9 +131,13 @@ sequenceDiagram
 
 ## 7. Use of AI tools
 
-| Tool | Used by | Used for | How the output was checked |
+
+| Member | Tool | Used for | How the output was used |
 |---|---|---|---|
-| | | | |
+| Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group |
+| Tatu Paukkeri | [tool / none] | | |
+| Pietari Vähäkuopus | [tool / none] | | |
+| Otto Palmgren | [tool / none] | | |
 
 <!-- Be specific: which parts were AI-assisted, what prompts were used in general terms, and what you changed. Keep logs/prompts available in case the TA asks. -->
 
