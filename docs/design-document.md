@@ -1,4 +1,4 @@
-# Parker's Map – Design Document
+# Parkere – Design Document
 
 COMP.SE.110 Software Design, 2026
 Group: TAOP
@@ -9,7 +9,7 @@ Version: Prototype 23.10.2026
 
 ## 1. Overview
 
-Parker's Map is a map-based desktop application that helps a driver decide where to park in Tampere city centre. It shows the city's parking areas on a map and gives each area an occypancy estimate, for example "LIKELY FREE", "FILLIGN UP", "LIKELY FULL" for a chosen date and time. The estimate is calculated by combining the parking area data with traffic volumes from Digitraffic and, optionally, weather data from the Finnish Meteorological Institute FMI. 
+Parkere a map-based desktop application that helps a driver decide where to park in Tampere city centre. It shows the city's parking areas on a map and gives each area an occypancy estimate, for example "LIKELY FREE", "FILLIGN UP", "LIKELY FULL" for a chosen date and time. The estimate is calculated by combining the parking area data with traffic volumes from Digitraffic and, optionally, weather data from the Finnish Meteorological Institute FMI. 
 
 No open real-time occupancy data exist for most street parking in Tampere, so the occupancy estimate is the value the application adds. It is derived from indirect signals (traffic towards the centre, time of day, weather) rather than read from single source. 
 
