@@ -24,12 +24,14 @@ TAMPERE_PACKAGE = (
     "https://data.tampere.fi/data/api/3/action/package_show"
     "?id=tampereen-keskustan-maksulliset-pysakointialueet"
 )
+TAMPERE_TRAFFIC_API = "http://trafficlights.tampere.fi/api/v1"
 
 DIGITRAFFIC_HEADERS = {
     "Digitraffic-User": APP_ID,
     "Accept-Encoding": "gzip",  # compression is mandatory, otherwise HTTP 406
 }
 GENERIC_HEADERS = {"User-Agent": APP_ID}
+TAMPERE_TRAFFIC_HEADERS = {"User-Agent": APP_ID}
 
 ctx: dict[str, Any] = {}  # values passed from one check to a later one
 
@@ -70,6 +72,54 @@ def v_ckan_package(data: Any) -> None:
     ctx["tampere_geojson_url"] = geojson[0]["url"]
 
 
+def v_tampere_detector_metadata(data: Any) -> None:
+    assert isinstance(data, dict), "top level is not a JSON object"
+    results = data.get("results")
+    assert isinstance(results, list), "results is missing or is not a list"
+    assert results, "detector metadata is empty"
+    assert all(isinstance(item.get("device"), str) and isinstance(item.get("detector"), str)
+               for item in results if isinstance(item, dict)), "invalid detector metadata entry"
+    assert all(isinstance(item, dict) for item in results), "detector metadata contains a non-object"
+    devices = {item["device"] for item in results}
+    print(f"      {len(results)} detectors across {len(devices)} devices")
+
+
+def v_tampere_measurements(value_fields: tuple[str, ...]) -> Callable[[Any], None]:
+    def validate(data: Any) -> None:
+        assert isinstance(data, dict), "top level is not a JSON object"
+        assert isinstance(data.get("requestFilters"), dict), "requestFilters is missing or invalid"
+        assert isinstance(data.get("responseTs"), str), "responseTs is missing or invalid"
+        assert isinstance(data.get("meta"), dict), "meta is missing or invalid"
+        results = data.get("results")
+        assert isinstance(results, list), "results is missing or is not a list"
+        for item in results:
+            assert isinstance(item, dict), "measurement is not a JSON object"
+            for field in ("device", "detector", "tsPeriodEnd", "countPeriod", *value_fields):
+                assert field in item, f"measurement has no {field}"
+        print(f"      {len(results)} current measurements")
+        if results:
+            print("      sample:", {key: results[0][key] for key in
+                                    ("device", "detector", "tsPeriodEnd", *value_fields)})
+    return validate
+
+
+def v_tampere_queue_measurements(data: Any) -> None:
+    assert isinstance(data, dict), "top level is not a JSON object"
+    assert isinstance(data.get("requestFilters"), dict), "requestFilters is missing or invalid"
+    assert isinstance(data.get("responseTs"), str), "responseTs is missing or invalid"
+    if "meta" in data:
+        assert isinstance(data["meta"], dict), "meta is invalid"
+    results = data.get("results")
+    assert isinstance(results, list), "results is missing or is not a list"
+    for item in results:
+        assert isinstance(item, dict), "measurement is not a JSON object"
+        for field in ("device", "detector", "tsPeriodEnd"):
+            assert field in item, f"measurement has no {field}"
+    print(f"      {len(results)} current measurements")
+    if results:
+        print("      sample:", results[0])
+
+
 # ---------- check definitions ----------
 
 @dataclass
@@ -95,6 +145,15 @@ CHECKS = [
           DIGITRAFFIC_HEADERS, None, content_type="html"),
     Check("Digitraffic API status docs", "https://www.digitraffic.fi/en/api-status/",
           GENERIC_HEADERS, None, content_type="html"),
+    Check("Tampere traffic-light detector metadata",
+          f"{TAMPERE_TRAFFIC_API}/trafficAmount/metadata",
+          TAMPERE_TRAFFIC_HEADERS, v_tampere_detector_metadata),
+    Check("Tampere traffic-light volumes", f"{TAMPERE_TRAFFIC_API}/trafficAmount",
+          TAMPERE_TRAFFIC_HEADERS, v_tampere_measurements(("trafficAmount",))),
+    Check("Tampere traffic-light congestion", f"{TAMPERE_TRAFFIC_API}/congestion",
+          TAMPERE_TRAFFIC_HEADERS, v_tampere_measurements(("congestionCount", "periodAmount"))),
+    Check("Tampere traffic-light queue lengths", f"{TAMPERE_TRAFFIC_API}/queueLength",
+          TAMPERE_TRAFFIC_HEADERS, v_tampere_queue_measurements),
     Check("Tampere CKAN package", TAMPERE_PACKAGE, GENERIC_HEADERS, v_ckan_package),
     Check("Tampere parking GeoJSON", lambda: ctx["tampere_geojson_url"],
           GENERIC_HEADERS, v_feature_collection),
