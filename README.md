@@ -22,6 +22,18 @@ build\Debug\app.exe
     ```pip install requests```
 * run script:
     ```python scripts/check_apis.py```
+* includes live checks for Tampere traffic-light detector metadata, traffic volumes,
+  congestion, and queue lengths. These checks validate JSON structure; live readings
+  can be empty for some measurement types or time windows.
+
+## Traffic map export
+Run `python scripts/export_tms_map.py` to generate `tms_map.html` and
+`tms_stations.geojson`. The map includes current traffic-light detector amounts at
+their linked City of Tampere intersection locations, alongside Digitraffic TMS
+stations. TMS station popups also show current five-minute rolling vehicle-count
+readings for Direction 1 and Direction 2 when available. Intersection markers use the
+published intersection coordinates rather than exact detector locations; devices
+without a matching location are reported.
 
 ## TODO
 - [ ] Need to decide on what map base to use
@@ -57,6 +69,7 @@ build\Debug\app.exe
 * https://www.digitraffic.fi/en/road-traffic/lam/
 * https://tie.digitraffic.fi/swagger/#/
 * https://www.digitraffic.fi/en/api-status/
+* https://data.tampere.fi/data/fi/dataset/tampereen-liikennevalorajapinta
 * https://data.tampere.fi/data/fi/dataset/tampereen-keskustan-maksulliset-pysakointialueet
     * There is also bunch of other data available at [data.tampere](https://data.tampere.fi/data/fi/group/)
 
