@@ -3,3 +3,5 @@ build/
 ##Added a folder for my convenience to put course/ Group assignment stuff in
 ##Gitignored selfisly
 course/
+
+__pycache__
