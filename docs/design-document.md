@@ -51,6 +51,8 @@ Gives an overview of available traffic data to base our approach on the project 
 
 ![Map_with_datapoints](../media/screenshots/demo_script_map.png)
 
+Note that this is not a view that will be in the final product, as this shows traffic measurement points.
+
 ## 3. Use case and data sources
 
 ### 3.1 Use case
