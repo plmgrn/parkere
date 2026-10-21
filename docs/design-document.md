@@ -43,6 +43,14 @@ No open real-time occupancy data exist for most street parking in Tampere, so th
 | User can adjust parameters (date, location, …) | |
 | User can select which data is shown | |
 
+### 2.3 API test prototype
+
+Demonstrates the fetched traffic measurement points on a map, along with data of the traffic.
+
+Gives an overview of available traffic data to base our approach on the project off of.
+
+![Map_with_datapoints](../media/screenshots/demo_script_map.png)
+
 ## 3. Use case and data sources
 
 ### 3.1 Use case
