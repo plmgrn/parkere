@@ -76,7 +76,28 @@ The occupancy estimate is calculated as a score from 0 to 100, from three parts:
 
 ### 3.4 API testing
 
-<!-- What you tested and how (e.g. scripts/ folder), and what you found: limits, response sizes, problems. -->
+The APIs the project might use have been tested methodically with scripts checking status and data the APIs return.
+For traffic estimates the data has been eye-checked to seem valid, along with placing the datapoints on a map, providing an overview for further ideation on the parking estimation and areas.
+
+The script checks HTTP status and response type, parses JSON, and validates key fields and geometry. It reports compact counts and field coverage, plus response time and size. `WARN` means the endpoint responded but has null measurement values or no current measurements; it is not a request failure. Numeric ranges are observed values, not judgments of accuracy or acceptable limits.
+
+| API / service tested | Data validation summary | Time | Type | Size | Status | Verdict |
+|---|---|---:|---|---:|---| --- |
+| TMS stations | 521; valid IDs and coordinates 521/521 | 172 ms | JSON | 209.8 kB | PASS | Good |
+| TMS sensors | 103; IDs/names 103/103; units 96/103 | 177 ms | JSON | 50.3 kB | PASS | Good |
+| TMS sensor constants | 510 stations; numeric constants 3,708/3,708 | 160 ms | JSON | 463.3 kB | PASS | Good |
+| TMS data for station 23101 | 24 sensor values; numeric/timestamp coverage 24/24 | 160 ms | JSON | 6.7 kB | PASS | Good |
+| Digitraffic Swagger UI | Page returned | 37 ms | HTML | 3.3 kB | PASS | Good |
+| Digitraffic status page | Page returned | 28 ms | HTML | 92.5 kB | PASS | Good |
+| Digitraffic API status docs | Page returned | 27 ms | HTML | 41.5 kB | PASS | Good |
+| Tampere traffic-light detector metadata | 1,531 detectors / 169 devices; unique IDs 1,531/1,531 | 67 ms | JSON | 59.1 kB | PASS | Good |
+| Tampere traffic-light volumes | 1,262; metadata/timestamps 1,262/1,262; numeric values 1,246/1,262 | 66 ms | JSON | 172.2 kB | WARN | Some measurement points might not give full data |
+| Tampere traffic-light congestion | 920; metadata/timestamps 920/920; numeric values 1,814/1,840 | 63 ms | JSON | 142.0 kB | WARN | Some measurement points might not give full data |
+| Tampere traffic-light queue lengths | No current measurements | 48 ms | JSON | 134 B | WARN | No data, but it might not be needed / used in the project |
+| Tampere CKAN package | 5 resources; GeoJSON listed | 266 ms | JSON | 22.0 kB | PASS | Good |
+| Tampere parking GeoJSON | 3,211 features; valid geometries 3,211/3,211 | 188 ms | JSON | 3.63 MB | PASS | Good |
+
+Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response times may change on rerun.
 
 ## 4. Technologies
 
