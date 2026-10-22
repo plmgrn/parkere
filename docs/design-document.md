@@ -25,7 +25,7 @@ No open real-time occupancy data exist for most street parking in Tampere, so th
 
 
 
-**Link:** [Figma link / path in repository]
+**Link:** [Figma link](https://www.figma.com/make/QgyllOAFfrif0U4BvwwykR/Parkere-prototype?fullscreen=1&t=fOYXTNPh03GCjKKe-1&code-node-id=0-6)
 
 ### 2.1 Views
 
