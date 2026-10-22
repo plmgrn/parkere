@@ -128,21 +128,20 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 
 ## 5. Architecture
 
-
-
 ### 5.1 Main components
 
+At the high level, the application is designed in a layered manner. The backend of the application is responsible for fetching and processing data from third-party APIs. The frontend is built on top of the backend and provides the UI for the application. A proxy may be added if the frontend can not or should not directly use the interface provided by ParkereAPI.
 
-### 5.2 Component diagram
+![Component diagram](../media/screenshots/structure.png)
 
+The backend of the application is designed to allow for additional data or external APIs to be easily added. To implement its API, the backend uses multiple DataSources. The DataSource interface is an implementation of the strategy pattern, and so allows for concrete DataSources to be used interchangeably. A concrete DataSource class fetches data from the external APIs and converts it to a format internal to the backend. The ParkereAPI class acts as a facade for the DataSources.
 
-### 5.3 Interaction example
+### 5.2 Interaction example
 
+An interaction where the user sets the date and time in the user interface, which results in the occupancy estimates updating.
 
+![Sequence diagram](../media/screenshots/sequence.png)
 
-### 5.4 Extensibility
-
-<!-- How a new API or new data type is added (e.g. implement the DataSource interface and register it). Mention design patterns you plan to use. -->
 
 ## 6. Division of labour
 
@@ -152,7 +151,7 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 |---|---|
 | Tatu Paukkeri | Figma prototype: views, transitions between them |
 | Atte Toivanen | Design document: chapters 1 - 6 |
-| Pietari Vähäkuopus | Design document:  |
+| Pietari Vähäkuopus | Design document: chapter 5 |
 | Otto Palmgren | GitHub repository setup, API testing, design document section 3.4 |
 
 ### 6.2 Responsibilities going forward
