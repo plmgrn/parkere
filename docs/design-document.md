@@ -170,7 +170,7 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 | Member | Tool | Used for | How the output was used |
 |---|---|---|---|
 | Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group |
-| Tatu Paukkeri | [tool / none] | | |
+| Tatu Paukkeri | Figma agent, Figma Make | Drafting the first design of the application from the group's topic and data sources; creating the prototype from the design and design document | Reviewed and edited by the group |
 | Pietari Vähäkuopus | [tool / none] | | |
 | Otto Palmgren | [tool / none] | | |
 
