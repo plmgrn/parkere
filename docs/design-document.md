@@ -29,7 +29,10 @@ No open real-time occupancy data exist for most street parking in Tampere, so th
 
 ### 2.1 Views
 
-![Main view](images/main-view.png)
+![Main view](media/screenshots/main_view.png)
+![Flashcard](media/screenshots/flashcard.png)
+![List of the parking spots](media/screenshots/list_of_parks.png)
+![Toggles](media/screenshots/toggles.png)
 
 <!-- Briefly describe each view and how the user moves between them. -->
 
