@@ -37,11 +37,11 @@ No open real-time occupancy data exist for most street parking in Tampere, so th
 
 | Requirement | How it is shown in the prototype |
 |---|---|
-| Data from multiple APIs | |
-| Data combined meaningfully | |
-| Visualizations (graphs, maps, …) | |
-| User can adjust parameters (date, location, …) | |
-| User can select which data is shown | |
+| Data from multiple APIs | Parking, traffic and weather data are all visualized in the prototype. |
+| Data combined meaningfully | Parking and traffic data points are demonstrated on a map. Each parking area has an occupancy estimate which is calculated by combining the parking area data with traffic volumes. |
+| Visualizations (graphs, maps, …) | Data points on a map, each parking area has a "detail panel", color coding. |
+| User can adjust parameters (date, location, …) | User can filter parking areas by name, parking zones and paid/disc. Date and time can be adjusted. |
+| User can select which data is shown | Traffic data layer can be enabled/disabled. |
 
 ### 2.3 API test prototype
 
