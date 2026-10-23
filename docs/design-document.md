@@ -171,7 +171,7 @@ An interaction where the user sets the date and time in the user interface, whic
 | Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group |
 | Tatu Paukkeri | Figma agent, Figma Make | Drafting the first design of the application from the group's topic and data sources; creating the prototype from the design and design document | Reviewed and edited by the group |
 | Pietari Vähäkuopus | [tool / none] | | |
-| Otto Palmgren | [tool / none] | | |
+| Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
 
 <!-- Be specific: which parts were AI-assisted, what prompts were used in general terms, and what you changed. Keep logs/prompts available in case the TA asks. -->
 
