@@ -74,6 +74,7 @@ Note that this is not a view that will be in the final product, as this shows tr
 | Tampere: paid parking areas in the city centre (City of Tampere, GeoServer WFS) | Parking area polygons and attributes | GeoJSON via WFS | None | Static data, last updated 2019. Native coordinates ETRS-GK24 (EPSG:3878). License CC BY 4.0 |
 | Digitraffic road traffic, TMS (LAM) (Fintraffic) | Station locations; vehicle counts and average speeds per direction | JSON / GeoJSON; history as CSV | None (Digitraffic-User header recommended) | Real-time data plus daily raw CSV files for history |
 | FMI open data (optional) | Temperature, precipitation; observations and forecast | XML (WFS) | None | Third data source if time allows |
+| Tampere traffic-light API | Traffic / vehicle counts in traffic light junctions | JSON | None | Main source of data for pinpoint accuracy on traffic amounts. Some data values / points vary in what data is available. |
 
 ### 3.3 Combining the data
 
