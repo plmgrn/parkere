@@ -7,6 +7,8 @@ Version: Prototype 23.10.2026
 
 ---
 
+## Table of Contents
+
 ## 1. Overview
 
 Parkere a map-based desktop application that helps a driver decide where to park in Tampere city centre. It shows the city's parking areas on a map and gives each area an occypancy estimate, for example "LIKELY FREE", "FILLIGN UP", "LIKELY FULL" for a chosen date and time. The estimate is calculated by combining the parking area data with traffic volumes from Digitraffic and, optionally, weather data from the Finnish Meteorological Institute FMI. 
@@ -143,6 +145,18 @@ An interaction where the user sets the date and time in the user interface, whic
 
 ![Sequence diagram](../media/screenshots/sequence.png)
 
+### 5.3 Class diagram
+
+### 5.4 Internal interfaces and information flow
+
+### 5.5 Components and responsibilities
+
+### 5.6 Internal structure of the components
+
+### 5.7 Third-party libraries and where they are used
+
+### 5.8 Design decisions and rationale
+
 
 ## 6. Division of labour
 
@@ -164,6 +178,10 @@ An interaction where the user sets the date and time in the user interface, whic
 | [Name 3] | |
 | [Name 4] | |
 
+### 6.3 Contributions by the midterm
+
+### 6.4 Deviations from the planned division of labour
+
 ## 7. Use of AI tools
 
 
@@ -176,6 +194,20 @@ An interaction where the user sets the date and time in the user interface, whic
 
 <!-- Be specific: which parts were AI-assisted, what prompts were used in general terms, and what you changed. Keep logs/prompts available in case the TA asks. -->
 
-## 8. Open questions and next steps
+## 8. Self-evaluation
+
+### 8.1 Sticking to the original design
+
+### 8.2 Implementing features according to the plan
+
+### 8.3 Design quality
+
+### 8.4 Changes made to the design since the prototype
+
+### 8.5 Anticipated changes for the remaining features
+
+### 8.6 Individual tasks accomplished or changed per member
+
+## 9. Open questions and next steps
 
 <!-- Decisions still open, risks, questions for the TA meeting. -->
