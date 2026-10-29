@@ -67,7 +67,7 @@ src/
 
 - **Älä muokkaa `docs/`-kansiota**, erityisesti `docs/design-document.md`. Kurssi edellyttää, että suunnitteludokumentti kirjoitetaan ilman generatiivista tekoälyä.
 - **Älä muokkaa `src/data/`-kansiota** kysymättä ensin. Se on muiden ryhmäläisten vastuulla.
-- **Älä commitoi, pushaa tai luo tageja** ilman erillistä pyyntöä. Kehityshaara on `develop`. Tagi `midterm-submission` luodaan vain käyttäjän pyynnöstä.
+- **Älä commitoi, pushaa tai luo tageja** ilman erillistä pyyntöä. Kehityshaara on `userInterface`. Tagi `midterm-submission` luodaan vain käyttäjän pyynnöstä.
 - Älä ylikirjoita olemassa olevia tiedostoja kysymättä.
 
 ## Kääntäminen ja ajaminen
