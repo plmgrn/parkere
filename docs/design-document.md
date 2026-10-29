@@ -158,10 +158,23 @@ An interaction where the user sets the date and time in the user interface, whic
 ### 5.8 Design decisions and rationale
 
 #### 5.8.1 UI architecture: Model-View-Controller
-In UI architecture the group decided to go with the MVC. It separates the application into three main logical components **Model**, **View**, and **Controller**.
-This makes the code base easy to maintain. The MVC model component can be tested separately.
-Big advantage is that the components of MVC can be developed simultaneously. 
+For the UI architecture, the group decided to use MVC. It separates the application into three main logical components: **model**, **view** and **controller**.
+This makes the code base easy to maintain. The **model** can be tested separately from the user interface. A big advantage is that the components of MVC can be developed simultaneously. In our case, this matters most
+at the boundary between the UI and the backend. Since the **controller** depends only on the **IParkereAPI** interface, the UI can be developed against **MockParkereAPI** while the backend is still being implemented. 
 
+In Parkere, the **view** consists of the QML files, such as **ParkingMap.qml** etc. **The controller** is **MapController**, which handles all user actions such as selecting a parking area, changing the date and time and filtering and toggling map layers. 
+**The model** consists of C++ classes that hold the data and the state of the UI, such as **ParkingAreaListModel** etc. The UI forms a layer on top of the backend described in section **5.1**, and the **controller** is the only part of the UI that calls the backend. 
+
+In our initial sketch, the data combiner was connected directly to the map view of the UI , and there was no **controller**. 
+We abandoned this approach because the data side would have depended on the user interface, and there was no clear place to handle user actions. MVC solves both problems. The backend does not know about the UI, and all user actions go through the **controller**.
+
+To keep the structure intact, we follow these dependency rules:
+
+- The View may depend on the Controller and the Models.
+- The Controller may depend on the Models and `IParkereAPI`.
+- The Models depend on neither the Controller nor the View.
+- Nothing depends on the View.
+  
 #### 5.8.2 UI technology: Qt Quick
 #### 5.8.3 Map base: OpenStreetMap via Qt Location
 #### 5.8.4 Interface between UI and backend: IParkereAPI and a mock implementation
