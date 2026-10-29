@@ -157,6 +157,15 @@ An interaction where the user sets the date and time in the user interface, whic
 
 ### 5.8 Design decisions and rationale
 
+#### 5.8.1 UI architecture: Model-View-Controller
+In UI architecture the group decided to go with the MVC. It separates the application into three main logical components **Model**, **View**, and **Controller**.
+This makes the code base easy to maintain. The MVC model component can be tested separately.
+Big advantage is that the components of MVC can be developed simultaneously. 
+
+#### 5.8.2 UI technology: Qt Quick
+#### 5.8.3 Map base: OpenStreetMap via Qt Location
+#### 5.8.4 Interface between UI and backend: IParkereAPI and a mock implementation
+
 
 ## 6. Division of labour
 
