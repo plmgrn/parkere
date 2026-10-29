@@ -176,6 +176,7 @@ To keep the structure intact, we follow these dependency rules:
 - Nothing depends on the View.
   
 #### 5.8.2 UI technology: Qt Quick
+For the UI development we decided to use Qt Quick. It works well with C++ applications and is widely considered the "industry standard". Qt Quick uses QML, which is a declarative language that allows user interfaces to be described in terms of their visual components and how they interact and relate with one another. It is a highly readable language that was designed to enable components to be interconnected in a dynamic manner, and it allows components to be easily reused and customized within a user interface.
 #### 5.8.3 Map base: OpenStreetMap via Qt Location
 #### 5.8.4 Interface between UI and backend: IParkereAPI and a mock implementation
 
