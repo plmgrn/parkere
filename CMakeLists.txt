@@ -1,4 +1,6 @@
-cmake_minimum_required(VERSION 3.16)
-project(traffic_project LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 17)
-add_executable(app src/main.cpp)
+cmake_minimum_required(VERSION 3.21)
+
+# The application is defined in src/CMakeLists.txt
+project(parkere LANGUAGES CXX)
+
+add_subdirectory(src)

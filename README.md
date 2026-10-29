@@ -3,19 +3,50 @@ Estimate and display availability of parking spaces around Tampere (and other?)
 
 Name comes from **Park + Tampere** and **"Park 'ere"**
 
-## Getting started CPP
-for getting the project up and running
+## Getting started (C++ / Qt application)
+The application is a Qt 6 Qt Quick (QML) desktop app. These instructions are for Windows.
 
-### Requirements 
-* cmake
-* C++ 17 
+### Requirements
+* Qt 6.5 or newer, installed with the [Qt Online Installer](https://www.qt.io/download-qt-installer).
+  Select:
+    * a Qt 6.x kit: **MinGW 64-bit** (or **MSVC 2022 64-bit** if Visual Studio 2022 is installed)
+    * the matching compiler under *Build Tools* (e.g. *MinGW 13.1.0 64-bit*) when using MinGW
+    * *CMake* and *Ninja* under *Build Tools* (or install them separately)
+* Qt modules used: **Qt Quick** and **Qt Quick Controls** (both part of the base Qt installation)
+* CMake 3.21 or newer
+* A C++17 compiler (use the same compiler the Qt kit was built with)
 
-### build + run cpp dummy
-```sh
-cmake -B build
+In the commands below, replace the paths with your own Qt installation,
+e.g. `C:/Qt/6.8.3/mingw_64` and `C:/Qt/Tools/mingw1310_64`.
+
+### Build from the command line (MinGW + Ninja)
+Open a terminal (cmd) in the repository root:
+```bat
+set PATH=C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\Ninja;%PATH%
+cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64
 cmake --build build
-build\Debug\app.exe
 ```
+
+With the MSVC kit, run the same commands in the *x64 Native Tools Command Prompt for VS 2022*,
+use `-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64` and leave out `-G Ninja`
+(the executable then ends up in `build\src\Debug\`).
+
+### Run
+The Qt DLLs must be found when the program starts. Either add the Qt kit's `bin` folder to `PATH`:
+```bat
+set PATH=C:\Qt\6.8.3\mingw_64\bin;%PATH%
+build\src\parkere.exe
+```
+or copy the needed Qt libraries next to the executable once with `windeployqt`:
+```bat
+C:\Qt\6.8.3\mingw_64\bin\windeployqt.exe --qmldir src\view build\src\parkere.exe
+build\src\parkere.exe
+```
+
+### Alternative: Qt Creator
+1. Open Qt Creator → *File* → *Open File or Project…* → select `CMakeLists.txt` in the repository root.
+2. Choose a Qt 6.5+ kit and click *Configure Project*.
+3. Build and run with the green *Run* button (Ctrl+R). Qt Creator sets up the paths automatically.
 
 ## Python API check
 * needs requests (can use pip for installing)
