@@ -1,0 +1,4 @@
+#ifndef PARKINGTYPES_H
+#define PARKINGTYPES_H
+
+#endif // PARKINGTYPES_H

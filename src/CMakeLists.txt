@@ -5,7 +5,7 @@ project(parkere VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Location Positioning)
 
 qt_standard_project_setup(REQUIRES 6.5)
 
@@ -18,6 +18,8 @@ qt_add_qml_module(parkere
     VERSION 1.0
     QML_FILES
         view/Main.qml
+        view/ParkingMap.qml
+        SOURCES model/ParkingTypes.h
 )
 
 # Do not open a console window next to the application on Windows
@@ -27,4 +29,6 @@ set_target_properties(parkere PROPERTIES
 
 target_link_libraries(parkere PRIVATE
     Qt6::Quick
+    Qt6::Location
+    Qt6::Positioning
 )

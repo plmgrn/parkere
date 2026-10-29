@@ -11,8 +11,8 @@ Tämän repositorion käyttäjä (Atte) vastaa käyttöliittymästä: sen suunni
 - C++17
 - Qt 6.5 tai uudempi, Qt Quick (QML) käyttöliittymään
 - CMake 3.21 tai uudempi
-- Myöhemmin: Qt Location ja Qt Positioning (OSM-kartta)
-- Kehitysympäristö: Windows
+- Qt Location ja Qt Positioning (OSM-kartta, `MapView` + `osm`-plugin)
+- Kehitysympäristö: Windows, Qt 6.11.3 MinGW 64-bit, Ninja
 
 ## Arkkitehtuuri: MVC
 
@@ -72,12 +72,32 @@ src/
 
 ## Kääntäminen ja ajaminen
 
-Qt:n asennuspolku vaihtelee koneittain. Jos polkua ei tiedetä, kysy käyttäjältä ennen kääntämistä.
+Käännetään aina repositorion juuresta: juuren `CMakeLists.txt` ohjaa `src/`-kansioon (`add_subdirectory(src)`), ja sama tapa on README:ssä. Ohjelma syntyy polkuun `build/src/parkere.exe`.
 
-```
-cmake -B build -S src -DCMAKE_PREFIX_PATH=<Qt-asennuspolku, esim. C:/Qt/6.x.x/msvc2022_64>
+Qt:n asennuspolku vaihtelee koneittain. Atten koneella:
+
+- Qt-kitti: `C:/Qt/6.11.3/mingw_64`
+- Kääntäjä: `C:/Qt/Tools/mingw1310_64/bin`
+- CMake: `C:/Qt/Tools/CMake_64/bin`
+- Ninja: `C:/Qt/Tools/Ninja`
+
+Jos polut eivät löydy, kysy käyttäjältä ennen kääntämistä. Työkalut eivät ole Windowsin PATHissa, joten lisää ne komennon alkuun. Älä käytä muita PATHista löytyviä kääntäjiä (esim. winlibs MinGW), koska ne eivät vastaa Qt-kittiä.
+
+Bash-työkalulla:
+
+```sh
+export PATH="/c/Qt/6.11.3/mingw_64/bin:/c/Qt/Tools/mingw1310_64/bin:/c/Qt/Tools/CMake_64/bin:/c/Qt/Tools/Ninja:$PATH"
+cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=C:/Qt/6.11.3/mingw_64
 cmake --build build
+./build/src/parkere.exe
 ```
+
+Jos `build/` on konfiguroitu eri lähdekansiolla (esim. `-S src`) tai eri generaattorilla, poista se ja konfiguroi uudelleen.
+
+Ajonaikainen tarkistus:
+
+- Sovellus on `WIN32_EXECUTABLE`, joten lokit näkyvät vain ympäristömuuttujalla `QT_FORCE_STDERR_LOGGING=1`. Ohjaa stderr tiedostoon ja etsi QML-virheet sieltä.
+- Älä simuloi hiiren tai näppäimistön syötettä ikkunaan. Windows ei välttämättä nosta sovellusta etualalle, jolloin syöte menee käyttäjän muihin ikkunoihin. Pyydä käyttäjää kokeilemaan interaktiot (zoomaus, panorointi, klikkaukset) itse.
 
 Muutosten jälkeen varmista, että projekti kääntyy. Pidä `README.md` ajan tasalla: kurssin assistentin täytyy pystyä asentamaan riippuvuudet, kääntämään ja ajamaan sovellus pelkän README:n perusteella.
 

@@ -4,49 +4,67 @@ Estimate and display availability of parking spaces around Tampere (and other?)
 Name comes from **Park + Tampere** and **"Park 'ere"**
 
 ## Getting started (C++ / Qt application)
-The application is a Qt 6 Qt Quick (QML) desktop app. These instructions are for Windows.
+The application is a Qt 6 Qt Quick (QML) desktop app that shows an OpenStreetMap map of Tampere.
+These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CMake 3.30 and Ninja.
 
 ### Requirements
-* Qt 6.5 or newer, installed with the [Qt Online Installer](https://www.qt.io/download-qt-installer).
-  Select:
-    * a Qt 6.x kit: **MinGW 64-bit** (or **MSVC 2022 64-bit** if Visual Studio 2022 is installed)
-    * the matching compiler under *Build Tools* (e.g. *MinGW 13.1.0 64-bit*) when using MinGW
-    * *CMake* and *Ninja* under *Build Tools* (or install them separately)
-* Qt modules used: **Qt Quick** and **Qt Quick Controls** (both part of the base Qt installation)
-* CMake 3.21 or newer
-* A C++17 compiler (use the same compiler the Qt kit was built with)
+* **Qt 6.5 or newer**, with these modules:
+    * **Qt Quick** and **Qt Quick Controls** (part of the base Qt installation)
+    * **Qt Location** and **Qt Positioning** (additional libraries, needed for the map)
+* **CMake 3.21 or newer** and **Ninja**
+* A **C++17 compiler** that matches the Qt kit (MinGW 64-bit for the `mingw_64` kit)
+* An **internet connection** when running: map tiles are loaded from `tile.openstreetmap.org`
 
-In the commands below, replace the paths with your own Qt installation,
-e.g. `C:/Qt/6.8.3/mingw_64` and `C:/Qt/Tools/mingw1310_64`.
+### Installing Qt
+1. Download and run the [Qt Online Installer](https://www.qt.io/download-qt-installer) (a free Qt account is needed).
+2. Choose *Custom installation* and select:
+    * *Qt → Qt 6.x.x → MinGW 64-bit*
+    * *Qt → Qt 6.x.x → Additional Libraries → Qt Location* and *Qt Positioning*
+    * *Qt → Build Tools → MinGW 13.1.0 64-bit* (the compiler matching the kit), *CMake* and *Ninja*
+    * *Qt → Qt Creator* (selected by default)
+3. Finish the installation. The default location is `C:\Qt`.
 
-### Build from the command line (MinGW + Ninja)
-Open a terminal (cmd) in the repository root:
+If Qt is already installed but Qt Location or Qt Positioning is missing, run
+`C:\Qt\MaintenanceTool.exe` → *Add or remove components* → *Qt → Qt 6.x.x → Additional Libraries*,
+check **Qt Location** and **Qt Positioning** and finish the update. If the project was already configured,
+delete the `build` folder before building again.
+
+In the commands below, replace `6.11.3` with your Qt version and `C:\Qt` with your installation folder
+if they differ.
+
+### Recommended: build and run with Qt Creator
+This is the easiest way, because Qt Creator finds the compiler, CMake and the Qt libraries by itself.
+1. Start Qt Creator → *File* → *Open File or Project…* → select `CMakeLists.txt` in the repository root.
+2. Select the kit *Desktop Qt 6.x.x MinGW 64-bit* and click *Configure Project*.
+3. Press the green *Run* button (or Ctrl+R). The project is built and the Parkere window opens.
+
+### Build and run from the command line
+Open **Command Prompt (cmd)** in the repository root and run:
 ```bat
-set PATH=C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\Ninja;%PATH%
-cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64
+set QT_DIR=C:\Qt\6.11.3\mingw_64
+set PATH=%QT_DIR%\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
+
+cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=%QT_DIR%
 cmake --build build
-```
-
-With the MSVC kit, run the same commands in the *x64 Native Tools Command Prompt for VS 2022*,
-use `-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64` and leave out `-G Ninja`
-(the executable then ends up in `build\src\Debug\`).
-
-### Run
-The Qt DLLs must be found when the program starts. Either add the Qt kit's `bin` folder to `PATH`:
-```bat
-set PATH=C:\Qt\6.8.3\mingw_64\bin;%PATH%
 build\src\parkere.exe
 ```
-or copy the needed Qt libraries next to the executable once with `windeployqt`:
-```bat
-C:\Qt\6.8.3\mingw_64\bin\windeployqt.exe --qmldir src\view build\src\parkere.exe
-build\src\parkere.exe
-```
+The two `set` lines only apply to the current cmd window, so run them again in a new window.
+After changing the code, `cmake --build build` and `build\src\parkere.exe` are enough.
 
-### Alternative: Qt Creator
-1. Open Qt Creator → *File* → *Open File or Project…* → select `CMakeLists.txt` in the repository root.
-2. Choose a Qt 6.5+ kit and click *Configure Project*.
-3. Build and run with the green *Run* button (Ctrl+R). Qt Creator sets up the paths automatically.
+### Run without the Qt environment (double-click)
+To start `parkere.exe` by double-clicking or on a machine without Qt in `PATH`, copy the needed Qt
+and compiler libraries next to the executable once after building (in the same cmd window as above):
+```bat
+windeployqt --qmldir src\view build\src\parkere.exe
+```
+After that, `build\src\parkere.exe` starts on its own. Run `windeployqt` again if new Qt modules are added.
+
+### Troubleshooting
+* *Could not find a package configuration file provided by "Qt6"*: `CMAKE_PREFIX_PATH` does not point
+  to the Qt kit folder (the one that contains `bin` and `lib`), or Qt Location/Positioning is not installed.
+* *The code execution cannot proceed because Qt6Core.dll was not found*: the Qt `bin` folder is not in
+  `PATH`. Use the `set` lines above or run `windeployqt`.
+* The window opens but the map stays grey: check the internet connection.
 
 ## Python API check
 * needs requests (can use pip for installing)
