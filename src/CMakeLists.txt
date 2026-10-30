@@ -19,6 +19,9 @@ qt_add_qml_module(parkere
     QML_FILES
         view/Main.qml
         view/ParkingMap.qml
+        view/ParkingAreaList.qml
+        view/FilterPanel.qml
+        view/ControlBar.qml
         SOURCES model/ParkingTypes.h
 )
 
