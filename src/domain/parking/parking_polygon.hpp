@@ -13,7 +13,7 @@ struct ParkingPolygon {
     std::string id;
     geo::GeoPoint centroid;
     double capacity;
-    std::vector<FacilityRef> facilities;
+    std::vector<FacilityRef> facilities; //parking halls in the polygon
 };
 
 }  // namespace parkere::parking
