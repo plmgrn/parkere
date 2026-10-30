@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(traffic_project LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 17)
+project(parkere LANGUAGES CXX)
 add_executable(app src/main.cpp)
+target_compile_features(app PRIVATE cxx_std_17)
+add_subdirectory(src)
