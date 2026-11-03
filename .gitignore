@@ -6,3 +6,4 @@ course/
 
 __pycache__
 scripts/tms_map/**
+.vscode/
