@@ -12,3 +12,7 @@ __pycache__
 scripts/tms_map/**
 
 #data/ should maybe be added at some point
+
+# Build directories and Qt Creator user settings
+build-*/
+CMakeLists.txt.user*
