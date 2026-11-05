@@ -1,16 +1,24 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QVariant>
-
-#ifdef PARKERE_HAS_MATH
-
-#include "parkere_math.hpp"
-
 #include <chrono>
 #include <iomanip>
 #include <memory>
 #include <string>
 #include <vector>
+#include <iostream>
+
+#include "controller/MapController.h"
+#include "model/MockParkereAPI.h"
+#include "model/ParkingAreaListModel.h"
+#include "model/SelectionModel.h"
+#include "model/StatusModel.h"
+
+#ifdef PARKERE_HAS_MATH
+
+#include "parkere_math.hpp"
+
+
 
 namespace {
 
@@ -36,6 +44,7 @@ void printEstimates(const engine::StepResult& result) {
 
 }  // namespace
 
+#ifdef NOT_USED
 int main() {
     using namespace parkere;
     using namespace std::chrono;
@@ -117,14 +126,10 @@ int main() {
 
     return 0;
 }
-
+#endif
 #endif
 
-#include "controller/MapController.h"
-#include "model/MockParkereAPI.h"
-#include "model/ParkingAreaListModel.h"
-#include "model/SelectionModel.h"
-#include "model/StatusModel.h"
+
 
 int main(int argc, char *argv[])
 {

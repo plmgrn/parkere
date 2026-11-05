@@ -1,21 +1,20 @@
 
-add_subdirectory(domain)
+find_package(Qt6 6.5 REQUIRED COMPONENTS
+    Core
+    Gui
+    Qml
+    Quick
+    Location
+    Positioning
+)
 
-option(PARKERE_BUILD_MATH "Build the optional parkere_math component" ON)
+qt_standard_project_setup()
+
+add_subdirectory(domain)
 
 if(PARKERE_BUILD_MATH)
     add_subdirectory(math)
 endif()
-cmake_minimum_required(VERSION 3.21)
-
-project(parkere VERSION 0.1 LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Location Positioning)
-
-qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(parkere
     main.cpp
@@ -33,8 +32,11 @@ qt_add_executable(parkere
     controller/MapController.cpp
 )
 
-# Includes are written relative to src/, e.g. "model/ParkingTypes.h"
-target_include_directories(parkere PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(parkere PRIVATE cxx_std_20)
+
+target_include_directories(parkere PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
 
 qt_add_qml_module(parkere
     URI Parkere
@@ -48,12 +50,14 @@ qt_add_qml_module(parkere
         view/AreaDetailsPanel.qml
 )
 
-# Do not open a console window next to the application on Windows
 set_target_properties(parkere PROPERTIES
     WIN32_EXECUTABLE TRUE
 )
 
 target_link_libraries(parkere PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
     Qt6::Quick
     Qt6::Location
     Qt6::Positioning
