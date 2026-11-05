@@ -23,7 +23,12 @@ ApplicationWindow {
     property var parkingAreas: []
 
     ParkingMap {
+        id: parkingMap
+
         anchors.fill: parent
+        areaModel: window.areaModel
+        selectedAreaId: window.selectionModel.selectedAreaId
+        onAreaClicked: window.mapController.selectArea(areaId)
     }
 
     Rectangle {
@@ -126,10 +131,10 @@ ApplicationWindow {
                 width: parent.width
                 anchors.topMargin: 2
                 height: parent.height - 155
-                model: window.parkingAreas
-                selectedAreaId: window.selectedAreaId
+                model: window.areaModel
+                selectedAreaId: window.selectionModel.selectedAreaId
                 onAreaSelected: function(areaId) {
-                    window.selectedAreaId = areaId
+                    window.mapController.selectArea(areaId)
                 }
             }
         }
