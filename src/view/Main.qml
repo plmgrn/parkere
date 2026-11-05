@@ -149,4 +149,20 @@ ApplicationWindow {
         onTimeChanged: window.selectedTime = selectedTime
     }
 
+    AreaDetailsPanel {
+        id: areaDetailsPanel
+
+        anchors {
+            top: topBar.bottom
+            right: parent.right
+            topMargin: 38
+            rightMargin: 28
+        }
+        width: 294
+        height: 500
+        area: window.selectionModel.selectedArea
+        selectedTime: window.selectionModel.selectedTime
+        onCloseRequested: window.selectedAreaId = ""
+    }
+
 }

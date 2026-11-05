@@ -37,6 +37,7 @@ qt_add_qml_module(parkere
         view/ParkingAreaList.qml
         view/FilterPanel.qml
         view/ControlBar.qml
+        view/AreaDetailsPanel.qml
 )
 
 # Do not open a console window next to the application on Windows
