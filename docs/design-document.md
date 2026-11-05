@@ -225,9 +225,23 @@ The implication is decided only in the main.cpp
 <!-- Be specific: which parts were AI-assisted, what prompts were used in general terms, and what you changed. Keep logs/prompts available in case the TA asks. -->
 
 ## 8. Self-evaluation
-
+| Feature | Status  |
+|---|---|
+| OSM map of Tampere city centre | Done |
+| Data types, `IParkereAPI` and `MockParkereAPI` | Done |
+| `ParkingAreaListModel` and parking areas as polygons on the map | Model done, drawing on the map missing |
+| `SelectionModel`, `MapController` and `AreaDetailsPanel` | Model and Controller done, panel missing |
+| `StatusModel` and `StatusBanner` | Model done, banner missing |
+| `ControlBar` and changing the date and time | Buttons visible, not yet connected to the Controller |
+| Filtering, traffic layer and occupancy chart | Designed, not started |
+| Backend | [backend developers fill in] |
 ### 8.1 Sticking to the original design
+The UI was implemented according to the MVC design described in section 5. The calsses were names as planned, and the dependency rules hold in the code. 
+The model does not refer to the Controller or the View, and the Controller only knows the "ParkereAPI" interface. 
 
+"MockParkereAPI" was also implemented as planned. This allowed the UI to be developed even if the real backend was not ready. 
+
+The layered structure from section 5.1 has held as well. 
 ### 8.2 Implementing features according to the plan
 
 ### 8.3 Design quality
