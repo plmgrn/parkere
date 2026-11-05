@@ -6,3 +6,7 @@ course/
 
 __pycache__
 scripts/tms_map/**
+
+# Build directories and Qt Creator user settings
+build-*/
+CMakeLists.txt.user*

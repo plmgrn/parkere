@@ -121,12 +121,12 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 | Area | Technology | Version | Reason |
 |---|---|---|---|
 | Core language | C++ | C++17/20 | |
-| Build system | CMake | | |
-| UI framework | | | |
+| Build system | CMake, Ninja, MinGW-w64 GCC | Minimum 3.21, Minimum 1.12.1, 13.1.0 | |
+| UI framework | Qt, Qt Quick (QML), Qt Quick Controls | 6.11.3, Qt 6.5 | |
 | HTTP / JSON | | | |
-| Visualization | | | |
+| Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | |
 | Unit testing | | | |
-| Version control | Git, GitHub | | |
+| Version control | Git, GitHub | Branches: main, develop, userInterface, math | |
 | AI tools | | | See section 7 |
 
 ## 5. Architecture
@@ -146,6 +146,7 @@ An interaction where the user sets the date and time in the user interface, whic
 ![Sequence diagram](../media/screenshots/sequence.png)
 
 ### 5.3 Class diagram
+Generated UML-diagram of UI: https://app.eraser.io/workspace/ixPHMTVvuOR0jiuVUgJN?origin=share&diagram=LnGDgcWxE6FV_EHuBeCc
 
 ### 5.4 Internal interfaces and information flow
 
@@ -157,6 +158,34 @@ An interaction where the user sets the date and time in the user interface, whic
 
 ### 5.8 Design decisions and rationale
 
+#### 5.8.1 UI architecture: Model-View-Controller
+For the UI architecture, the group decided to use MVC. It separates the application into three main logical components: **model**, **view** and **controller**.
+This makes the code base easy to maintain. The **model** can be tested separately from the user interface. A big advantage is that the components of MVC can be developed simultaneously. In our case, this matters most
+at the boundary between the UI and the backend. Since the **controller** depends only on the **IParkereAPI** interface, the UI can be developed against **MockParkereAPI** while the backend is still being implemented. 
+
+In Parkere, the **view** consists of the QML files, such as **ParkingMap.qml** etc. **The controller** is **MapController**, which handles all user actions such as selecting a parking area, changing the date and time and filtering and toggling map layers. 
+**The model** consists of C++ classes that hold the data and the state of the UI, such as **ParkingAreaListModel** etc. The UI forms a layer on top of the backend described in section **5.1**, and the **controller** is the only part of the UI that calls the backend. 
+
+In our initial sketch, the data combiner was connected directly to the map view of the UI , and there was no **controller**. 
+We abandoned this approach because the data side would have depended on the user interface, and there was no clear place to handle user actions. MVC solves both problems. The backend does not know about the UI, and all user actions go through the **controller**.
+
+To keep the structure intact, we follow these dependency rules:
+
+- The View may depend on the Controller and the Models.
+- The Controller may depend on the Models and `IParkereAPI`.
+- The Models depend on neither the Controller nor the View.
+- Nothing depends on the View.
+  
+#### 5.8.2 UI technology: Qt Quick
+For the UI development we decided to use Qt Quick. It works well with C++ applications and is widely considered the "industry standard". Qt Quick uses QML, which is a declarative language that allows user interfaces to be described in terms of their visual components and how they interact and relate with one another. It is a highly readable language that was designed to enable components to be interconnected in a dynamic manner, and it allows components to be easily reused and customized within a user interface.
+#### 5.8.3 Map base: OpenStreetMap via Qt Location
+OSM is great choice for this project since it is free, and there is no API-key needed. OSM works great with Qt. MapPolygon is good to have and it works perfectly to picture the parking area. 
+The map is centered to the city center of Tampere when the application is opened. 
+#### 5.8.4 Interface between UI and backend: IParkereAPI and a mock implementation
+The UI depends on the interface, not concretely on the backend. 
+Mock produces test-data of 8 different areas. 
+Mock can be used to simulate latency and errors, this allows the download and error statuses to be tested. 
+The implication is decided only in the main.cpp
 
 ## 6. Division of labour
 
@@ -169,14 +198,14 @@ An interaction where the user sets the date and time in the user interface, whic
 | Pietari Vähäkuopus | Design document: chapter 5 |
 | Otto Palmgren | GitHub repository setup, API testing, design document section 3.4 |
 
-### 6.2 Responsibilities going forward
+### 6.2 Responsibilities 2nd phase
 
 | Member | Components / subsystems |
 |---|---|
-| [Name 1] | |
-| [Name 2] | |
-| [Name 3] | |
-| [Name 4] | |
+| Tatu Paukkeri | |
+| Atte Toivanen | UI (model, view, controller) |
+| Pietari Vähäkuopus | |
+| Otto Palmgren | |
 
 ### 6.3 Contributions by the midterm
 
@@ -187,7 +216,8 @@ An interaction where the user sets the date and time in the user interface, whic
 
 | Member | Tool | Used for | How the output was used |
 |---|---|---|---|
-| Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group |
+| Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group. 
+2nd phase: ParkingTypes.h, IParkereAPI.h, MockParkereAPI, MapController and models, initial scratch of the UI|
 | Tatu Paukkeri | Figma agent, Figma Make | Drafting the first design of the application from the group's topic and data sources; creating the prototype from the design and design document | Reviewed and edited by the group |
 | Pietari Vähäkuopus | [tool / none] | | |
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
@@ -195,9 +225,23 @@ An interaction where the user sets the date and time in the user interface, whic
 <!-- Be specific: which parts were AI-assisted, what prompts were used in general terms, and what you changed. Keep logs/prompts available in case the TA asks. -->
 
 ## 8. Self-evaluation
-
+| Feature | Status  |
+|---|---|
+| OSM map of Tampere city centre | Done |
+| Data types, `IParkereAPI` and `MockParkereAPI` | Done |
+| `ParkingAreaListModel` and parking areas as polygons on the map | Model done, drawing on the map missing |
+| `SelectionModel`, `MapController` and `AreaDetailsPanel` | Model and Controller done, panel missing |
+| `StatusModel` and `StatusBanner` | Model done, banner missing |
+| `ControlBar` and changing the date and time | Buttons visible, not yet connected to the Controller |
+| Filtering, traffic layer and occupancy chart | Designed, not started |
+| Backend | [backend developers fill in] |
 ### 8.1 Sticking to the original design
+The UI was implemented according to the MVC design described in section 5. The calsses were names as planned, and the dependency rules hold in the code. 
+The model does not refer to the Controller or the View, and the Controller only knows the "ParkereAPI" interface. 
 
+"MockParkereAPI" was also implemented as planned. This allowed the UI to be developed even if the real backend was not ready. 
+
+The layered structure from section 5.1 has held as well. 
 ### 8.2 Implementing features according to the plan
 
 ### 8.3 Design quality
