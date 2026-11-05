@@ -16,3 +16,7 @@ scripts/tms_map/**
 # Build directories and Qt Creator user settings
 build-*/
 CMakeLists.txt.user*
+CMakeUserPresets.json
+
+#TODO define project wide settings and confs to add here that work with all envs
+.vscode/*
