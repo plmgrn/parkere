@@ -1,11 +1,10 @@
 #include "datatypes.hpp"
-#include <memory>
 
-class Datasource
+class DataSource
 {
 public:
-    Datasource();
-    ~Datasource();
+    DataSource();
+    ~DataSource();
 
-    std::unique_ptr<ParkereData> get_data();
+    virtual ParkereData get_data();
 };

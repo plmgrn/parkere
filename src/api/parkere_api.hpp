@@ -3,8 +3,9 @@ class ParkereAPI
 {
 private:
     ParkereAPI();
-    static ParkereAPI* instance;
 public:
-    static ParkereAPI* instance();
-    ~ParkereAPI();
+    static ParkereAPI& instance() {
+        static ParkereAPI obj;
+        return obj;
+    }
 };
