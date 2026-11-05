@@ -79,22 +79,22 @@ without a matching location are reported.
 - [ ] Need to decide on what map base to use
     - [ ] And how to tie it with rest of the app
 - [ ] Check API functionality
-- [ ] Think about how to form the estimation of available parking spaces
+- [x] Think about how to form the estimation of available parking spaces
     - [ ] Ensure the API sources cite correct parking space locations
         * (make sure the data is up-to-date)
-    - [ ] How to determine a baseline availability to compare/calculate against
+    - [x] How to determine a baseline availability to compare/calculate against
         * E.g. there are always some cars parked, but how many and where
-    - [ ] How to determine the portion of incoming traffic that will use public parking
+    - [x] How to determine the portion of incoming traffic that will use public parking
         * Need to estimate the amount of residents in the area vs visitors
             * Could use traffic data on vehicles departing in the mornings (workers) with returning vehicle amounts
                 * This needs to take account of variables like weekdays/holiday season/etc.
             * Another possibility is historical data analysis
                 * Traffic data from 2010 ->, available @ https://tie.digitraffic.fi/ui/tms/history/
-- [ ] Decide the UI framework
+- [x] Decide the UI framework
 - [ ] Figure out what should be used for HTTP requests
     * curl/libcurl is the first obvious choice
     * Possibility of different platforms? -> Needs multitarget installation scripts
-- [ ] License of the software
+- [x] License of the software
     * as per assignment instructions:
         ```
         The repositories should have clear LICENCE and README files, noting ownership and usage
@@ -105,7 +105,7 @@ without a matching location are reported.
 
 
 
-### Possible API Data sources
+### API Data sources
 * https://www.digitraffic.fi/en/road-traffic/lam/
 * https://tie.digitraffic.fi/swagger/#/
 * https://www.digitraffic.fi/en/api-status/
