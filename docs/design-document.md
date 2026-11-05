@@ -121,12 +121,12 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 | Area | Technology | Version | Reason |
 |---|---|---|---|
 | Core language | C++ | C++17/20 | |
-| Build system | CMake | | |
-| UI framework | | | |
+| Build system | CMake, Ninja, MinGW-w64 GCC | Minimum 3.21, Minimum 1.12.1, 13.1.0 | |
+| UI framework | Qt, Qt Quick (QML), Qt Quick Controls | 6.11.3, Qt 6.5 | |
 | HTTP / JSON | | | |
-| Visualization | | | |
+| Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | |
 | Unit testing | | | |
-| Version control | Git, GitHub | | |
+| Version control | Git, GitHub | Branches: main, develop, userInterface, math | |
 | AI tools | | | See section 7 |
 
 ## 5. Architecture
