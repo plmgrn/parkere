@@ -18,6 +18,20 @@ Item {
         return fallback
     }
 
+    function levelName(level) {
+        if (level === 1)
+            return "LIKELY FREE"
+        if (level === 2)
+            return "FILLING UP"
+        if (level === 3)
+            return "LIKELY FULL"
+        return "NO ESTIMATE"
+    }
+
+    function paymentTypeName(paymentType) {
+        return paymentType === 1 ? "Parking disc" : "Paid"
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: 5
@@ -34,6 +48,7 @@ Item {
                 height: 18
 
                 Label {
+                    width: parent.width - 22
                     text: "PARKING AREA"
                     color: "#81908c"
                     font.pixelSize: 8
@@ -41,8 +56,6 @@ Item {
                 }
 
                 ToolButton {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
                     width: 22
                     height: 22
                     text: "×"
@@ -62,7 +75,7 @@ Item {
 
             Label {
                 width: parent.width
-                text: detailsPanel.areaValue("address", "Address")
+                text: detailsPanel.areaValue("zone", "Zone")
                 color: "#81908c"
                 font.pixelSize: 9
                 elide: Text.ElideRight
@@ -91,7 +104,8 @@ Item {
                             font.pixelSize: 7
                         }
                         Label {
-                            text: detailsPanel.areaValue("level", "No estimate")
+                            text: detailsPanel.levelName(
+                                      detailsPanel.areaValue("level", 0))
                             color: "#55736e"
                             font.bold: true
                             font.pixelSize: 9
@@ -122,7 +136,9 @@ Item {
                 }
                 Label {
                     width: (parent.width - 8) / 2
-                    text: "Payment type\n" + detailsPanel.areaValue("paymentType", "--")
+                    text: "Payment type\n"
+                          + detailsPanel.paymentTypeName(
+                                detailsPanel.areaValue("paymentType", 0))
                     color: "#526764"
                     font.pixelSize: 9
                 }
@@ -142,7 +158,10 @@ Item {
             }
 
             Label {
-                text: detailsPanel.selectedTime || "Select a date and time"
+                text: detailsPanel.selectedTime
+                      ? Qt.formatDateTime(detailsPanel.selectedTime,
+                                          "dd.MM.yyyy HH:mm")
+                      : "Select a date and time"
                 color: "#81908c"
                 font.pixelSize: 9
             }

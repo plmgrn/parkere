@@ -17,14 +17,15 @@ Item {
             height: 22
 
             Label {
+                width: parent.width - areaCountLabel.width
                 text: "Parking areas"
                 color: "#173d40"
                 font.bold: true
                 font.pixelSize: 10
             }
             Label {
-                anchors.right: parent.right
-                text: "0 areas"
+                id: areaCountLabel
+                text: areaList.model ? areaList.model.count + " areas" : "0 areas"
                 color: "#9aa7a3"
                 font.pixelSize: 8
             }
@@ -60,7 +61,7 @@ Item {
                     height: parent.height - 12
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    color: model.color
+                    color: areaList.areaColor(model.level)
                 }
 
                 Column {
@@ -76,7 +77,7 @@ Item {
                         font.pixelSize: 10
                     }
                     Label {
-                        text: model.address + "  ·  " + model.zone
+                        text: model.zone + "  ·  " + areaList.paymentTypeName(model.paymentType)
                         color: "#879691"
                         font.pixelSize: 8
                     }
@@ -90,14 +91,14 @@ Item {
 
                     Label {
                         anchors.right: parent.right
-                        text: model.availability
-                        color: model.color
+                        text: areaList.availabilityName(model.level)
+                        color: areaList.areaColor(model.level)
                         font.bold: true
                         font.pixelSize: 7
                     }
                     Label {
                         anchors.right: parent.right
-                        text: model.spaces + " spaces"
+                        text: model.capacity < 0 ? "-- spaces" : model.capacity + " spaces"
                         color: "#314d4d"
                         font.bold: true
                         font.pixelSize: 10
@@ -108,6 +109,30 @@ Item {
                     anchors.fill: parent
                     onClicked: areaList.areaSelected(model.areaId)
                 }
+            }
+
+            function areaColor(level) {
+                if (level === 1)
+                    return "#3f8f87"
+                if (level === 2)
+                    return "#e2a33a"
+                if (level === 3)
+                    return "#d85a4e"
+                return "#9aaba7"
+            }
+
+            function availabilityName(level) {
+                if (level === 1)
+                    return "LIKELY FREE"
+                if (level === 2)
+                    return "FILLING UP"
+                if (level === 3)
+                    return "LIKELY FULL"
+                return "NO ESTIMATE"
+            }
+
+            function paymentTypeName(paymentType) {
+                return paymentType === 1 ? "Parking disc" : "Paid"
             }
         }
     }

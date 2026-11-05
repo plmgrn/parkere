@@ -17,11 +17,6 @@ ApplicationWindow {
     required property var selectionModel
     required property var statusModel
 
-    property string selectedAreaId: ""
-    property string selectedDate: ""
-    property string selectedTime: ""
-    property var parkingAreas: []
-
     ParkingMap {
         id: parkingMap
 
@@ -87,7 +82,7 @@ ApplicationWindow {
             anchors.right: parent.right
             anchors.rightMargin: 54
             anchors.verticalCenter: parent.verticalCenter
-            text: "Data updated 2 min ago"
+            text: "Mockup data"
             color: "#98a5a1"
             font.pixelSize: 9
         }
@@ -146,12 +141,33 @@ ApplicationWindow {
         anchors.top: topBar.bottom
         anchors.left: sidebar.right
         anchors.leftMargin: 12
-        width: 310
+        width: 360
         height: 48
-        selectedDate: window.selectedDate
-        selectedTime: window.selectedTime
-        onDateChanged: window.selectedDate = selectedDate
-        onTimeChanged: window.selectedTime = selectedTime
+        controller: window.mapController
+        selectedTime: window.selectionModel.selectedTime
+    }
+
+    Rectangle {
+        anchors.top: controlBar.bottom
+        anchors.left: controlBar.left
+        anchors.topMargin: 6
+        width: controlBar.width
+        height: 24
+        radius: 4
+        color: window.statusModel.hasError ? "#fff0ee" : "#f2f7f3"
+        visible: window.statusModel.loading || window.statusModel.message !== ""
+
+        Label {
+            anchors.fill: parent
+            anchors.leftMargin: 8
+            verticalAlignment: Text.AlignVCenter
+            text: window.statusModel.loading
+                  ? "Updating parking data..."
+                  : window.statusModel.message
+            color: window.statusModel.hasError ? "#b64238" : "#55736e"
+            font.pixelSize: 8
+            elide: Text.ElideRight
+        }
     }
 
     AreaDetailsPanel {
