@@ -2,7 +2,13 @@
 
 namespace parkere::math::attribution {
 
-/** Configures the directional sensor influence kernel. */
+/** Configures the directional sensor influence kernel. 
+ * The config is for estimation of traffic based on further
+ * away measuring stations + other variables.
+ * Intention is that this is a config that can affect what base the calculations
+ * take into account. E.g. if there is an incoming traffic jam multiple blocks away, it will soon
+ * affect the parking area
+*/
 struct DirectionalKernelConfig {
     double lengthScaleMeters = 1500.0; // distance decay length in meters
     double angularSharpness = 2.0; // directional concentration, zero ignores direction
