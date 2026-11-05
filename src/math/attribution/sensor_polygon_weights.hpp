@@ -40,6 +40,12 @@ public:
     [[nodiscard]] const std::vector<WeightEntry>& departuresOf(
         const std::string& sensorId, int direction) const;
 
+    /**
+     * Returns the sorted union of sensor keys appearing in either weight table.
+     * @return Every flow expected by at least one directional table.
+     */
+    [[nodiscard]] std::vector<SensorKey> expectedFlows() const;
+
 private:
     WeightMap arrivals_;
     WeightMap departures_;

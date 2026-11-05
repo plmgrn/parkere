@@ -64,6 +64,8 @@ The bin length is the integration step of the sum. It does not change the accumu
 
 Input must be fixed windows (`OHITUKSET_5MIN_KIINTEA_*`). Sliding windows overlap and would double count. The data provider is responsible for supplying only fixed windows.
 
+For each flow in the mapper's weight tables, only `DataQuality::Ok` refreshes the injected last-good store. Faulty, missing, and previously imputed inputs carry the last good count for at most `maxCarryBins`, with its variance multiplied by `varianceInflation`; older flows are dropped. Per-polygon `imputedShare` is the sum of arrival and departure weights for carried or dropped flows divided by all expected-flow weights.
+
 ## 4. Baseline application
 
 The resident part of the cumulative change is looked up per polygon, day type and time slot:
@@ -74,6 +76,8 @@ freeSpaces_j  = capacity_j - demand_j(t)
 ```
 
 `residentChange` comes from the `BaselineTable`. Producing that table (typical profile, night plateau, regression) is a separate script task.
+
+The profile is a level sampled at slot centers, not a per-bin increment. A profile slot width must be a whole multiple of the replay bin length. Linear interpolation is the default and wraps between Sunday and Monday; if either neighboring profile entry is absent, lookup falls back to the containing slot. `ProfileBaselineModel::hasEntry` distinguishes a missing entry (whose value remains zero) from a stored zero. Supply a day-type resolver when neighboring dates may be holidays.
 
 ## 5. Source folder structure
 
@@ -210,6 +214,7 @@ classDiagram
         <<value type>>
         +arrivalsOf(sensor) WeightEntry list
         +departuresOf(sensor) WeightEntry list
+        +expectedFlows() sensor-direction list
     }
     class ResidentChange {
         <<value type>>
@@ -221,6 +226,7 @@ classDiagram
     class BaselineTable {
         <<value type>>
         +find(polygonId, dayType, slot) ResidentChange
+        +hasEntry(polygonId, dayType, slot) bool
     }
     class PolygonState {
         <<value type>>
@@ -274,14 +280,31 @@ classDiagram
 
     class DirectionalKernelConfig {
         <<value type>>
-        +decayLengthM
-        +alignExponent
-        +elsewhereMass
+        +lengthScaleMeters
+        +angularSharpness
+        +maxRangeMeters
+        +minRawWeight
+        +capacityFloor
     }
     class EngineConfig {
         <<value type>>
         +binLength
         +dailyResetTime
+    }
+    class ImputationPolicy {
+        <<value type>>
+        +maxCarryBins
+        +varianceInflation
+    }
+    class ILastGoodFlowStore {
+        <<interface>>
+        +lastGood(sensor, direction) FlowObservation
+        +recordGood(observation)
+    }
+    class Interpolation {
+        <<enum>>
+        Step
+        Linear
     }
     class StepInput {
         <<value type>>
@@ -309,11 +332,14 @@ classDiagram
     EstimationEngine --> SensorPolygonWeights
     EstimationEngine --> ParkingPolygon
     EstimationEngine --> EngineConfig
+    EstimationEngine --> ImputationPolicy
+    EstimationEngine --> ILastGoodFlowStore
     EstimationEngine ..> StepInput
     EstimationEngine ..> StepResult
 
     DirectionalKernelMapper --> DirectionalKernelConfig
     ProfileBaselineModel --> BaselineTable
+    ProfileBaselineModel --> Interpolation
 
     DirectedSensor *-- GeoPoint
     ParkingPolygon *-- GeoPoint
@@ -379,4 +405,3 @@ Daily reset: when the bin crosses `dailyResetTime`, `cumulativeNet` restarts fro
     - [ ] Using that to estimate per parking hall
 - [ ] More local database information on max traffic etc.
 - [ ] Other
-

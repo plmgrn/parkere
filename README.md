@@ -8,7 +8,7 @@ for getting the project up and running
 
 ### Requirements 
 * cmake
-* C++ 17 
+* C++ 20 
 
 ### build + run cpp dummy
 ```sh

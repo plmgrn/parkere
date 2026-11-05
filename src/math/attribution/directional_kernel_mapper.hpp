@@ -3,39 +3,51 @@
 #include "attribution/directional_kernel_config.hpp"
 #include "attribution/i_sensor_polygon_mapper.hpp"
 
+#include <functional>
+
 namespace parkere::math::attribution {
 
 /**
- * Maps sensors using the directional distance kernel:
- * d_kj   = distance(sensor, polygon centroid)
- * phi_kj = bearing from sensor to polygon centroid
- * ahead_kj  = max(0, cos(phi_kj - heading))
- * behind_kj = max(0, -cos(phi_kj - heading))
- * rawA_kj = capacity * exp(-d_kj / L) * ahead_kj^m
- * rawD_kj = capacity * exp(-d_kj / L) * behind_kj^m
- * arrival weight   = rawA_kj / (sum over polygons of rawA_kj + E)
- * departure weight = rawD_kj / (sum over polygons of rawD_kj + E)
+ * Maps each directed sensor to normalized arrival and departure weights.
+ * The kernel multiplies a capacity-scaled exponential distance term by a
+ * von Mises-style angular term and optional reachability.
  */
 class DirectionalKernelMapper final : public ISensorPolygonMapper {
 public:
+    /** Calculates a reachability multiplier in the inclusive range [0, 1]. */
+    using Reachability = std::function<double(
+        const traffic::DirectedSensor&,
+        int,
+        const parkere::parking::ParkingPolygon&)>;
+
     /**
-     * Creates the mapper with its kernel configuration.
-     * @param config The distance and alignment parameters.
+     * Creates a mapper with default reachability, which assigns multiplier 1.
+     * @param config The distance, angular, range, threshold, and capacity settings.
      */
     explicit DirectionalKernelMapper(DirectionalKernelConfig config);
 
     /**
-     * Builds directional kernel weights or returns not implemented.
+     * Creates the mapper with a supplied reachability function.
+     * @param config The distance, angular, range, threshold, and capacity settings.
+     * @param reachability A per-sensor, direction, and polygon multiplier in [0, 1].
+     */
+    DirectionalKernelMapper(
+        DirectionalKernelConfig config,
+        Reachability reachability);
+
+    /**
+     * Builds normalized arrival and departure weights in input polygon order.
      * @param sensors Directed measurement points.
      * @param polygons Parking areas to receive weights.
-     * @return The constructed weights or an error.
+     * @return Weights or InvalidArgument for invalid configuration or reachability.
      */
     [[nodiscard]] common::Result<SensorPolygonWeights> build(
         std::span<const traffic::DirectedSensor> sensors,
         std::span<const parkere::parking::ParkingPolygon> polygons) const override;
 
 private:
-    DirectionalKernelConfig config_;
+    const DirectionalKernelConfig config_;
+    const Reachability reachability_;
 };
 
 }  // namespace parkere::math::attribution

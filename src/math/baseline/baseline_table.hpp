@@ -31,6 +31,18 @@ public:
         timebase::DayType dayType,
         std::size_t slot) const;
 
+    /**
+     * Reports whether a profile entry exists without substituting a zero value.
+     * @param polygonId The parking polygon identifier.
+     * @param dayType The profile day type.
+     * @param slot The zero-based time slot.
+     * @return True when the table contains this key.
+     */
+    [[nodiscard]] bool hasEntry(
+        const std::string& polygonId,
+        timebase::DayType dayType,
+        std::size_t slot) const;
+
 private:
     using Key = std::tuple<std::string, timebase::DayType, std::size_t>;
     std::map<Key, ResidentChange> entries_;

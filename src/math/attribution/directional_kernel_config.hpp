@@ -4,9 +4,11 @@ namespace parkere::math::attribution {
 
 /** Configures the directional sensor influence kernel. */
 struct DirectionalKernelConfig {
-    double decayLengthM = 1000.0; // decay length of the sensor influence
-    double alignExponent = 2.0; // exponent applied to directional alignment
-    double elsewhereMass = 1.0; // flow mass attributed outside the polygons
+    double lengthScaleMeters = 1500.0; // distance decay length in meters
+    double angularSharpness = 2.0; // directional concentration, zero ignores direction
+    double maxRangeMeters = 5000.0; // maximum sensor-to-centroid distance in meters
+    double minRawWeight = 1e-6; // minimum raw influence retained before normalisation
+    double capacityFloor = 1.0; // minimum polygon capacity used by the kernel
 };
 
 }  // namespace parkere::math::attribution

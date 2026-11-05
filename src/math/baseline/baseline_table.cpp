@@ -24,4 +24,18 @@ common::Result<ResidentChange> BaselineTable::find(
     return found->second;
 }
 
+/**
+ * Reports whether a profile entry exists without substituting a zero value.
+ * @param polygonId The parking polygon identifier.
+ * @param dayType The profile day type.
+ * @param slot The zero-based time slot.
+ * @return True when the table contains this key.
+ */
+bool BaselineTable::hasEntry(
+    const std::string& polygonId,
+    timebase::DayType dayType,
+    std::size_t slot) const {
+    return entries_.contains({polygonId, dayType, slot});
+}
+
 }  // namespace parkere::math::baseline
