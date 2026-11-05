@@ -141,6 +141,18 @@ flowchart BT
 
 ## 6. Class diagram
 
+The generated UML class diagram includes math types and their relationships,
+including members. Generate it alongside the sequence diagram with the
+[`math_uml` target](../README.md#math-uml-diagrams-and-api-docs); the Doxygen HTML
+output also includes class documentation and call graphs.
+
+The generated sequence diagram starts at `EstimationEngine::step` and follows one
+time-bin estimation through normalization, flow resolution, per-polygon state and
+baseline calculations, and result construction. It includes return types and
+expressions where clang-uml can resolve them. The repository has no production
+caller of the math library yet, so the external caller appears as the API boundary
+rather than as a source-code participant. Mapper and model setup are separate paths.
+
 ```mermaid
 classDiagram
     direction TB
