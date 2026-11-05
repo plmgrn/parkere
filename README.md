@@ -158,6 +158,9 @@ without a matching location are reported.
         and what files need to be executed and for which purpose. 
         ```
     * We need a license that prevents any1 stealing this grand piece of technology, which was achieved with hard work
+- [ ] License regarding usage of Qt
+    * What Qt do we use and what license does that entail
+    * Do the licenses clash?
 
 
 
