@@ -11,11 +11,7 @@ These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CM
 * cmake
 * C++ 20 
 
-### Build and run the math caller demo
-```sh
-cmake -B build
-```
-### Requirements
+#### Requirements from GUI
 * **Qt 6.5 or newer**, with these modules:
     * **Qt Quick** and **Qt Quick Controls** (part of the base Qt installation)
     * **Qt Location** and **Qt Positioning** (additional libraries, needed for the map)
