@@ -17,6 +17,34 @@ cmake --build build
 build\Debug\app.exe
 ```
 
+### Math UML diagrams and API docs
+
+The optional math documentation uses:
+
+* `clang-uml` to generate a class relationship diagram and a call sequence diagram.
+* Doxygen with Graphviz (`dot`) to generate browsable API docs and function call graphs.
+* PlantUML is optional and renders the generated sequence/class `.puml` files as SVG.
+
+Install the tools you want to use, then configure with a generator that exports a
+`compile_commands.json` file (Ninja is supported by CMake):
+
+```sh
+cmake -S . -B build-ninja-msvc -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```
+
+Generate the diagrams and/or API documentation with:
+
+```sh
+cmake --build build-ninja-msvc --target math_uml
+cmake --build build-ninja-msvc --target math_uml_mermaid
+cmake --build build-ninja-msvc --target math_uml_verbose
+cmake --build build-ninja-msvc --target math_api_docs
+```
+
+If PlantUML is installed, also run
+`cmake --build build-ninja-msvc --target render_math_uml` to create SVGs.
+
+
 ## Python API check
 * needs requests (can use pip for installing)
     ```pip install requests```
