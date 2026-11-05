@@ -10,12 +10,24 @@ for getting the project up and running
 * cmake
 * C++ 20 
 
-### build + run cpp dummy
+### Build and run the math caller demo
 ```sh
 cmake -B build
 cmake --build build
 build\Debug\app.exe
 ```
+
+The `app` target is a small example of how a TBI-facing caller can use the math
+library through the `parkere_math.hpp` umbrella header. It creates parking
+polygons, directed sensors, a baseline profile and the estimation engine once;
+then it submits fixed five-minute observations and
+passes the returned polygon state into the next step. The fixture uses synthetic
+geometry, rates and a zero-valued baseline, so its estimates are illustrative,
+not live parking predictions. A real caller should replace these inputs with
+its map/configuration, calibrated baseline and quality-tagged detector readings.
+Call `EstimationEngine::step` after each complete, non-overlapping input window;
+the caller supplies the bin timestamp/length, day type and raw observations, and
+keeps timestamps in the same clock basis as its baseline profiles and daily reset.
 
 ### Math UML diagrams and API docs
 

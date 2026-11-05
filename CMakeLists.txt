@@ -8,6 +8,11 @@ enable_testing()
 add_subdirectory(src)
 add_subdirectory(tests)
 
+if(PARKERE_BUILD_MATH)
+    target_link_libraries(app PRIVATE parkere_math)
+    target_compile_definitions(app PRIVATE PARKERE_HAS_MATH=1)
+endif()
+
 find_program(CLANG_UML_EXECUTABLE NAMES clang-uml)
 if(CLANG_UML_EXECUTABLE)
     configure_file(
