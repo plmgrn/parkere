@@ -11,6 +11,12 @@ ApplicationWindow {
     visible: true
     title: "Parkere"
 
+    // Set from main.cpp
+    required property var mapController
+    required property var areaModel
+    required property var selectionModel
+    required property var statusModel
+
     property string selectedAreaId: ""
     property string selectedDate: ""
     property string selectedTime: ""

@@ -15,7 +15,18 @@ qt_add_executable(parkere
     model/IParkereAPI.h
     model/MockParkereAPI.h
     model/MockParkereAPI.cpp
+    model/ParkingAreaListModel.h
+    model/ParkingAreaListModel.cpp
+    model/SelectionModel.h
+    model/SelectionModel.cpp
+    model/StatusModel.h
+    model/StatusModel.cpp
+    controller/MapController.h
+    controller/MapController.cpp
 )
+
+# Includes are written relative to src/, e.g. "model/ParkingTypes.h"
+target_include_directories(parkere PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 qt_add_qml_module(parkere
     URI Parkere

@@ -1,0 +1,113 @@
+#include "controller/MapController.h"
+
+#include "model/ParkingAreaListModel.h"
+#include "model/SelectionModel.h"
+#include "model/StatusModel.h"
+
+#include <QMetaObject>
+#include <QPointer>
+#include <QTime>
+
+#include <chrono>
+#include <vector>
+
+MapController::MapController(IParkereAPI& api,
+                             ParkingAreaListModel& areas,
+                             SelectionModel& selection,
+                             StatusModel& status,
+                             QObject* parent)
+    : QObject(parent)
+    , api_(api)
+    , areas_(areas)
+    , selection_(selection)
+    , status_(status)
+{
+    // The backend may notify from another thread, so the result is always
+    // handled on the thread of the Controller (the UI thread).
+    QPointer<MapController> guard(this);
+    api_.addUpdateListener([guard](const DataStatus& result) {
+        if (!guard)
+            return;
+        QMetaObject::invokeMethod(guard.data(), [guard, result]() {
+            if (guard)
+                guard->onUpdateFinished(result);
+        }, Qt::QueuedConnection);
+    });
+}
+
+void MapController::start()
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    selection_.setSelectedTime(QDateTime(now.date(), QTime(now.time().hour(), 0)));
+    refresh();
+}
+
+void MapController::selectArea(const QString& areaId)
+{
+    if (!areas_.contains(areaId)) {
+        selection_.clearSelection();
+        return;
+    }
+    selection_.setSelectedArea(areaId, areas_.areaData(areaId));
+}
+
+void MapController::clearSelection()
+{
+    selection_.clearSelection();
+}
+
+void MapController::setSelectedTime(const QDateTime& time)
+{
+    if (!time.isValid())
+        return;
+    selection_.setSelectedTime(time);
+    updateEstimates();
+    updateSelection();
+}
+
+void MapController::refresh()
+{
+    if (status_.loading())
+        return;
+    status_.setLoading();
+    api_.requestUpdate();
+}
+
+void MapController::onUpdateFinished(const DataStatus& result)
+{
+    status_.setResult(result.ok, QString::fromStdString(result.message));
+    if (!result.ok)
+        return;   // Keep showing the previous data
+
+    areas_.setAreas(api_.parkingAreas());
+    updateEstimates();
+    updateSelection();
+}
+
+void MapController::updateEstimates()
+{
+    const QDateTime selectedTime = selection_.selectedTime();
+    if (!selectedTime.isValid())
+        return;
+
+    const TimePoint time = toTimePoint(selectedTime);
+    std::vector<OccupancyEstimate> estimates;
+    for (const std::string& areaId : areas_.areaIds()) {
+        if (const auto estimate = api_.estimateFor(areaId, time))
+            estimates.push_back(*estimate);
+    }
+    areas_.setEstimates(estimates);
+}
+
+void MapController::updateSelection()
+{
+    if (!selection_.hasSelection())
+        return;
+    selectArea(selection_.selectedAreaId());
+}
+
+TimePoint MapController::toTimePoint(const QDateTime& time)
+{
+    const std::chrono::milliseconds sinceEpoch(time.toMSecsSinceEpoch());
+    return TimePoint(std::chrono::duration_cast<TimePoint::duration>(sinceEpoch));
+}
