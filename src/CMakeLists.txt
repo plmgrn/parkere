@@ -11,6 +11,10 @@ qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(parkere
     main.cpp
+    model/ParkingTypes.h
+    model/IParkereAPI.h
+    model/MockParkereAPI.h
+    model/MockParkereAPI.cpp
 )
 
 qt_add_qml_module(parkere
@@ -22,7 +26,6 @@ qt_add_qml_module(parkere
         view/ParkingAreaList.qml
         view/FilterPanel.qml
         view/ControlBar.qml
-        SOURCES model/ParkingTypes.h
 )
 
 # Do not open a console window next to the application on Windows

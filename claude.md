@@ -156,10 +156,10 @@ Muutosten jälkeen varmista, että projekti kääntyy. Pidä `README.md` ajan ta
 
 ### Välipalautus 6.11.2026
 
-Toimiva käyttöliittymä Mock-datalla:
+Toimiva käyttöliittymä, dataa ei tarvitse vielä näkyä: 
 
 1. OSM-kartta Tampereen keskustaan
-2. `ParkingTypes.h`, `IParkereAPI.h` ja `MockParkereAPI`
+2. `ParkingTypes.h`, `IParkereAPI.h`
 3. `ParkingAreaListModel` ja alueet kartalle polygoneina käyttöasteen värillä
 4. `SelectionModel`, `MapController` ja `AreaDetailsPanel` (alueen valinta)
 5. `StatusModel` ja `StatusBanner`
