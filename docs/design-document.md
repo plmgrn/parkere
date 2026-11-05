@@ -146,6 +146,7 @@ An interaction where the user sets the date and time in the user interface, whic
 ![Sequence diagram](../media/screenshots/sequence.png)
 
 ### 5.3 Class diagram
+Generated UML-diagram of UI: https://app.eraser.io/workspace/ixPHMTVvuOR0jiuVUgJN?origin=share&diagram=LnGDgcWxE6FV_EHuBeCc
 
 ### 5.4 Internal interfaces and information flow
 
@@ -178,8 +179,13 @@ To keep the structure intact, we follow these dependency rules:
 #### 5.8.2 UI technology: Qt Quick
 For the UI development we decided to use Qt Quick. It works well with C++ applications and is widely considered the "industry standard". Qt Quick uses QML, which is a declarative language that allows user interfaces to be described in terms of their visual components and how they interact and relate with one another. It is a highly readable language that was designed to enable components to be interconnected in a dynamic manner, and it allows components to be easily reused and customized within a user interface.
 #### 5.8.3 Map base: OpenStreetMap via Qt Location
+OSM is great choice for this project since it is free, and there is no API-key needed. OSM works great with Qt. MapPolygon is good to have and it works perfectly to picture the parking area. 
+The map is centered to the city center of Tampere when the application is opened. 
 #### 5.8.4 Interface between UI and backend: IParkereAPI and a mock implementation
-
+The UI depends on the interface, not concretely on the backend. 
+Mock produces test-data of 8 different areas. 
+Mock can be used to simulate latency and errors, this allows the download and error statuses to be tested. 
+The implication is decided only in the main.cpp
 
 ## 6. Division of labour
 
@@ -192,14 +198,14 @@ For the UI development we decided to use Qt Quick. It works well with C++ applic
 | Pietari Vähäkuopus | Design document: chapter 5 |
 | Otto Palmgren | GitHub repository setup, API testing, design document section 3.4 |
 
-### 6.2 Responsibilities going forward
+### 6.2 Responsibilities 2nd phase
 
 | Member | Components / subsystems |
 |---|---|
-| [Name 1] | |
-| [Name 2] | |
-| [Name 3] | |
-| [Name 4] | |
+| Tatu Paukkeri | |
+| Atte Toivanen | UI (model, view, controller) |
+| Pietari Vähäkuopus | |
+| Otto Palmgren | |
 
 ### 6.3 Contributions by the midterm
 
@@ -210,7 +216,8 @@ For the UI development we decided to use Qt Quick. It works well with C++ applic
 
 | Member | Tool | Used for | How the output was used |
 |---|---|---|---|
-| Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group |
+| Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group. 
+2nd phase: ParkingTypes.h, IParkereAPI.h, MockParkereAPI, MapController and models, initial scratch of the UI|
 | Tatu Paukkeri | Figma agent, Figma Make | Drafting the first design of the application from the group's topic and data sources; creating the prototype from the design and design document | Reviewed and edited by the group |
 | Pietari Vähäkuopus | [tool / none] | | |
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
