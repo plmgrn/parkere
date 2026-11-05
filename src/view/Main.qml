@@ -165,9 +165,10 @@ ApplicationWindow {
         }
         width: 294
         height: 500
+        visible: window.selectionModel.hasSelection
         area: window.selectionModel.selectedArea
         selectedTime: window.selectionModel.selectedTime
-        onCloseRequested: window.selectedAreaId = ""
+        onCloseRequested: window.mapController.clearSelection()
     }
 
 }
