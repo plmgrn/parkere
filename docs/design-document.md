@@ -122,9 +122,9 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 |---|---|---|---|
 | Core language | C++ | C++17/20 | |
 | Build system | CMake, Ninja, MinGW-w64 GCC | Minimum 3.21, Minimum 1.12.1, 13.1.0 | |
-| UI framework | Qt, Qt Quick (QML), Qt Quick Controls | 6.11.3, Qt 6.5 | |
+| UI framework | Qt, Qt Quick (QML), Qt Quick Controls | 6.11.3, Qt 6.5 | See section 5.8 |
 | HTTP / JSON | | | |
-| Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | |
+| Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | See section 5.8 |
 | Unit testing | | | |
 | Version control | Git, GitHub | Branches: main, develop, userInterface, math | |
 | AI tools | | | See section 7 |
@@ -351,7 +351,7 @@ library; estimates are then exposed to the UI.
 
 | Member | Components / subsystems |
 |---|---|
-| Tatu Paukkeri | |
+| Tatu Paukkeri | UI (view) |
 | Atte Toivanen | UI (model, view, controller) |
 | Pietari Vähäkuopus | |
 | Otto Palmgren | |
@@ -367,7 +367,7 @@ library; estimates are then exposed to the UI.
 |---|---|---|---|
 | Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group. 
 2nd phase: ParkingTypes.h, IParkereAPI.h, MockParkereAPI, MapController and models, initial scratch of the UI|
-| Tatu Paukkeri | Figma agent, Figma Make | Drafting the first design of the application from the group's topic and data sources; creating the prototype from the design and design document | Reviewed and edited by the group |
+| Tatu Paukkeri | Figma agent, Figma Make, GitHub Copilot (Automatic model selection) | Drafting the first design of the application from the group's topic and data sources (Figma AI); creating the prototype from the design and design document (Figma AI); help with creating the UI (Copilot) | Reviewed and edited by the group |
 | Pietari Vähäkuopus | [tool / none] | | |
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
 
@@ -378,10 +378,10 @@ library; estimates are then exposed to the UI.
 |---|---|
 | OSM map of Tampere city centre | Done |
 | Data types, `IParkereAPI` and `MockParkereAPI` | Done |
-| `ParkingAreaListModel` and parking areas as polygons on the map | Model done, drawing on the map missing |
-| `SelectionModel`, `MapController` and `AreaDetailsPanel` | Model and Controller done, panel missing |
+| `ParkingAreaListModel` and parking areas as polygons on the map | Done |
+| `SelectionModel`, `MapController` and `AreaDetailsPanel` | Done |
 | `StatusModel` and `StatusBanner` | Model done, banner missing |
-| `ControlBar` and changing the date and time | Buttons visible, not yet connected to the Controller |
+| `ControlBar` and changing the date and time | Done (but date picker currently not working) |
 | Filtering, traffic layer and occupancy chart | Designed, not started |
 | Backend | [backend developers fill in] |
 ### 8.1 Sticking to the original design
