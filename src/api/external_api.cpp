@@ -1,19 +1,28 @@
-#include "external_api.hpp"
 #include <iostream>
+#include <json.hpp>
+#include "external_api.hpp"
 
-DigitrafficAPI& DigitrafficAPI::instance() {
-    static DigitrafficAPI obj;
-    return obj;
+
+using nlohmann::json;
+
+DigitrafficAPI::DigitrafficAPI()
+{
+    client = httplib::Client(BASE_URL);
+    client.set_default_headers(DEFAULT_HEADERS);
 }
 
 void DigitrafficAPI::test()
 {
-    client.set_default_headers(
-        httplib::Headers{
-            {"Digitraffic-User", "parkere/0.1"},
-            {"Accept", "application/json;charset=UTF-8"},
-        }
-    );
-    auto res = client.Get("/api/maintenance/v1/tracking/tasks");
+    client.set_default_headers(DEFAULT_HEADERS);
+    auto res = client.Get("/api/info/v1/update-times");
+    json j = json::parse(res->body);
     std::cout << res->body << std::endl;
+    std::cout << j["dataUpdatedTime"] << std::endl;
+}
+
+
+TrafficlightsAPI::TrafficlightsAPI()
+{
+    client = httplib::Client(BASE_URL);
+    client.set_default_headers(DEFAULT_HEADERS);
 }

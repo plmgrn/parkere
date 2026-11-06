@@ -1,22 +1,36 @@
 #ifndef EXTERNAL_API_H
 #define EXTERNAL_API_H
+
 #define CPPHTTPLIB_ZLIB_SUPPORT // must be defined before httplib include
 #include "httplib.h"
 
 class DigitrafficAPI
 {
 private:
-    const std::string DIGITRAFFIC_URL = "https://tie.digitraffic.fi";
-    httplib::Client client;
+    const std::string BASE_URL = "https://tie.digitraffic.fi";
+    const httplib::Headers DEFAULT_HEADERS = {
+        {"Digitraffic-User", "parkere"},
+        {"Accept-Encoding", "gzip"}
+    };
 
-    DigitrafficAPI(): client(DIGITRAFFIC_URL) {};
+    httplib::Client client = httplib::Client("");
 public:
-    static DigitrafficAPI& instance();
+    DigitrafficAPI();
     void test();
-    // TODO: add methods to fetch data from API endpoints as needed
 };
 
-// TODO: add more API wrapper singletons as needed
-// TODO: create some http request wrapper class with libcurl or some shit or try cpp-httplib
+
+class TrafficlightsAPI
+{
+private:
+    const std::string BASE_URL = "https://tie.digitraffic.fi";
+    const httplib::Headers DEFAULT_HEADERS = {
+        {"User-Agent", "parkere"}
+    };
+
+    httplib::Client client = httplib::Client("");
+public:
+    TrafficlightsAPI();
+};
 
 #endif
