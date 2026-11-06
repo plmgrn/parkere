@@ -141,6 +141,7 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 | Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | See section 5.8 |
 | Unit testing | CTest | | Easy setup and usage |
 | Version control | Git, GitHub | Branches: main, develop, userInterface, math | |
+| Documentation | Doxygen, clang-uml ||Comprehensive and automated documentation|
 | AI tools | | | See section 7 |
 
 ## 5. Architecture
@@ -164,7 +165,6 @@ Generated UML-diagram of UI: https://app.eraser.io/workspace/ixPHMTVvuOR0jiuVUgJ
 
 #### 5.3.1 Class diagram of Math library
 The math library consists of multiple interfaces and solutions, forming a comprehensive library for all necessary calculations.
-
 
 ```mermaid
 classDiagram
@@ -271,11 +271,23 @@ flowchart LR
 
 ### 5.5 Components and responsibilities
 
+* UI Components
+    * Responsible for the UI creation and handling
+* Math library
+    * Handle the data gathered from APIs
+    * Process the data<->parkingpolygon relation
+    * Calculate the estimation for parking space availability
+
 ### 5.6 Internal structure of the components
+
+Internal structure of components is still under work.
 
 ### 5.7 Third-party libraries and where they are used
 
+No third party libraries were used for this part.
+
 ### 5.8 Design decisions and rationale
+This chapter covers design choices and provides insight to the rationale behind the design.
 
 #### 5.8.1 UI architecture: Model-View-Controller
 For the UI architecture, the group decided to use MVC. It separates the application into three main logical components: **model**, **view** and **controller**.
@@ -309,7 +321,7 @@ The implication is decided only in the main.cpp
 ### 5.9 Software overview call diagrams
 The overall software calls are straightforward with data being requested by ParkereAPI by callers, like UI components.
 
-#### Math-library estimation sequence (overview)
+#### 5.9.1 Math-library estimation sequence (overview)
 The caller of the math library provides the engine with an input of what is needed along with state information. The call is generally requested on software opening or when providing other filters or requirements on the estimate for example, time data to see estimates for a later time.
 
 The math library estimation engine flow is as in the following diagram
@@ -418,18 +430,15 @@ In addition there was unit testing created for the library.
 
 For the math library the feature implementation has proceeded incrementally, starting from basic formulations and classes to creating more of the necessary logic components and formulas needed for the estimations.
 
-### 8.3 Design quality
-
-### 8.4 Changes made to the design since the prototype
-
-### 8.5 Anticipated changes for the remaining features
+### 8.3 Anticipated changes for the remaining features
 
 The traffic light API is currently not providing data, with a return code of 200, but without any data from the measurement points. If this is still the case in the future, a new solution is going to be necessary.
 
 For the math library, there might be changes to come depending on multiple factors. Different factors include, status of APIs, possibilites of using a database, along with any observed issues with the estimations when using real data.
 
-### 8.6 Individual tasks accomplished or changed per member
-
 ## 9. Open questions and next steps
 
+* What to do if traffic light API doesn't work (crucial data source)
+* Unifying of the components and streamlining operation
+* Getting the software running as a true single unit
 <!-- Decisions still open, risks, questions for the TA meeting. -->
