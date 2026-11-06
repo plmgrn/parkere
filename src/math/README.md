@@ -8,6 +8,11 @@ This estimation is then used as an input for parking estimation calculator, whic
 to form an estimation of how does traffic amounts at different points affect parking space availability for this parking area **polygon**.
 AFter the calculation has been done, the gathered estimated effects of traffic amounts form the final estimation for the **polygon** that is to be displayed in the UI.
 
+### Library component
+This math library could be bundled up to be an actual library component (in a SW mindset), to be included if necessary.
+
+TBD if making this a .dll would have any benefit whatsoever,  but creating a math library object in some higher caller might be a design pattern to be implemented
+
 ### Notes
 * Current calculations dont have baseline information on how many spaces are available at every parking area
 * Residential baseline of traffic amounts cannot yet be calculated/estimated as there is data missing
