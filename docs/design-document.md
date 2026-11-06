@@ -187,6 +187,155 @@ Mock produces test-data of 8 different areas.
 Mock can be used to simulate latency and errors, this allows the download and error statuses to be tested. 
 The implication is decided only in the main.cpp
 
+### XXX TODO Math library overview diagrams
+
+These diagrams cover the math library of parkere software, where data is handled and processed into a format that is usable in other parts of the software. The diagrams are an overview of the math library. For excessive information and more indepth look diagrams, there is a configuration installed for creating automatic documentation with doxygen and clang-uml, along with mermaid formatted output for markdown document type support.
+
+#### Architecture (overview)
+
+```mermaid
+flowchart LR
+    TrafficAPI[Traffic data APIs] --> TrafficSources[Backend traffic data sources]
+    ParkingAPI[Parking data] --> ParkingSources[Backend parking data sources]
+    TrafficSources --> TrafficValues[Traffic observations]
+    TrafficSources --> Sensors[Directed sensor metadata]
+    ParkingSources --> ParkingPolygons[Parking polygons]
+    TrafficValues --> Normalizer[Rate-to-count normalization]
+    Sensors --> Mapper[Sensor-to-polygon mapping]
+    ParkingPolygons --> Mapper
+    Mapper --> Weights[Attribution weights]
+    Normalizer --> Engine[Estimation engine]
+    Weights --> Engine
+    Baseline[Resident baseline] --> Engine
+    PreviousState[Previous estimate state] --> Engine
+    Engine --> Estimates[Per-polygon estimates]
+    Estimates --> BackendAPI[Parkere API]
+    BackendAPI --> UI[Map and parking UI]
+```
+
+#### Math class relationships (overview)
+
+```mermaid
+classDiagram
+    class EstimationEngine
+    class EngineConfig
+    class ImputationPolicy
+    class StepInput
+    class StepResult
+    class EngineState
+    class IFlowNormalizer
+    class RateToCountNormalizer
+    class ISensorPolygonMapper
+    class DirectionalKernelMapper
+    class SensorPolygonWeights
+    class WeightEntry
+    class IBaselineModel
+    class ProfileBaselineModel
+    class BaselineTable
+    class IStateEstimator
+    class AccumulatingEstimator
+    class ILastGoodFlowStore
+    class InMemoryLastGoodFlowStore
+    class RawFlowObservation
+    class DirectedSensor
+    class FlowObservation
+    class DataQuality
+    class TimeBin
+    class DayType
+    class Gaussian
+    class PolygonState
+    class PolygonEstimate
+    class Provenance
+    class ParkingPolygon
+    class GeoPoint
+    class FacilityRef
+    class Error
+    class Result
+
+    EstimationEngine --> IFlowNormalizer
+    IFlowNormalizer <|.. RateToCountNormalizer
+    IFlowNormalizer --> FlowObservation
+    EstimationEngine --> SensorPolygonWeights
+    ISensorPolygonMapper <|.. DirectionalKernelMapper
+    DirectionalKernelMapper --> SensorPolygonWeights
+    DirectionalKernelMapper --> DirectedSensor
+    DirectionalKernelMapper --> ParkingPolygon
+    SensorPolygonWeights o-- WeightEntry
+    EstimationEngine --> IBaselineModel
+    IBaselineModel <|.. ProfileBaselineModel
+    ProfileBaselineModel --> BaselineTable
+    EstimationEngine --> IStateEstimator
+    IStateEstimator <|.. AccumulatingEstimator
+    EstimationEngine --> ILastGoodFlowStore
+    ILastGoodFlowStore <|.. InMemoryLastGoodFlowStore
+    StepInput o-- RawFlowObservation
+    StepInput --> TimeBin
+    StepInput --> DayType
+    RawFlowObservation --> DataQuality
+    RawFlowObservation --> TimeBin
+    FlowObservation --> DataQuality
+    FlowObservation --> TimeBin
+    FlowObservation --> Gaussian
+    EstimationEngine --> StepInput
+    EstimationEngine --> EngineConfig
+    EstimationEngine --> ImputationPolicy
+    EstimationEngine --> Result
+    EstimationEngine --> EngineState
+    EstimationEngine --> StepResult
+    EngineState o-- PolygonState
+    StepResult o-- EngineState
+    StepResult o-- PolygonEstimate
+    PolygonEstimate --> TimeBin
+    PolygonEstimate --> Gaussian
+    PolygonEstimate --> Provenance
+    ProfileBaselineModel --> ParkingPolygon
+    ParkingPolygon --> GeoPoint
+    ParkingPolygon o-- FacilityRef
+    Result --> Error
+```
+
+#### Math-library estimation sequence (overview)
+
+```mermaid
+sequenceDiagram
+    actor Caller
+    participant Engine as EstimationEngine
+    participant Weights as SensorPolygonWeights
+    participant Normalizer as IFlowNormalizer
+    participant Store as ILastGoodFlowStore
+    participant Estimator as IStateEstimator
+    participant Baseline as IBaselineModel
+
+    Caller->>Engine: step(input, previousState)
+    Engine->>Weights: expectedFlows()
+    Weights-->>Engine: expected sensor-direction keys
+    Engine->>Normalizer: normalize(good raw observations, time bin)
+    Normalizer-->>Engine: Result of count observations
+    loop each expected flow
+        Engine->>Engine: classify as good, faulty, or missing
+        opt faulty or missing input
+            Engine->>Store: lastGood(flow key)
+            Store-->>Engine: prior observation or none
+            Engine->>Engine: carry, inflate variance, or drop flow
+        end
+    end
+    loop each parking polygon
+        Engine->>Estimator: advance(previous state, arrivals, departures)
+        Estimator-->>Engine: next polygon state
+        Engine->>Baseline: residentChange(polygon, bin, day type)
+        Baseline-->>Engine: resident-change estimate
+        Engine->>Engine: calculate demand, free spaces, and provenance
+    end
+    opt entire step succeeds
+        Engine->>Store: recordGood(current good observations)
+    end
+    Engine-->>Caller: Result of next state and polygon estimates, or error
+```
+
+The project-level architecture is layered: external traffic and parking data enter
+through backend data sources, are converted to domain values, and feed the math
+library; estimates are then exposed to the UI.
+
 ## 6. Division of labour
 
 ### 6.1 Prototype and initial design

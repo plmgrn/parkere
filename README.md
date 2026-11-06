@@ -7,7 +7,11 @@ Name comes from **Park + Tampere** and **"Park 'ere"**
 The application is a Qt 6 Qt Quick (QML) desktop app that shows an OpenStreetMap map of Tampere.
 These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CMake 3.30 and Ninja.
 
-### Requirements
+### Requirements 
+* cmake
+* C++ 20 
+
+#### Requirements from GUI
 * **Qt 6.5 or newer**, with these modules:
     * **Qt Quick** and **Qt Quick Controls** (part of the base Qt installation)
     * **Qt Location** and **Qt Positioning** (additional libraries, needed for the map)
@@ -66,6 +70,46 @@ After that, `build\src\parkere.exe` starts on its own. Run `windeployqt` again i
   `PATH`. Use the `set` lines above or run `windeployqt`.
 * The window opens but the map stays grey: check the internet connection.
 
+The `app` target is a small example of how a TBI-facing caller can use the math
+library through the `parkere_math.hpp` umbrella header. It creates parking
+polygons, directed sensors, a baseline profile and the estimation engine once;
+then it submits fixed five-minute observations and
+passes the returned polygon state into the next step. The fixture uses synthetic
+geometry, rates and a zero-valued baseline, so its estimates are illustrative,
+not live parking predictions. A real caller should replace these inputs with
+its map/configuration, calibrated baseline and quality-tagged detector readings.
+Call `EstimationEngine::step` after each complete, non-overlapping input window;
+the caller supplies the bin timestamp/length, day type and raw observations, and
+keeps timestamps in the same clock basis as its baseline profiles and daily reset.
+
+### Math UML diagrams and API docs
+
+The optional math documentation uses:
+
+* `clang-uml` to generate a class relationship diagram and a call sequence diagram.
+* Doxygen with Graphviz (`dot`) to generate browsable API docs and function call graphs.
+* PlantUML is optional and renders the generated sequence/class `.puml` files as SVG.
+
+Install the tools you want to use, then configure with a generator that exports a
+`compile_commands.json` file (Ninja is supported by CMake):
+
+```sh
+cmake -S . -B build-ninja-msvc -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```
+
+Generate the diagrams and/or API documentation with:
+
+```sh
+cmake --build build-ninja-msvc --target math_uml
+cmake --build build-ninja-msvc --target math_uml_mermaid
+cmake --build build-ninja-msvc --target math_uml_verbose
+cmake --build build-ninja-msvc --target math_api_docs
+```
+
+If PlantUML is installed, also run
+`cmake --build build-ninja-msvc --target render_math_uml` to create SVGs.
+
+
 ## Python API check
 * needs requests (can use pip for installing)
     ```pip install requests```
@@ -88,22 +132,22 @@ without a matching location are reported.
 - [ ] Need to decide on what map base to use
     - [ ] And how to tie it with rest of the app
 - [ ] Check API functionality
-- [ ] Think about how to form the estimation of available parking spaces
+- [x] Think about how to form the estimation of available parking spaces
     - [ ] Ensure the API sources cite correct parking space locations
         * (make sure the data is up-to-date)
-    - [ ] How to determine a baseline availability to compare/calculate against
+    - [x] How to determine a baseline availability to compare/calculate against
         * E.g. there are always some cars parked, but how many and where
-    - [ ] How to determine the portion of incoming traffic that will use public parking
+    - [x] How to determine the portion of incoming traffic that will use public parking
         * Need to estimate the amount of residents in the area vs visitors
             * Could use traffic data on vehicles departing in the mornings (workers) with returning vehicle amounts
                 * This needs to take account of variables like weekdays/holiday season/etc.
             * Another possibility is historical data analysis
                 * Traffic data from 2010 ->, available @ https://tie.digitraffic.fi/ui/tms/history/
-- [ ] Decide the UI framework
+- [x] Decide the UI framework
 - [ ] Figure out what should be used for HTTP requests
     * curl/libcurl is the first obvious choice
     * Possibility of different platforms? -> Needs multitarget installation scripts
-- [ ] License of the software
+- [x] License of the software
     * as per assignment instructions:
         ```
         The repositories should have clear LICENCE and README files, noting ownership and usage
@@ -111,10 +155,13 @@ without a matching location are reported.
         and what files need to be executed and for which purpose. 
         ```
     * We need a license that prevents any1 stealing this grand piece of technology, which was achieved with hard work
+- [ ] License regarding usage of Qt
+    * What Qt do we use and what license does that entail
+    * Do the licenses clash?
 
 
 
-### Possible API Data sources
+### API Data sources
 * https://www.digitraffic.fi/en/road-traffic/lam/
 * https://tie.digitraffic.fi/swagger/#/
 * https://www.digitraffic.fi/en/api-status/

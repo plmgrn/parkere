@@ -1,5 +1,7 @@
 #pragma once
 
+#include "domain/parking/parking_polygon.hpp"
+
 // Data types shared between the UI and the backend (ParkereAPI).
 // Kept free of Qt so that the backend can use them without depending on Qt.
 // Status: planned, the final fields are still to be agreed with the backend.
@@ -11,32 +13,23 @@
 
 using TimePoint = std::chrono::system_clock::time_point;
 
-// A geographic position, always in WGS84 (EPSG:4326) degrees.
-// The source data is in EPSG:3878; the backend converts it before returning.
-struct Coordinate {
-    double latitude = 0.0;
-    double longitude = 0.0;
-};
-
 enum class PaymentType {
     Paid,
     ParkingDisc
 };
 
 struct ParkingArea {
-    std::string id;
     std::string name;
     std::string zone;                  // Payment zone
     PaymentType paymentType = PaymentType::Paid;
-    std::optional<int> capacity;       // Number of spaces, if known
-    std::vector<Coordinate> polygon;
-    Coordinate center;
+    // Shared by the UI and math library; owns identity, capacity and geometry.
+    parkere::parking::ParkingPolygon polygon;
 };
 
 struct TrafficStation {
     std::string id;
     std::string name;
-    Coordinate position;
+    parkere::geo::GeoPoint position;
     int volume = 0;                    // Vehicles per hour
 };
 

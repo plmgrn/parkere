@@ -1,0 +1,21 @@
+PROJECT_NAME           = "Parkere math"
+OUTPUT_DIRECTORY       = "@PROJECT_BINARY_DIR@/math-api"
+INPUT                  = "@PROJECT_SOURCE_DIR@/src/math" \
+                         "@PROJECT_SOURCE_DIR@/src/domain"
+FILE_PATTERNS          = *.hpp *.cpp
+RECURSIVE              = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+HAVE_DOT               = YES
+UML_LOOK               = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+DOT_GRAPH_MAX_NODES    = 100
+QUIET                  = YES
