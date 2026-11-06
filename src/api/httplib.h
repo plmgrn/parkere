@@ -4,6 +4,7 @@
 //  Copyright (c) 2026 Yuji Hirose. All rights reserved.
 //  MIT License
 //
+#define _WIN32_WINNT 0x0A00 // prevents error (could set when compiling?)
 
 #ifndef CPPHTTPLIB_HTTPLIB_H
 #define CPPHTTPLIB_HTTPLIB_H
