@@ -4,6 +4,7 @@
 #include <cmath>
 #include <set>
 #include <span>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -309,7 +310,9 @@ common::Result<PolygonStep> computePolygonStep(
     const stats::Gaussian parkedDemand =
         nextState.cumulativeNet.subtract(*baselineResult.value());
     const stats::Gaussian freeSpaces =
-        stats::Gaussian{polygon.capacity, 0.0}.subtract(parkedDemand);
+        stats::Gaussian{
+            polygon.capacity.value_or(std::numeric_limits<double>::quiet_NaN()), 0.0}
+            .subtract(parkedDemand);
 
     return PolygonStep{
         nextState,

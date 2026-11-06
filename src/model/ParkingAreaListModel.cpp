@@ -7,9 +7,9 @@
 
 namespace {
 
-QGeoCoordinate toGeoCoordinate(const Coordinate& coordinate)
+QGeoCoordinate toGeoCoordinate(const parkere::geo::GeoPoint& point)
 {
-    return QGeoCoordinate(coordinate.latitude, coordinate.longitude);
+    return QGeoCoordinate(point.lat, point.lon);
 }
 
 } // namespace
@@ -71,7 +71,7 @@ void ParkingAreaListModel::setEstimates(const std::vector<OccupancyEstimate>& es
 
     // Areas without an estimate become Unknown
     for (Row& row : rows_) {
-        const auto it = byId.find(row.area.id);
+        const auto it = byId.find(row.area.polygon.id);
         row.estimate = it != byId.end() ? std::optional<OccupancyEstimate>(*it->second)
                                         : std::nullopt;
     }
@@ -84,7 +84,7 @@ std::vector<std::string> ParkingAreaListModel::areaIds() const
     std::vector<std::string> ids;
     ids.reserve(rows_.size());
     for (const Row& row : rows_)
-        ids.push_back(row.area.id);
+        ids.push_back(row.area.polygon.id);
     return ids;
 }
 
@@ -111,7 +111,7 @@ int ParkingAreaListModel::indexOf(const QString& areaId) const
 {
     const std::string id = areaId.toStdString();
     for (std::size_t i = 0; i < rows_.size(); ++i) {
-        if (rows_[i].area.id == id)
+        if (rows_[i].area.polygon.id == id)
             return static_cast<int>(i);
     }
     return -1;
@@ -123,7 +123,7 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
 
     switch (role) {
     case AreaIdRole:
-        return QString::fromStdString(area.id);
+        return QString::fromStdString(area.polygon.id);
     case NameRole:
         return QString::fromStdString(area.name);
     case ZoneRole:
@@ -131,19 +131,19 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
     case PaymentTypeRole:
         return static_cast<int>(area.paymentType);
     case CapacityRole:
-        return area.capacity ? *area.capacity : -1;
+        return area.polygon.capacity ? static_cast<int>(*area.polygon.capacity) : -1;
     case ScoreRole:
         return row.estimate ? row.estimate->score : -1;
     case LevelRole:
         return static_cast<int>(row.estimate ? row.estimate->level : OccupancyLevel::Unknown);
     case PathRole: {
         QVariantList path;
-        for (const Coordinate& point : area.polygon)
+        for (const parkere::geo::GeoPoint& point : area.polygon.vertices)
             path.append(QVariant::fromValue(toGeoCoordinate(point)));
         return path;
     }
     case CenterRole:
-        return QVariant::fromValue(toGeoCoordinate(area.center));
+        return QVariant::fromValue(toGeoCoordinate(area.polygon.centroid));
     default:
         return {};
     }

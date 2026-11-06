@@ -4,7 +4,7 @@ The source tree separates reusable application-domain types from optional calcul
 
 ## Components
 
-- `parkere_domain` (`domain/`): header-only, reusable value types such as `parkere::geo::GeoPoint` and `parkere::parking::ParkingPolygon`. UI, map, and other application components can use this target without depending on the math library.
+- `parkere_domain` (`domain/`): header-only, reusable value types such as `parkere::geo::GeoPoint` and `parkere::parking::ParkingPolygon`. `ParkingArea` composes that same `ParkingPolygon` for its identity, capacity, centroid, and boundary; UI metadata stays on `ParkingArea`. UI, map, and other application components can use these types without depending on the math library.
 - `parkere_math` (`math/`): optional C++20 static library for geodesy calculations and parking-demand estimation. It depends on `parkere_domain` and the C++ standard library.
 
 Build math by default with `cmake -S . -B build` and `cmake --build build`. Set `-DPARKERE_BUILD_MATH=OFF` to configure the application without building the math component. The domain target remains available in either configuration.

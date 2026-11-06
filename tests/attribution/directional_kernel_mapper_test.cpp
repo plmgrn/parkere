@@ -140,6 +140,22 @@ TEST(DirectionalKernelMapperTest, CapacityScalesUnnormalizedOdds) {
     expectNear(doubled[0].weight / doubled[1].weight, 2.0, 1e-12, 0.0);
 }
 
+TEST(DirectionalKernelMapperTest, UnknownCapacityUsesConfiguredFloor) {
+    const std::vector<traffic::DirectedSensor> sensors{sensor(90.0)};
+    auto unknownCapacity = polygon("unknown", {longitudeDeltaForMeters(1000.0), 0.0});
+    unknownCapacity.capacity.reset();
+    const std::vector<parkere::parking::ParkingPolygon> polygons{
+        unknownCapacity,
+        polygon("known", {longitudeDeltaForMeters(1000.0), 0.0}, 2.0)};
+    const auto result = DirectionalKernelMapper{
+        DirectionalKernelConfig{.capacityFloor = 2.0}}.build(sensors, polygons);
+
+    ASSERT_TRUE(result.ok());
+    const auto& weights = result.value()->arrivalsOf("sensor", 1);
+    ASSERT_EQ(weights.size(), 2U);
+    expectNear(weights[0].weight, weights[1].weight, 1e-12, 0.0);
+}
+
 TEST(DirectionalKernelMapperTest, NonfiniteHeadingProducesZeroWeights) {
     const std::vector<traffic::DirectedSensor> sensors{
         sensor(std::numeric_limits<double>::quiet_NaN())};

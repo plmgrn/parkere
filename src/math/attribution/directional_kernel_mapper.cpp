@@ -120,9 +120,9 @@ namespace parkere::math::attribution {
                     "reachability must return a finite value in [0, 1]"};
             }
 
-            //need to floor zero, negative, or non-finite capacities; the existing field cannot be null
-            const double capacity = std::isfinite(polygon.capacity)
-                    ? std::max(polygon.capacity, config.capacityFloor)
+            //Unknown, zero, negative, and non-finite capacities use the configured floor.
+            const double capacity = polygon.capacity && std::isfinite(*polygon.capacity)
+                    ? std::max(*polygon.capacity, config.capacityFloor)
                     : config.capacityFloor;
             const double raw = capacity
                 * distanceKernel(distance, config)
