@@ -2,35 +2,25 @@
 #define EXTERNAL_API_H
 
 #define CPPHTTPLIB_ZLIB_SUPPORT // must be defined before httplib include
+
 #include "httplib.h"
 
-class DigitrafficAPI
-{
-private:
-    const std::string BASE_URL = "https://tie.digitraffic.fi";
-    const httplib::Headers DEFAULT_HEADERS = {
-        {"Digitraffic-User", "parkere"},
-        {"Accept-Encoding", "gzip"}
-    };
+namespace APIUtility {
 
-    httplib::Client client = httplib::Client("");
-public:
-    DigitrafficAPI();
-    void test();
+struct HTTPClientParams
+{
+    std::string base_url;
+    httplib::Headers default_headers;
+    // TODO: more if needed
+    HTTPClientParams(
+        std::string base_url,
+        httplib::Headers default_headers
+    );
 };
 
+httplib::Client create_http_client(HTTPClientParams params);
+bool is_valid_response(const httplib::Result& response);
 
-class TrafficlightsAPI
-{
-private:
-    const std::string BASE_URL = "https://tie.digitraffic.fi";
-    const httplib::Headers DEFAULT_HEADERS = {
-        {"User-Agent", "parkere"}
-    };
-
-    httplib::Client client = httplib::Client("");
-public:
-    TrafficlightsAPI();
-};
+}
 
 #endif

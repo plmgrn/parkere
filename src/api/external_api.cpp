@@ -1,28 +1,25 @@
 #include <iostream>
-#include <json.hpp>
 #include "external_api.hpp"
 
-
-using nlohmann::json;
-
-DigitrafficAPI::DigitrafficAPI()
+namespace APIUtility
 {
-    client = httplib::Client(BASE_URL);
-    client.set_default_headers(DEFAULT_HEADERS);
+
+HTTPClientParams::HTTPClientParams(std::string base_url, httplib::Headers default_headers)
+{
+    this->base_url = base_url;
+    this->default_headers = default_headers;
 }
 
-void DigitrafficAPI::test()
+httplib::Client create_http_client(HTTPClientParams params)
 {
-    client.set_default_headers(DEFAULT_HEADERS);
-    auto res = client.Get("/api/info/v1/update-times");
-    json j = json::parse(res->body);
-    std::cout << res->body << std::endl;
-    std::cout << j["dataUpdatedTime"] << std::endl;
+    httplib::Client client(params.base_url);
+    client.set_default_headers(params.default_headers);
+    return client;
 }
 
-
-TrafficlightsAPI::TrafficlightsAPI()
+bool is_valid_response(const httplib::Result& response)
 {
-    client = httplib::Client(BASE_URL);
-    client.set_default_headers(DEFAULT_HEADERS);
+    return (response && response->status == 200);
+}
+
 }
