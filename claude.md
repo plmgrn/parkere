@@ -4,13 +4,13 @@
 
 Parkere on COMP.SE.110 Software Design -kurssin (Tampereen yliopisto, 2026–2027) ryhmätyö: karttasovellus, joka arvioi Tampereen keskustan pysäköintialueiden käyttöastetta yhdistämällä Tampereen pysäköintidataa (data.tampere.fi), Digitrafficin liikennedataa ja mahdollisesti Ilmatieteen laitoksen säädataa.
 
-Tämän repositorion käyttäjä (Atte) vastaa käyttöliittymästä: sen suunnittelusta ja ensimmäisestä toteutuksesta. Datanhaku ja datan yhdistäminen (backend) ovat muiden ryhmäläisten vastuulla.
+Tämän repositorion käyttäjä (UI-kehittäjä) vastaa käyttöliittymästä: sen suunnittelusta ja ensimmäisestä toteutuksesta. Datanhaku ja datan yhdistäminen (backend) ovat muiden ryhmäläisten vastuulla.
 
 Suunnitteludokumentti on `docs/design-document.md`. Lue sieltä luvut 2 (prototyyppi ja näkymät), 3 (käyttötapaus ja data) ja 5 (arkkitehtuuri), kun tarvitset taustaa, mutta älä muokkaa sitä.
 
 ## Teknologiat
 
-- C++17
+- C++20 (pakollinen: math-kirjasto käyttää mm. `std::span`, `<numbers>` ja `std::chrono`-kalenterityyppejä, eikä käänny C++17:llä; CMake asettaa `CMAKE_CXX_STANDARD 20`)
 - Qt 6.5 tai uudempi, Qt Quick (QML) käyttöliittymään
 - CMake 3.21 tai uudempi
 - Qt Location ja Qt Positioning (OSM-kartta, `MapView` + `osm`-plugin)
@@ -56,14 +56,19 @@ src/
 
 ### Datatyypit (`ParkingTypes.h`)
 
-Qt-vapaat, `std::`-tyypit. Lopulliset kentät sovitaan backendin kanssa.
+Qt-vapaat, `std::`-tyypit. Lopulliset kentät sovitaan backendin kanssa. Osa tyypeistä tulee UI:n ja math-kirjaston jakamasta `src/domain/`-kansiosta (`ParkingTypes.h` sisällyttää `domain/parking/parking_polygon.hpp`:n).
 
-- `Coordinate` – `latitude`, `longitude`. **Aina WGS84** (EPSG:4326). Lähdedata on EPSG:3878:ssa, mutta muunnos on backendin vastuulla.
-- `ParkingArea` – `id`, `name`, `zone` (maksuvyöhyke), `paymentType` (maksullinen / pysäköintikiekko), `capacity` (jos saatavilla), `polygon` (`std::vector<Coordinate>`), `center` (`Coordinate`)
-- `TrafficStation` – `id`, `name`, `position`, `volume`
+- `TimePoint` – `std::chrono::system_clock::time_point`
+- `parkere::geo::GeoPoint` (`domain/geo/geo_point.hpp`) – `lon`, `lat`. **Aina WGS84** (EPSG:4326). Lähdedata on EPSG:3878:ssa, mutta muunnos on backendin vastuulla.
+- `parkere::parking::ParkingPolygon` (`domain/parking/parking_polygon.hpp`) – `id`, `centroid` (`GeoPoint`), `capacity` (`std::optional<double>`), `facilities` (`std::vector<FacilityRef>`, alueen pysäköintitalot), `vertices` (`std::vector<GeoPoint>`)
+- `parkere::parking::FacilityRef` (`domain/parking/facility_ref.hpp`) – `name`, `capacity` (`std::optional<double>`)
+- `PaymentType` – `Paid`, `ParkingDisc`
+- `ParkingArea` – `name`, `zone` (maksuvyöhyke), `paymentType`, `polygon` (`ParkingPolygon`). Alueen tunniste, kapasiteetti ja geometria ovat `polygon`-kentässä (`polygon.id`, `polygon.capacity`, `polygon.centroid`, `polygon.vertices`).
+- `TrafficStation` – `id`, `name`, `position` (`GeoPoint`), `volume` (ajon./h)
 - `OccupancyLevel` – `Unknown`, `LikelyFree`, `FillingUp`, `LikelyFull`
 - `OccupancyEstimate` – `areaId`, `score` (0–100), `level`, `time`
-- `DailyProfile` – `areaId` ja tuntikohtaiset pisteet: `hour`, `occupancyScore`, `trafficVolume`, `precipitation`
+- `HourlyProfilePoint` – `hour` (0–23, paikallista aikaa), `occupancyScore` (0–100), `trafficVolume` (ajon./h), `precipitation` (mm/h)
+- `DailyProfile` – `areaId`, `hours` (`std::vector<HourlyProfilePoint>`)
 - `DataStatus` – `ok`, `message`
 
 ### Suunnitellut komponentit
@@ -125,7 +130,7 @@ Qt-vapaat, `std::`-tyypit. Lopulliset kentät sovitaan backendin kanssa.
 
 Käännetään aina repositorion juuresta: juuren `CMakeLists.txt` ohjaa `src/`-kansioon (`add_subdirectory(src)`), ja sama tapa on README:ssä. Ohjelma syntyy polkuun `build/src/parkere.exe`.
 
-Qt:n asennuspolku vaihtelee koneittain. Atten koneella:
+Qt:n asennuspolku vaihtelee koneittain. Käyttöliittymää kehittäneen ja testanneen kehittäjän koneella:
 
 - Qt-kitti: `C:/Qt/6.11.3/mingw_64`
 - Kääntäjä: `C:/Qt/Tools/mingw1310_64/bin`
