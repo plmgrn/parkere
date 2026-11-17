@@ -5,19 +5,19 @@ Name comes from **Park + Tampere** and **"Park 'ere"**
 
 ## Getting started (C++ / Qt application)
 The application is a Qt 6 Qt Quick (QML) desktop app that shows an OpenStreetMap map of Tampere.
-These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CMake 3.30 and Ninja.
+These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CMake 3.30, Ninja and vcpkg.
 
-### Requirements 
-* cmake
-* C++ 20 
-
-#### Requirements from GUI
+### Requirements
+* **C++20 compiler** that matches the Qt kit (MinGW 64-bit for the `mingw_64` kit)
+* **CMake 3.21 or newer** and **Ninja**
+* **Git** (needed to fetch vcpkg and by vcpkg itself)
 * **Qt 6.5 or newer**, with these modules:
     * **Qt Quick** and **Qt Quick Controls** (part of the base Qt installation)
     * **Qt Location** and **Qt Positioning** (additional libraries, needed for the map)
-* **CMake 3.21 or newer** and **Ninja**
-* A **C++17 compiler** that matches the Qt kit (MinGW 64-bit for the `mingw_64` kit)
-* An **internet connection** when running: map tiles are loaded from `tile.openstreetmap.org`
+* **vcpkg** (cloned into the repository, see below). It builds zlib and OpenSSL, which the API
+  layer needs for HTTPS requests and gzip-compressed responses. Nothing is installed system-wide.
+* An **internet connection** when building the first time (vcpkg downloads sources) and when
+  running (map tiles are loaded from `tile.openstreetmap.org`)
 
 ### Installing Qt
 1. Download and run the [Qt Online Installer](https://www.qt.io/download-qt-installer) (a free Qt account is needed).
@@ -36,11 +36,45 @@ delete the `build` folder before building again.
 In the commands below, replace `6.11.3` with your Qt version and `C:\Qt` with your installation folder
 if they differ.
 
+### Installing third-party libraries (vcpkg)
+Third-party C++ libraries (zlib, OpenSSL) are declared in `vcpkg.json` in the repository root and
+built automatically by vcpkg during the CMake configure step (manifest mode). Set vcpkg up once:
+```bat
+git clone https://github.com/microsoft/vcpkg third_party/vcpkg
+third_party\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+```
+The vcpkg folder and the built libraries (`vcpkg_installed/`) are ignored by git.
+
+The first configure builds OpenSSL from source. The release-only triplet below avoids
+building a second Debug copy of each dependency; later configures reuse vcpkg's binary cache.
+
+The Qt kit uses MinGW, so vcpkg must build the libraries for MinGW too. This is done with the
+three `-D` options below (toolchain file and triplets). **Without the triplets vcpkg builds MSVC
+libraries, which do not link with the MinGW kit.**
+
+| Option | Value |
+|---|---|
+| `CMAKE_TOOLCHAIN_FILE` | `third_party/vcpkg/scripts/buildsystems/vcpkg.cmake` |
+| `VCPKG_TARGET_TRIPLET` | `x64-mingw-static-release` |
+| `VCPKG_HOST_TRIPLET` | `x64-windows-release` |
+
+The release triplet builds only Release libraries. Its static linkage puts zlib and OpenSSL
+into the executable, so no extra DLLs are needed.
+
 ### Recommended: build and run with Qt Creator
 This is the easiest way, because Qt Creator finds the compiler, CMake and the Qt libraries by itself.
 1. Start Qt Creator → *File* → *Open File or Project…* → select `CMakeLists.txt` in the repository root.
-2. Select the kit *Desktop Qt 6.x.x MinGW 64-bit* and click *Configure Project*.
-3. Press the green *Run* button (or Ctrl+R). The project is built and the Parkere window opens.
+2. Select the kit *Desktop Qt 6.x.x MinGW 64-bit*.
+3. Before clicking *Configure Project*, open *Initial CMake parameters* (or, for an already configured
+   project, *Projects* → *Build* → *CMake* → *Initial Configuration*) and add:
+   ```
+   -DCMAKE_TOOLCHAIN_FILE=third_party/vcpkg/scripts/buildsystems/vcpkg.cmake
+   -DVCPKG_TARGET_TRIPLET=x64-mingw-static-release
+   -DVCPKG_HOST_TRIPLET=x64-windows-release
+   -DCMAKE_BUILD_TYPE=Release
+   ```
+   Select the *Release* build configuration, then click *Configure Project* (or *Re-configure with Initial Parameters*).
+4. Press the green *Run* button (or Ctrl+R). The project is built and the Parkere window opens.
 
 ### Build and run from the command line
 Open **Command Prompt (cmd)** in the repository root and run:
@@ -48,22 +82,46 @@ Open **Command Prompt (cmd)** in the repository root and run:
 set QT_DIR=C:\Qt\6.11.3\mingw_64
 set PATH=%QT_DIR%\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
 
-cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=%QT_DIR%
-cmake --build build
-build\src\parkere.exe
+cmake --preset basic-release
+cmake --build --preset basic-release
+build\basic-release\src\parkere.exe
 ```
-The two `set` lines only apply to the current cmd window, so run them again in a new window.
-After changing the code, `cmake --build build` and `build\src\parkere.exe` are enough.
+The `basic-release` preset reads Qt's location from `QT_DIR`. The two `set` lines only apply to the current
+cmd window, so run them again in a new window. Configure once with `cmake --preset basic-release`
+and reconfigure after changing `vcpkg.json`, the triplet, or CMake files. After changing code,
+`cmake --build --preset basic-release` is enough.
+
+In VS Code's CMake Tools, select the `basic-release` configure preset before building so the Ninja/MinGW
+configuration is used.
+
+### Build and run tests
+Tests are excluded from the application build by default. To enable them in an existing build:
+```bat
+cmake --preset basic-release -DPARKERE_BUILD_TESTS=ON
+cmake --build --preset basic-release
+ctest --test-dir build/basic-release --output-on-failure
+```
+The test configure fetches GoogleTest from GitHub when it is not already available locally.
+
+If you change the triplet or the compiler, configure a fresh build directory and remove that
+directory's `vcpkg_installed` folder, because CMake caches the earlier library lookups.
 
 ### Run without the Qt environment (double-click)
 To start `parkere.exe` by double-clicking or on a machine without Qt in `PATH`, copy the needed Qt
 and compiler libraries next to the executable once after building (in the same cmd window as above):
 ```bat
-windeployqt --qmldir src\view build\src\parkere.exe
+windeployqt --qmldir src\view build\basic-release\src\parkere.exe
 ```
-After that, `build\src\parkere.exe` starts on its own. Run `windeployqt` again if new Qt modules are added.
+After that, `build\basic-release\src\parkere.exe` starts on its own. Run `windeployqt` again if new Qt modules are added.
+zlib and OpenSSL need no deployment step, because the `x64-mingw-static-release` triplet links them statically.
 
 ### Troubleshooting
+* *Could NOT find OpenSSL* or *Could NOT find ZLIB*: vcpkg was not used. Check that `vcpkg.json` is in the
+  repository root (next to the top-level `CMakeLists.txt`) and that the toolchain file option is given.
+  A successful configure prints `Running vcpkg install`. Reconfigure the release preset after fixing.
+* Linker errors mentioning OpenSSL/zlib symbols, or *file format not recognized*: the libraries were built
+  for a different compiler. Use the `x64-mingw-static-release` target triplet and `x64-windows-release` host triplet,
+  then configure a fresh build directory.
 * *Could not find a package configuration file provided by "Qt6"*: `CMAKE_PREFIX_PATH` does not point
   to the Qt kit folder (the one that contains `bin` and `lib`), or Qt Location/Positioning is not installed.
 * *The code execution cannot proceed because Qt6Core.dll was not found*: the Qt `bin` folder is not in
