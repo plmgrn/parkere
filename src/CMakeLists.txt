@@ -10,7 +10,11 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
 
 qt_standard_project_setup()
 
+#TODO subdirectory / component handling more cleanly
 add_subdirectory(domain)
+
+add_subdirectory(api)
+target_link_libraries(parkere PRIVATE parkere_api)
 
 if(PARKERE_BUILD_MATH)
     add_subdirectory(math)
