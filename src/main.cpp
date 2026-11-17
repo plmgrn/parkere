@@ -7,6 +7,15 @@
 #include <string>
 #include <vector>
 #include <iostream>
+#include <json.hpp> // https://github.com/nlohmann/json
+#include "api/api_utility.hpp" 
+
+using nlohmann::json;
+
+const APIUtility::HTTPClientParams DIGITRAFFIC_PARAMS(
+    "https://tie.digitraffic.fi",
+    {{"Digitraffic-User", "parkere"}, {"Accept-Encoding", "gzip"}}
+);
 
 #include "controller/MapController.h"
 #include "model/MockParkereAPI.h"
@@ -46,6 +55,19 @@ void printEstimates(const engine::StepResult& result) {
 
 #ifdef NOT_USED
 int main() {
+  
+    //API demo code
+    auto cli = APIUtility::create_http_client(DIGITRAFFIC_PARAMS);
+    auto res = cli.Get("/api/info/v1/update-times");
+    if (APIUtility::is_valid_response(res)) {
+        std::cout << "request success" << std::endl;
+        std::cout << json::parse(res->body)["dataUpdatedTime"] << std::endl;
+    } else {
+        std::cout << "request failed" << std::endl;
+    }
+  
+  
+    // math engine demo code
     using namespace parkere;
     using namespace std::chrono;
     using std::vector;
