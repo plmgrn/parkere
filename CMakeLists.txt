@@ -1,22 +1,61 @@
-cmake_minimum_required(VERSION 3.16)
-project(traffic_project LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 17)
 
-file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
-    "src/*.cpp"
-    "src/api/*.cpp"
+cmake_minimum_required(VERSION 3.21)
+
+project(parkere VERSION 0.1 LANGUAGES CXX)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+enable_testing()
+
+option(PARKERE_BUILD_MATH
+    "Build the optional parkere_math component"
+    ON
 )
 
-add_executable(app ${SOURCES})
-target_include_directories(app PRIVATE "src/api/")
+add_subdirectory(src)
+add_subdirectory(tests)
 
-set(OPENSSL_USE_STATIC_LIBS TRUE)
-# httplib needs these (there are other options too)
-find_package(OpenSSL REQUIRED)
-find_package(ZLIB REQUIRED)
+if(PARKERE_BUILD_MATH)
+    target_link_libraries(parkere PRIVATE parkere_math)
+    target_compile_definitions(parkere PRIVATE PARKERE_HAS_MATH=1)
+endif()
 
-target_link_libraries(app OpenSSL::Crypto OpenSSL::SSL ZLIB::ZLIB)
-target_compile_options(app PRIVATE -DCPPHTTPLIB_OPENSSL_SUPPORT -D_WIN32_WINNT=0x0A00)
-# httplib needs these to be defined:
-# -DCPPHTTPLIB_OPENSSL_SUPPORT
-# -D_WIN32_WINNT=0x0A00
+find_program(CLANG_UML_EXECUTABLE NAMES clang-uml)
+
+if(CLANG_UML_EXECUTABLE)
+    configure_file(
+        "${PROJECT_SOURCE_DIR}/cmake/clang-uml.yml.in"
+        "${PROJECT_BINARY_DIR}/.clang-uml"
+        @ONLY
+    )
+
+    add_custom_target(math_uml
+        COMMAND "${CLANG_UML_EXECUTABLE}" --progress
+        WORKING_DIRECTORY "${PROJECT_BINARY_DIR}"
+        COMMENT "Generating math UML diagrams"
+        VERBATIM
+    )
+else()
+    message(STATUS "clang-uml not found; UML targets unavailable")
+endif()
+
+find_program(DOXYGEN_EXECUTABLE NAMES doxygen)
+find_program(GRAPHVIZ_DOT_EXECUTABLE NAMES dot)
+
+if(DOXYGEN_EXECUTABLE AND GRAPHVIZ_DOT_EXECUTABLE)
+    configure_file(
+        "${PROJECT_SOURCE_DIR}/cmake/Doxyfile.in"
+        "${PROJECT_BINARY_DIR}/Doxyfile"
+        @ONLY
+    )
+
+    add_custom_target(math_api_docs
+        COMMAND "${DOXYGEN_EXECUTABLE}" "${PROJECT_BINARY_DIR}/Doxyfile"
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        COMMENT "Generating math API documentation"
+        VERBATIM
+    )
+endif()

@@ -3,19 +3,112 @@ Estimate and display availability of parking spaces around Tampere (and other?)
 
 Name comes from **Park + Tampere** and **"Park 'ere"**
 
-## Getting started CPP
-for getting the project up and running
+## Getting started (C++ / Qt application)
+The application is a Qt 6 Qt Quick (QML) desktop app that shows an OpenStreetMap map of Tampere.
+These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CMake 3.30 and Ninja.
 
 ### Requirements 
 * cmake
-* C++ 17 
+* C++ 20 
 
-### build + run cpp dummy
-```sh
-cmake -B build
+#### Requirements from GUI
+* **Qt 6.5 or newer**, with these modules:
+    * **Qt Quick** and **Qt Quick Controls** (part of the base Qt installation)
+    * **Qt Location** and **Qt Positioning** (additional libraries, needed for the map)
+* **CMake 3.21 or newer** and **Ninja**
+* A **C++17 compiler** that matches the Qt kit (MinGW 64-bit for the `mingw_64` kit)
+* An **internet connection** when running: map tiles are loaded from `tile.openstreetmap.org`
+
+### Installing Qt
+1. Download and run the [Qt Online Installer](https://www.qt.io/download-qt-installer) (a free Qt account is needed).
+2. Choose *Custom installation* and select:
+    * *Qt → Qt 6.x.x → MinGW 64-bit*
+    * *Qt → Qt 6.x.x → Additional Libraries → Qt Location* and *Qt Positioning*
+    * *Qt → Build Tools → MinGW 13.1.0 64-bit* (the compiler matching the kit), *CMake* and *Ninja*
+    * *Qt → Qt Creator* (selected by default)
+3. Finish the installation. The default location is `C:\Qt`.
+
+If Qt is already installed but Qt Location or Qt Positioning is missing, run
+`C:\Qt\MaintenanceTool.exe` → *Add or remove components* → *Qt → Qt 6.x.x → Additional Libraries*,
+check **Qt Location** and **Qt Positioning** and finish the update. If the project was already configured,
+delete the `build` folder before building again.
+
+In the commands below, replace `6.11.3` with your Qt version and `C:\Qt` with your installation folder
+if they differ.
+
+### Recommended: build and run with Qt Creator
+This is the easiest way, because Qt Creator finds the compiler, CMake and the Qt libraries by itself.
+1. Start Qt Creator → *File* → *Open File or Project…* → select `CMakeLists.txt` in the repository root.
+2. Select the kit *Desktop Qt 6.x.x MinGW 64-bit* and click *Configure Project*.
+3. Press the green *Run* button (or Ctrl+R). The project is built and the Parkere window opens.
+
+### Build and run from the command line
+Open **Command Prompt (cmd)** in the repository root and run:
+```bat
+set QT_DIR=C:\Qt\6.11.3\mingw_64
+set PATH=%QT_DIR%\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
+
+cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=%QT_DIR%
 cmake --build build
-build\Debug\app.exe
+build\src\parkere.exe
 ```
+The two `set` lines only apply to the current cmd window, so run them again in a new window.
+After changing the code, `cmake --build build` and `build\src\parkere.exe` are enough.
+
+### Run without the Qt environment (double-click)
+To start `parkere.exe` by double-clicking or on a machine without Qt in `PATH`, copy the needed Qt
+and compiler libraries next to the executable once after building (in the same cmd window as above):
+```bat
+windeployqt --qmldir src\view build\src\parkere.exe
+```
+After that, `build\src\parkere.exe` starts on its own. Run `windeployqt` again if new Qt modules are added.
+
+### Troubleshooting
+* *Could not find a package configuration file provided by "Qt6"*: `CMAKE_PREFIX_PATH` does not point
+  to the Qt kit folder (the one that contains `bin` and `lib`), or Qt Location/Positioning is not installed.
+* *The code execution cannot proceed because Qt6Core.dll was not found*: the Qt `bin` folder is not in
+  `PATH`. Use the `set` lines above or run `windeployqt`.
+* The window opens but the map stays grey: check the internet connection.
+
+The `app` target is a small example of how a TBI-facing caller can use the math
+library through the `parkere_math.hpp` umbrella header. It creates parking
+polygons, directed sensors, a baseline profile and the estimation engine once;
+then it submits fixed five-minute observations and
+passes the returned polygon state into the next step. The fixture uses synthetic
+geometry, rates and a zero-valued baseline, so its estimates are illustrative,
+not live parking predictions. A real caller should replace these inputs with
+its map/configuration, calibrated baseline and quality-tagged detector readings.
+Call `EstimationEngine::step` after each complete, non-overlapping input window;
+the caller supplies the bin timestamp/length, day type and raw observations, and
+keeps timestamps in the same clock basis as its baseline profiles and daily reset.
+
+### Math UML diagrams and API docs
+
+The optional math documentation uses:
+
+* `clang-uml` to generate a class relationship diagram and a call sequence diagram.
+* Doxygen with Graphviz (`dot`) to generate browsable API docs and function call graphs.
+* PlantUML is optional and renders the generated sequence/class `.puml` files as SVG.
+
+Install the tools you want to use, then configure with a generator that exports a
+`compile_commands.json` file (Ninja is supported by CMake):
+
+```sh
+cmake -S . -B build-ninja-msvc -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+```
+
+Generate the diagrams and/or API documentation with:
+
+```sh
+cmake --build build-ninja-msvc --target math_uml
+cmake --build build-ninja-msvc --target math_uml_mermaid
+cmake --build build-ninja-msvc --target math_uml_verbose
+cmake --build build-ninja-msvc --target math_api_docs
+```
+
+If PlantUML is installed, also run
+`cmake --build build-ninja-msvc --target render_math_uml` to create SVGs.
+
 
 ## Python API check
 * needs requests (can use pip for installing)
@@ -39,22 +132,22 @@ without a matching location are reported.
 - [ ] Need to decide on what map base to use
     - [ ] And how to tie it with rest of the app
 - [ ] Check API functionality
-- [ ] Think about how to form the estimation of available parking spaces
+- [x] Think about how to form the estimation of available parking spaces
     - [ ] Ensure the API sources cite correct parking space locations
         * (make sure the data is up-to-date)
-    - [ ] How to determine a baseline availability to compare/calculate against
+    - [x] How to determine a baseline availability to compare/calculate against
         * E.g. there are always some cars parked, but how many and where
-    - [ ] How to determine the portion of incoming traffic that will use public parking
+    - [x] How to determine the portion of incoming traffic that will use public parking
         * Need to estimate the amount of residents in the area vs visitors
             * Could use traffic data on vehicles departing in the mornings (workers) with returning vehicle amounts
                 * This needs to take account of variables like weekdays/holiday season/etc.
             * Another possibility is historical data analysis
                 * Traffic data from 2010 ->, available @ https://tie.digitraffic.fi/ui/tms/history/
-- [ ] Decide the UI framework
+- [x] Decide the UI framework
 - [ ] Figure out what should be used for HTTP requests
     * curl/libcurl is the first obvious choice
     * Possibility of different platforms? -> Needs multitarget installation scripts
-- [ ] License of the software
+- [x] License of the software
     * as per assignment instructions:
         ```
         The repositories should have clear LICENCE and README files, noting ownership and usage
@@ -62,10 +155,13 @@ without a matching location are reported.
         and what files need to be executed and for which purpose. 
         ```
     * We need a license that prevents any1 stealing this grand piece of technology, which was achieved with hard work
+- [ ] License regarding usage of Qt
+    * What Qt do we use and what license does that entail
+    * Do the licenses clash?
 
 
 
-### Possible API Data sources
+### API Data sources
 * https://www.digitraffic.fi/en/road-traffic/lam/
 * https://tie.digitraffic.fi/swagger/#/
 * https://www.digitraffic.fi/en/api-status/

@@ -1,9 +1,22 @@
 build/
+
+##ignore possible other build folders
+build*/
 .DS_Store
+
 ##Added a folder for my convenience to put course/ Group assignment stuff in
 ##Gitignored selfisly
 course/
 
 __pycache__
 scripts/tms_map/**
-.vscode/
+
+#data/ should maybe be added at some point
+
+# Build directories and Qt Creator user settings
+build-*/
+CMakeLists.txt.user*
+CMakeUserPresets.json
+
+#TODO define project wide settings and confs to add here that work with all envs
+.vscode/*
