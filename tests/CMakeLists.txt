@@ -19,5 +19,12 @@ target_compile_features(parkere_math_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_math_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(parkere_math_tests PRIVATE parkere_math GTest::gtest_main)
 
+add_executable(parkere_backend_tests
+    backend/parkere_api_test.cpp)
+target_compile_features(parkere_backend_tests PRIVATE cxx_std_20)
+target_include_directories(parkere_backend_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(parkere_backend_tests PRIVATE parkere_backend GTest::gtest_main)
+
 include(GoogleTest)
 gtest_discover_tests(parkere_math_tests)
+gtest_discover_tests(parkere_backend_tests)

@@ -18,6 +18,10 @@ These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CM
   layer needs for HTTPS requests and gzip-compressed responses. Nothing is installed system-wide.
 * An **internet connection** when building the first time (vcpkg downloads sources) and when
   running (map tiles are loaded from `tile.openstreetmap.org`)
+* Occupancy updates use the Tampere parking WFS, Digitraffic TMS and Nager.Date. The
+  traffic-light API is not part of the current estimation path.
+* Hourly profile traffic is estimated from area-attributed arrivals and departures.
+  Precipitation remains zero until a weather source is integrated.
 
 ### Installing Qt
 1. Download and run the [Qt Online Installer](https://www.qt.io/download-qt-installer) (a free Qt account is needed).

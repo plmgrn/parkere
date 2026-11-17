@@ -1,0 +1,32 @@
+#pragma once
+
+#include <vector>
+
+#include "backend/ports/i_http_client.hpp"
+#include "backend/ports/i_flow_source.hpp"
+
+namespace parkere::backend {
+
+/**
+ * @brief IFlowSource backed by the Digitraffic TMS live data.
+ *
+ * Verified in the feasibility run:
+ *   GET https://tie.digitraffic.fi/api/tms/v1/stations/data  (header "Digitraffic-User: parkere/0.1")
+ *   stations[].sensorValues[] with
+ *     name  "OHITUKSET_5MIN_KIINTEA_SUUNTA1" or "..._SUUNTA2"  (fixed 5 min window, vehicles per hour)
+ *     value rate in kpl/h, timeWindowStart, timeWindowEnd, measuredTime
+ *   Use the fixed (KIINTEA) sensors, NOT the sliding (LIUKUVA) ones, so bins align.
+ *
+ * Live data has no explicit fault flag, so quality is derived (see fetchBin).
+ */
+class DigitrafficFlowSource final : public IFlowSource {
+public:
+    explicit DigitrafficFlowSource(IHttpClient& http);
+
+    Result<std::vector<RawFlowObservation>> fetchBin(const TimeBin& bin) override;
+
+private:
+    IHttpClient& http_;
+};
+
+} // namespace parkere::backend

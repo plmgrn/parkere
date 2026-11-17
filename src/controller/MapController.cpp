@@ -76,8 +76,11 @@ void MapController::refresh()
 void MapController::onUpdateFinished(const DataStatus& result)
 {
     status_.setResult(result.ok, QString::fromStdString(result.message));
-    if (!result.ok)
+    if (!result.ok) {
+        if (areas_.rowCount() == 0)
+            areas_.setAreas(api_.parkingAreas());
         return;   // Keep showing the previous data
+    }
 
     areas_.setAreas(api_.parkingAreas());
     updateEstimates();

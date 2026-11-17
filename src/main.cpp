@@ -1,11 +1,13 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QVariant>
+#include <array>
 #include <chrono>
 #include <iomanip>
 #include <memory>
 #include <string>
 #include <vector>
+#include <utility>
 #include <iostream>
 #include <api/json.hpp> // https://github.com/nlohmann/json
 #include "api/api_utility.hpp" 
@@ -18,10 +20,82 @@ const APIUtility::HTTPClientParams DIGITRAFFIC_PARAMS(
 );
 
 #include "controller/MapController.h"
-#include "model/MockParkereAPI.h"
+#include "backend/adapters/digitraffic_flow_source.hpp"
+#include "backend/adapters/digitraffic_sensor_catalog.hpp"
+#include "backend/adapters/holiday_day_context_provider.hpp"
+#include "backend/adapters/tampere_polygon_source.hpp"
+#include "backend/api/parkere_api.hpp"
+#include "backend/app/estimate_projector.hpp"
+#include "backend/app/occupancy_estimation_service.hpp"
+#include "backend/app/step_input_assembler.hpp"
+#include "backend/app/weights_provider.hpp"
+#include "backend/history/in_memory_estimate_history.hpp"
+#include "backend/ports/i_clock.hpp"
+#include "backend/ports/i_http_client.hpp"
 #include "model/ParkingAreaListModel.h"
 #include "model/SelectionModel.h"
 #include "model/StatusModel.h"
+#include "math/attribution/directional_kernel_config.hpp"
+#include "math/attribution/directional_kernel_mapper.hpp"
+#include "httplib.h"
+
+namespace {
+
+class HttplibHttpClient final : public parkere::backend::IHttpClient {
+public:
+    parkere::backend::Result<std::string> get(
+        const std::string& url,
+        const parkere::backend::HeaderMap& headers = {}) override {
+        const std::size_t schemeEnd = url.find("://");
+        if (schemeEnd == std::string::npos || url.compare(0, schemeEnd, "https") != 0) {
+            return parkere::backend::Error{
+                parkere::backend::Error::Code::InvalidArgument,
+                "Unsupported or malformed HTTPS URL"};
+        }
+
+        const std::size_t authorityStart = schemeEnd + 3;
+        const std::size_t pathStart = url.find('/', authorityStart);
+        const std::string authority = url.substr(
+            authorityStart, pathStart == std::string::npos ? std::string::npos
+                                                            : pathStart - authorityStart);
+        if (authority.empty()) {
+            return parkere::backend::Error{
+                parkere::backend::Error::Code::InvalidArgument,
+                "HTTPS URL has no host"};
+        }
+        const std::string path = pathStart == std::string::npos ? "/" : url.substr(pathStart);
+
+        httplib::Client client("https://" + authority);
+        client.set_connection_timeout(5);
+        client.set_read_timeout(15);
+        httplib::Headers requestHeaders;
+        for (const auto& [name, value] : headers)
+            requestHeaders.emplace(name, value);
+
+        const httplib::Result response = client.Get(path, requestHeaders);
+        if (!response) {
+            return parkere::backend::Error{
+                parkere::backend::Error::Code::MissingData,
+                "HTTPS GET failed for " + url + ": " + httplib::to_string(response.error())};
+        }
+        if (response->status < 200 || response->status >= 300) {
+            return parkere::backend::Error{
+                parkere::backend::Error::Code::MissingData,
+                "HTTPS GET returned status " + std::to_string(response->status) + " for " + url};
+        }
+        return response->body;
+    }
+};
+
+class SystemClock final : public parkere::backend::IClock {
+public:
+    parkere::backend::TimePoint now() const override {
+        return std::chrono::time_point_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now());
+    }
+};
+
+} // namespace
 
 #ifdef PARKERE_HAS_MATH
 
@@ -158,9 +232,26 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
 
     // The only place where the IParkereAPI implementation is chosen.
-    // MockParkereAPI is replaced with the real ParkereAPI once the backend is ready.
-    // Declared first, so that it is destroyed after the Controller.
-    MockParkereAPI api;
+    constexpr std::array<double, 4> tampereCenterBbox{23.70, 61.45, 23.83, 61.55};
+    HttplibHttpClient http;
+    parkere::backend::TamperePolygonSource polygons(http, tampereCenterBbox);
+    parkere::backend::DigitrafficSensorCatalog sensors(http, tampereCenterBbox, 10.0);
+    parkere::backend::DigitrafficFlowSource flows(http);
+    parkere::backend::HolidayDayContextProvider dayContext(http);
+    SystemClock clock;
+    parkere::math::attribution::DirectionalKernelMapper mapper(
+        parkere::math::attribution::DirectionalKernelConfig{});
+    parkere::backend::WeightsProvider weights(mapper);
+    parkere::backend::InMemoryEstimateHistory history(576);
+    parkere::backend::OccupancyEstimationService estimationService(
+        {polygons, sensors, flows, dayContext, clock},
+        std::move(weights),
+        parkere::backend::StepInputAssembler{},
+        parkere::backend::EstimateProjector{},
+        history,
+        parkere::backend::EngineConfig{std::chrono::minutes{5}, std::chrono::hours{4}});
+    parkere::backend::ParkereAPI api(
+        history, estimationService, parkere::backend::ScoreLevelPolicy{});
 
     ParkingAreaListModel areaModel;
     SelectionModel selectionModel;

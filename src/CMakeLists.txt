@@ -7,18 +7,19 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
     Location
     Positioning
 )
-
 qt_standard_project_setup()
 
 #TODO subdirectory / component handling more cleanly
 add_subdirectory(domain)
 
 add_subdirectory(api)
-target_link_libraries(parkere PRIVATE parkere_api)
 
 if(PARKERE_BUILD_MATH)
     add_subdirectory(math)
 endif()
+
+#Needs to be last in compiling to link correctly
+add_subdirectory(backend)
 
 qt_add_executable(parkere
     main.cpp
@@ -59,6 +60,8 @@ set_target_properties(parkere PROPERTIES
 )
 
 target_link_libraries(parkere PRIVATE
+    parkere_api
+    parkere_backend
     Qt6::Core
     Qt6::Gui
     Qt6::Qml
