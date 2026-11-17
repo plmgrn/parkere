@@ -1,0 +1,47 @@
+name: gather-traffic-lights
+
+on:
+  schedule:
+    - cron: "5 * * * *"          # hourly, each run polls internally for ~50 min
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe = check configured API routes, collect = gather data"
+        type: choice
+        options: [probe, collect]
+        default: probe
+
+permissions:
+  contents: write                # needed to push the gathered data
+
+concurrency:
+  group: gather-traffic-lights   # never two collectors at once
+  cancel-in-progress: false
+
+jobs:
+  gather:
+    runs-on: ubuntu-latest       # swap for a self-hosted runner in Finland if blocked
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+
+      # manual probe run, the first thing to try
+      - name: Probe
+        if: github.event.inputs.mode == 'probe'
+        run: python3 scripts/collect_traffic_lights.py --probe
+
+      # scheduled runs (and manual collect) poll in a loop
+      - name: Collect
+        if: github.event.inputs.mode != 'probe'
+        run: python3 scripts/collect_traffic_lights.py --duration-minutes 50 --interval-seconds 60
+
+      # commit even if the collector failed, so earlier data is never lost
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "data: traffic lights $(date -u +%FT%TZ)"
+          git pull --rebase
+          git push
