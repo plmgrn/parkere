@@ -21,6 +21,14 @@ CMakeUserPresets.json
 #TODO define project wide settings and confs to add here that work with all envs
 .vscode/*
 
+
 #vcpkg stuff
 third_party/vcpkg/
 vcpkg_installed/
+
+#script query output
+data/**
+tampere_traffic_download/**
+
+#ignore scripts for now
+scripts/**
