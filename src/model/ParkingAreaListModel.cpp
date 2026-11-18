@@ -41,7 +41,7 @@ QHash<int, QByteArray> ParkingAreaListModel::roleNames() const
         {CapacityRole, "capacity"},
         {ScoreRole, "score"},
         {LevelRole, "level"},
-        {PathRole, "path"},
+        {PathRole, "polygonPath"},
         {CenterRole, "center"},
     };
 }

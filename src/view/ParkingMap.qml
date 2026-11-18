@@ -102,10 +102,14 @@ Map {
             id: areaPolygon
 
             required property string areaId
-            required property var path
+            required property var polygonPath
             required property int level
 
-            path: areaPolygon.path
+            TapHandler {
+                onTapped: map.areaClicked(areaPolygon.areaId)
+            }
+
+            path: areaPolygon.polygonPath
             color: map.areaFillColor(areaPolygon.level,
                                      areaPolygon.areaId === map.selectedAreaId)
             border.color: map.areaColor(areaPolygon.level)
@@ -114,61 +118,4 @@ Map {
         }
     }
 
-    MapItemView {
-        model: map.areaModel
-
-        delegate: MapQuickItem {
-            id: areaMarker
-
-            required property string areaId
-            required property var center
-            required property string name
-            required property int level
-
-            coordinate: areaMarker.center
-            anchorPoint.x: marker.width / 2
-            anchorPoint.y: marker.height
-            z: areaMarker.areaId === map.selectedAreaId ? 3 : 2
-
-            sourceItem: Rectangle {
-                id: marker
-
-                width: areaMarker.areaId === map.selectedAreaId ? 104 : 84
-                height: areaMarker.areaId === map.selectedAreaId ? 30 : 24
-                radius: 4
-                color: map.areaColor(areaMarker.level)
-                border.color: "white"
-                border.width: 2
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 1
-
-                    Text {
-                        width: marker.width - 8
-                        text: "P  " + areaMarker.name
-                        color: "white"
-                        font.bold: true
-                        font.pixelSize: areaMarker.areaId === map.selectedAreaId ? 9 : 8
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Text {
-                        visible: areaMarker.areaId === map.selectedAreaId
-                        text: "occupancy estimate"
-                        color: "#eaf4f1"
-                        font.pixelSize: 7
-                        horizontalAlignment: Text.AlignHCenter
-                        width: marker.width - 8
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: map.areaClicked(areaMarker.areaId)
-                }
-            }
-        }
-    }
 }
