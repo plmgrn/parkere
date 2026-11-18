@@ -1,13 +1,27 @@
 # Parkere – Design Document
 
 COMP.SE.110 Software Design, 2026
+
 Group: TAOP
+
 Members: Pietari Vähäkuopus, Otto Palmgren, Tatu Paukkeri, Atte Toivanen
+
 Version: Prototype 23.10.2026
 
 ---
 
-## Table of Contents
+### Table of Contents
+
+|ID|Topic|
+|---|---|
+|1|Overview|
+|2|Prototype|
+|3|Use case and data sources|
+|4|Technologies|
+|5|Architecture & Design|
+|6|Division of labour|
+|7|AI usage|
+|8|Self evaluation|
 
 ## 1. Overview
 
@@ -122,11 +136,12 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 |---|---|---|---|
 | Core language | C++ | C++17/20 | |
 | Build system | CMake, Ninja, MinGW-w64 GCC | Minimum 3.21, Minimum 1.12.1, 13.1.0 | |
-| UI framework | Qt, Qt Quick (QML), Qt Quick Controls | 6.11.3, Qt 6.5 | |
+| UI framework | Qt, Qt Quick (QML), Qt Quick Controls | 6.11.3, Qt 6.5 | See section 5.8 |
 | HTTP / JSON | | | |
-| Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | |
-| Unit testing | | | |
+| Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | See section 5.8 |
+| Unit testing | CTest | | Easy setup and usage |
 | Version control | Git, GitHub | Branches: main, develop, userInterface, math | |
+| Documentation | Doxygen, clang-uml ||Comprehensive and automated documentation|
 | AI tools | | | See section 7 |
 
 ## 5. Architecture
@@ -148,15 +163,131 @@ An interaction where the user sets the date and time in the user interface, whic
 ### 5.3 Class diagram
 Generated UML-diagram of UI: https://app.eraser.io/workspace/ixPHMTVvuOR0jiuVUgJN?origin=share&diagram=LnGDgcWxE6FV_EHuBeCc
 
-### 5.4 Internal interfaces and information flow
+#### 5.3.1 Class diagram of Math library
+The math library consists of multiple interfaces and solutions, forming a comprehensive library for all necessary calculations.
+
+```mermaid
+classDiagram
+    class EstimationEngine
+    class EngineConfig
+    class ImputationPolicy
+    class StepInput
+    class StepResult
+    class EngineState
+    class IFlowNormalizer
+    class RateToCountNormalizer
+    class ISensorPolygonMapper
+    class DirectionalKernelMapper
+    class SensorPolygonWeights
+    class WeightEntry
+    class IBaselineModel
+    class ProfileBaselineModel
+    class BaselineTable
+    class IStateEstimator
+    class AccumulatingEstimator
+    class ILastGoodFlowStore
+    class InMemoryLastGoodFlowStore
+    class RawFlowObservation
+    class DirectedSensor
+    class FlowObservation
+    class DataQuality
+    class TimeBin
+    class DayType
+    class Gaussian
+    class PolygonState
+    class PolygonEstimate
+    class Provenance
+    class ParkingPolygon
+    class GeoPoint
+    class FacilityRef
+    class Error
+    class Result
+
+    EstimationEngine --> IFlowNormalizer
+    IFlowNormalizer <|.. RateToCountNormalizer
+    IFlowNormalizer --> FlowObservation
+    EstimationEngine --> SensorPolygonWeights
+    ISensorPolygonMapper <|.. DirectionalKernelMapper
+    DirectionalKernelMapper --> SensorPolygonWeights
+    DirectionalKernelMapper --> DirectedSensor
+    DirectionalKernelMapper --> ParkingPolygon
+    SensorPolygonWeights o-- WeightEntry
+    EstimationEngine --> IBaselineModel
+    IBaselineModel <|.. ProfileBaselineModel
+    ProfileBaselineModel --> BaselineTable
+    EstimationEngine --> IStateEstimator
+    IStateEstimator <|.. AccumulatingEstimator
+    EstimationEngine --> ILastGoodFlowStore
+    ILastGoodFlowStore <|.. InMemoryLastGoodFlowStore
+    StepInput o-- RawFlowObservation
+    StepInput --> TimeBin
+    StepInput --> DayType
+    RawFlowObservation --> DataQuality
+    RawFlowObservation --> TimeBin
+    FlowObservation --> DataQuality
+    FlowObservation --> TimeBin
+    FlowObservation --> Gaussian
+    EstimationEngine --> StepInput
+    EstimationEngine --> EngineConfig
+    EstimationEngine --> ImputationPolicy
+    EstimationEngine --> Result
+    EstimationEngine --> EngineState
+    EstimationEngine --> StepResult
+    EngineState o-- PolygonState
+    StepResult o-- EngineState
+    StepResult o-- PolygonEstimate
+    PolygonEstimate --> TimeBin
+    PolygonEstimate --> Gaussian
+    PolygonEstimate --> Provenance
+    ProfileBaselineModel --> ParkingPolygon
+    ParkingPolygon --> GeoPoint
+    ParkingPolygon o-- FacilityRef
+    Result --> Error
+```
+
+
+### 5.4 Information flow of the software
+The software uses API components to retrieve data from APIs which is then utilized along with database information to form calculations for the parking space availability estimates
+
+```mermaid
+flowchart LR
+    TrafficAPI[Traffic data APIs] --> TrafficSources[Backend traffic data sources]
+    ParkingAPI[Parking data] --> ParkingSources[Backend parking data sources]
+    TrafficSources --> TrafficValues[Traffic observations]
+    TrafficSources --> Sensors[Directed sensor metadata]
+    ParkingSources --> ParkingPolygons[Parking polygons]
+    TrafficValues --> Normalizer[Rate-to-count normalization]
+    Sensors --> Mapper[Sensor-to-polygon mapping]
+    ParkingPolygons --> Mapper
+    Mapper --> Weights[Attribution weights]
+    Normalizer --> Engine[Estimation engine]
+    Weights --> Engine
+    Baseline[Resident baseline] --> Engine
+    PreviousState[Previous estimate state] --> Engine
+    Engine --> Estimates[Per-polygon estimates]
+    Estimates --> BackendAPI[Parkere API]
+    BackendAPI --> UI[Map and parking UI]
+```
 
 ### 5.5 Components and responsibilities
 
+* UI Components
+    * Responsible for the UI creation and handling
+* Math library
+    * Handle the data gathered from APIs
+    * Process the data<->parkingpolygon relation
+    * Calculate the estimation for parking space availability
+
 ### 5.6 Internal structure of the components
+
+Internal structure of components is still under work.
 
 ### 5.7 Third-party libraries and where they are used
 
+No third party libraries were used for this part.
+
 ### 5.8 Design decisions and rationale
+This chapter covers design choices and provides insight to the rationale behind the design.
 
 #### 5.8.1 UI architecture: Model-View-Controller
 For the UI architecture, the group decided to use MVC. It separates the application into three main logical components: **model**, **view** and **controller**.
@@ -187,6 +318,50 @@ Mock produces test-data of 8 different areas.
 Mock can be used to simulate latency and errors, this allows the download and error statuses to be tested. 
 The implication is decided only in the main.cpp
 
+### 5.9 Software overview call diagrams
+The overall software calls are straightforward with data being requested by ParkereAPI by callers, like UI components.
+
+#### 5.9.1 Math-library estimation sequence (overview)
+The caller of the math library provides the engine with an input of what is needed along with state information. The call is generally requested on software opening or when providing other filters or requirements on the estimate for example, time data to see estimates for a later time.
+
+The math library estimation engine flow is as in the following diagram
+
+```mermaid
+sequenceDiagram
+    actor Caller
+    participant Engine as EstimationEngine
+    participant Weights as SensorPolygonWeights
+    participant Normalizer as IFlowNormalizer
+    participant Store as ILastGoodFlowStore
+    participant Estimator as IStateEstimator
+    participant Baseline as IBaselineModel
+
+    Caller->>Engine: step(input, previousState)
+    Engine->>Weights: expectedFlows()
+    Weights-->>Engine: expected sensor-direction keys
+    Engine->>Normalizer: normalize(good raw observations, time bin)
+    Normalizer-->>Engine: Result of count observations
+    loop each expected flow
+        Engine->>Engine: classify as good, faulty, or missing
+        opt faulty or missing input
+            Engine->>Store: lastGood(flow key)
+            Store-->>Engine: prior observation or none
+            Engine->>Engine: carry, inflate variance, or drop flow
+        end
+    end
+    loop each parking polygon
+        Engine->>Estimator: advance(previous state, arrivals, departures)
+        Estimator-->>Engine: next polygon state
+        Engine->>Baseline: residentChange(polygon, bin, day type)
+        Baseline-->>Engine: resident-change estimate
+        Engine->>Engine: calculate demand, free spaces, and provenance
+    end
+    opt entire step succeeds
+        Engine->>Store: recordGood(current good observations)
+    end
+    Engine-->>Caller: Result of next state and polygon estimates, or error
+```
+
 ## 6. Division of labour
 
 ### 6.1 Prototype and initial design
@@ -202,10 +377,10 @@ The implication is decided only in the main.cpp
 
 | Member | Components / subsystems |
 |---|---|
-| Tatu Paukkeri | |
+| Tatu Paukkeri | UI (view) |
 | Atte Toivanen | UI (model, view, controller) |
 | Pietari Vähäkuopus | |
-| Otto Palmgren | |
+| Otto Palmgren | Math library backend, further API testing |
 
 ### 6.3 Contributions by the midterm
 
@@ -218,9 +393,10 @@ The implication is decided only in the main.cpp
 |---|---|---|---|
 | Atte Toivanen | Claude (Anthropic) | Markdown template for this document; drafting the design document from the group's topic and data sources; checking API documentation (formats, endpoints, authentication) | Reviewed, edited and completed by the group. 
 2nd phase: ParkingTypes.h, IParkereAPI.h, MockParkereAPI, MapController and models, initial scratch of the UI|
-| Tatu Paukkeri | Figma agent, Figma Make | Drafting the first design of the application from the group's topic and data sources; creating the prototype from the design and design document | Reviewed and edited by the group |
+| Tatu Paukkeri | Figma agent, Figma Make, GitHub Copilot (Automatic model selection) | Drafting the first design of the application from the group's topic and data sources (Figma AI); creating the prototype from the design and design document (Figma AI); help with creating the UI (Copilot) | Reviewed and edited by the group |
 | Pietari Vähäkuopus | [tool / none] | | |
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
+||| Template file generation, helping with API scripting ||
 
 <!-- Be specific: which parts were AI-assisted, what prompts were used in general terms, and what you changed. Keep logs/prompts available in case the TA asks. -->
 
@@ -229,12 +405,13 @@ The implication is decided only in the main.cpp
 |---|---|
 | OSM map of Tampere city centre | Done |
 | Data types, `IParkereAPI` and `MockParkereAPI` | Done |
-| `ParkingAreaListModel` and parking areas as polygons on the map | Model done, drawing on the map missing |
-| `SelectionModel`, `MapController` and `AreaDetailsPanel` | Model and Controller done, panel missing |
+| `ParkingAreaListModel` and parking areas as polygons on the map | Done |
+| `SelectionModel`, `MapController` and `AreaDetailsPanel` | Done |
 | `StatusModel` and `StatusBanner` | Model done, banner missing |
-| `ControlBar` and changing the date and time | Buttons visible, not yet connected to the Controller |
+| `ControlBar` and changing the date and time | Done (but date picker currently not working) |
 | Filtering, traffic layer and occupancy chart | Designed, not started |
-| Backend | [backend developers fill in] |
+| Math library | Initial logic and wiring done. Improvement and using actual API data missing |
+
 ### 8.1 Sticking to the original design
 The UI was implemented according to the MVC design described in section 5. The calsses were names as planned, and the dependency rules hold in the code. 
 The model does not refer to the Controller or the View, and the Controller only knows the "ParkereAPI" interface. 
@@ -242,16 +419,26 @@ The model does not refer to the Controller or the View, and the Controller only 
 "MockParkereAPI" was also implemented as planned. This allowed the UI to be developed even if the real backend was not ready. 
 
 The layered structure from section 5.1 has held as well. 
+
+For the math library, the initial idea of estimation formulas and the general design plan was followed. This allowed for easier implementation during this phase. The math library is a separate component, being usable as-is. The library has some shared classes that are used. And the flow of data out of the library is from a single point, providing easy usage for callers.
+
+Also a test script was created in `main.cpp` to demo the functionality of the math library and to demonstrate the calling syntax.
+
+In addition there was unit testing created for the library.
+
 ### 8.2 Implementing features according to the plan
 
-### 8.3 Design quality
+For the math library the feature implementation has proceeded incrementally, starting from basic formulations and classes to creating more of the necessary logic components and formulas needed for the estimations.
 
-### 8.4 Changes made to the design since the prototype
+### 8.3 Anticipated changes for the remaining features
 
-### 8.5 Anticipated changes for the remaining features
+The traffic light API is currently not providing data, with a return code of 200, but without any data from the measurement points. If this is still the case in the future, a new solution is going to be necessary.
 
-### 8.6 Individual tasks accomplished or changed per member
+For the math library, there might be changes to come depending on multiple factors. Different factors include, status of APIs, possibilites of using a database, along with any observed issues with the estimations when using real data.
 
 ## 9. Open questions and next steps
 
+* What to do if traffic light API doesn't work (crucial data source)
+* Unifying of the components and streamlining operation
+* Getting the software running as a true single unit
 <!-- Decisions still open, risks, questions for the TA meeting. -->

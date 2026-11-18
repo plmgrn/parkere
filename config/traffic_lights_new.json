@@ -1,0 +1,17 @@
+{
+  "base_url": "http://trafficlights.tampere.fi",
+  "endpoints": [
+    {
+      "id": "traffic_amount_datex2",
+      "path": "/api/v1/trafficAmountDatex2",
+      "accept": "application/xml",
+      "every_seconds": 300
+    },
+    {
+      "id": "meta_traffic_amount",
+      "path": "/api/v1/trafficAmount/metadata",
+      "accept": "application/json",
+      "once": true
+    }
+  ]
+}

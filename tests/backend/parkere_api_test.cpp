@@ -1,0 +1,177 @@
+#include "backend/api/parkere_api.hpp"
+#include "backend/app/estimate_projector.hpp"
+#include "backend/app/occupancy_estimation_service.hpp"
+#include "backend/app/step_input_assembler.hpp"
+#include "backend/app/weights_provider.hpp"
+#include "backend/history/in_memory_estimate_history.hpp"
+#include "backend/ports/i_clock.hpp"
+#include "backend/ports/i_day_context_provider.hpp"
+#include "backend/ports/i_flow_source.hpp"
+#include "backend/ports/i_polygon_source.hpp"
+#include "backend/ports/i_sensor_catalog.hpp"
+
+#include <chrono>
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "math/attribution/directional_kernel_config.hpp"
+#include "math/attribution/directional_kernel_mapper.hpp"
+
+namespace parkere::backend {
+namespace {
+
+using namespace std::chrono;
+
+class TestPolygonSource final : public IPolygonSource {
+public:
+    Result<std::vector<ParkingPolygon>> fetchPolygons() override {
+        if (fail)
+            return Error{Error::Code::MissingData, "test polygon source failure"};
+        return std::vector<ParkingPolygon>{{"area-1", {23.76, 61.50}, 100.0, {}, {}}};
+    }
+
+    bool fail{false};
+};
+
+class TestSensorCatalog final : public ISensorCatalog {
+public:
+    Result<std::vector<DirectedSensor>> fetchSensors() override {
+        if (fail)
+            return Error{Error::Code::MissingData, "test sensor catalog failure"};
+        return std::vector<DirectedSensor>{
+            {"sensor-1", 1, {23.755, 61.50}, parkere::math::common::Degrees{0.0}},
+            {"sensor-1", 2, {23.755, 61.50}, parkere::math::common::Degrees{180.0}},
+            {"sensor-2", 1, {23.765, 61.50}, parkere::math::common::Degrees{0.0}}};
+    }
+
+    bool fail{false};
+};
+
+class TestFlowSource final : public IFlowSource {
+public:
+    Result<std::vector<RawFlowObservation>> fetchBin(const TimeBin& bin) override {
+        return std::vector<RawFlowObservation>{
+            {"sensor-1", 1, bin, parkere::math::common::RateVehPerHour{20.0},
+             parkere::math::traffic::DataQuality::Ok},
+            {"sensor-1", 2, bin, parkere::math::common::RateVehPerHour{30.0},
+             parkere::math::traffic::DataQuality::Ok},
+            {"sensor-2", 1, bin, parkere::math::common::RateVehPerHour{900.0},
+             parkere::math::traffic::DataQuality::Faulty}};
+    }
+};
+
+class TestDayContext final : public IDayContextProvider {
+public:
+    Result<DayType> dayTypeFor(const TimeBin&) override {
+        return DayType::Weekday;
+    }
+};
+
+class TestClock final : public IClock {
+public:
+    TimePoint now() const override {
+        return sys_seconds{sys_days{year{2026} / November / 17} + hours{10} + minutes{2}};
+    }
+};
+
+struct TestApplication {
+    TestPolygonSource polygons;
+    TestSensorCatalog sensors;
+    TestFlowSource flows;
+    TestDayContext dayContext;
+    TestClock clock;
+    parkere::math::attribution::DirectionalKernelMapper mapper{
+        parkere::math::attribution::DirectionalKernelConfig{}};
+    WeightsProvider weights{mapper};
+    InMemoryEstimateHistory history{576};
+    OccupancyEstimationService service{
+        {polygons, sensors, flows, dayContext, clock},
+        std::move(weights),
+        StepInputAssembler{},
+        EstimateProjector{},
+        history,
+        EngineConfig{minutes{5}, hours{4}}};
+    ParkereAPI api{history, service, ScoreLevelPolicy{}};
+};
+
+DataStatus awaitUpdate(ParkereAPI& api) {
+    struct WaitState {
+        std::mutex mutex;
+        std::condition_variable condition;
+        bool completed{false};
+        DataStatus result;
+    };
+    const auto state = std::make_shared<WaitState>();
+    api.addUpdateListener([state](const DataStatus& status) {
+        {
+            std::lock_guard<std::mutex> lock(state->mutex);
+            state->result = status;
+            state->completed = true;
+        }
+        state->condition.notify_one();
+    });
+
+    api.requestUpdate();
+    std::unique_lock<std::mutex> lock(state->mutex);
+    const bool notified = state->condition.wait_for(
+        lock, seconds{5}, [&] { return state->completed; });
+    EXPECT_TRUE(notified);
+    return state->result;
+}
+
+TEST(ParkereAPI, reportsInitializationFailureToListeners) {
+    TestApplication application;
+    application.polygons.fail = true;
+
+    const DataStatus status = awaitUpdate(application.api);
+
+    EXPECT_FALSE(status.ok);
+    EXPECT_NE(status.message.find("test polygon source failure"), std::string::npos);
+    EXPECT_TRUE(application.api.parkingAreas().empty());
+}
+
+TEST(ParkereAPI, servesLoadedAreasWhenSensorCatalogFails) {
+    TestApplication application;
+    application.sensors.fail = true;
+
+    const DataStatus status = awaitUpdate(application.api);
+
+    EXPECT_FALSE(status.ok);
+    EXPECT_NE(status.message.find("test sensor catalog failure"), std::string::npos);
+    const auto areas = application.api.parkingAreas();
+    ASSERT_EQ(areas.size(), 1U);
+    EXPECT_EQ(areas.front().polygon.id, "area-1");
+}
+
+TEST(ParkereAPI, initializesEstimationAndServesLoadedAreas) {
+    TestApplication application;
+
+    const DataStatus status = awaitUpdate(application.api);
+
+    ASSERT_TRUE(status.ok) << status.message;
+    const auto areas = application.api.parkingAreas();
+    ASSERT_EQ(areas.size(), 1U);
+    EXPECT_EQ(areas.front().polygon.id, "area-1");
+
+    const auto latest = application.history.latest();
+    ASSERT_TRUE(latest.has_value());
+    EXPECT_TRUE(application.api.estimateFor("area-1", latest->bin.start).has_value());
+    const auto stations = application.api.trafficStations(latest->bin.start);
+    ASSERT_EQ(stations.size(), 1U);
+    EXPECT_EQ(stations.front().id, "sensor-1");
+    EXPECT_EQ(stations.front().volume, 50);
+
+    const auto profile = application.api.dailyProfile("area-1", latest->bin.start);
+    ASSERT_EQ(profile.hours.size(), 1U);
+    EXPECT_EQ(profile.hours.front().hour, 9);
+    EXPECT_EQ(profile.hours.front().trafficVolume, 100);
+}
+
+} // namespace
+} // namespace parkere::backend

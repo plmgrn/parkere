@@ -1,0 +1,201 @@
+#include "backend/adapters/tampere_polygon_source.hpp"
+
+#include "api/json.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <limits>
+#include <locale>
+#include <optional>
+#include <set>
+#include <sstream>
+#include <string>
+#include <utility>
+
+namespace parkere::backend {
+
+TamperePolygonSource::TamperePolygonSource(IHttpClient& http, std::array<double, 4> bboxLonLat)
+    : http_(http), bbox_(bboxLonLat) {}
+
+/** Fetches the WFS GeoJSON and converts general parking features to domain polygons. */
+Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
+    for (std::size_t index = 0; index < bbox_.size(); ++index) {
+        if (!std::isfinite(bbox_[index]))
+            return Error{Error::Code::InvalidArgument, "Parking WFS bounding box must be finite"};
+    }
+    if (bbox_[0] >= bbox_[2] || bbox_[1] >= bbox_[3])
+        return Error{Error::Code::InvalidArgument, "Parking WFS bounding box is not ordered"};
+
+    std::ostringstream bbox;
+    bbox.imbue(std::locale::classic());
+    bbox << std::setprecision(std::numeric_limits<double>::max_digits10)
+         << bbox_[0] << "%2C" << bbox_[1] << "%2C" << bbox_[2] << "%2C" << bbox_[3];
+    const std::string url =
+        "https://geodata.tampere.fi/geoserver/ows?service=WFS&version=1.0.0"
+        "&request=GetFeature&typeName=liikennealueet%3Apysakointi_pysakointipaikat_polygon_gk24"
+        "&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox="
+        + bbox.str() + "%2CEPSG%3A4326&maxFeatures=5000";
+
+    const Result<std::string> response = http_.get(url, {{"Accept", "application/json"}});
+    if (!response.ok())
+        return *response.error();
+
+    nlohmann::json payload;
+    try {
+        payload = nlohmann::json::parse(*response.value());
+    } catch (const nlohmann::json::parse_error&) {
+        return Error{Error::Code::InvalidArgument, "Parking WFS returned malformed JSON"};
+    }
+    if (!payload.is_object() || !payload.contains("type") || !payload["type"].is_string()
+        || payload["type"] != "FeatureCollection" || !payload.contains("features")
+        || !payload["features"].is_array()) {
+        return Error{Error::Code::InvalidArgument, "Parking WFS response is not a GeoJSON FeatureCollection"};
+    }
+
+    const auto parseRing = [](const nlohmann::json& ring)
+        -> Result<std::vector<parkere::geo::GeoPoint>> {
+        if (!ring.is_array() || ring.size() < 4)
+            return Error{Error::Code::InvalidArgument, "Parking polygon has an invalid outer ring"};
+
+        std::vector<parkere::geo::GeoPoint> vertices;
+        vertices.reserve(ring.size() - 1);
+        for (const nlohmann::json& coordinate : ring) {
+            if (!coordinate.is_array() || coordinate.size() < 2
+                || !coordinate[0].is_number() || !coordinate[1].is_number()) {
+                return Error{Error::Code::InvalidArgument, "Parking polygon has an invalid coordinate"};
+            }
+
+            const double lon = coordinate[0].get<double>();
+            const double lat = coordinate[1].get<double>();
+            if (!std::isfinite(lon) || !std::isfinite(lat)
+                || lon < -180.0 || lon > 180.0 || lat < -90.0 || lat > 90.0) {
+                return Error{Error::Code::InvalidArgument, "Parking polygon coordinate is outside WGS84"};
+            }
+            vertices.push_back({lon, lat});
+        }
+
+        if (vertices.front().lon != vertices.back().lon
+            || vertices.front().lat != vertices.back().lat) {
+            return Error{Error::Code::InvalidArgument, "Parking polygon outer ring is not closed"};
+        }
+        vertices.pop_back();
+        if (vertices.size() < 3)
+            return Error{Error::Code::InvalidArgument, "Parking polygon outer ring has fewer than three vertices"};
+        return vertices;
+    };
+
+    const auto ringAreaAndCentroid = [](const std::vector<parkere::geo::GeoPoint>& vertices)
+        -> std::optional<std::pair<double, parkere::geo::GeoPoint>> {
+        double twiceArea = 0.0;
+        double centroidLonNumerator = 0.0;
+        double centroidLatNumerator = 0.0;
+        for (std::size_t index = 0; index < vertices.size(); ++index) {
+            const auto& current = vertices[index];
+            const auto& next = vertices[(index + 1) % vertices.size()];
+            const double cross = current.lon * next.lat - next.lon * current.lat;
+            twiceArea += cross;
+            centroidLonNumerator += (current.lon + next.lon) * cross;
+            centroidLatNumerator += (current.lat + next.lat) * cross;
+        }
+        if (!std::isfinite(twiceArea) || std::abs(twiceArea) <= 1e-15)
+            return std::nullopt;
+
+        const parkere::geo::GeoPoint centroid{
+            centroidLonNumerator / (3.0 * twiceArea),
+            centroidLatNumerator / (3.0 * twiceArea)};
+        if (!std::isfinite(centroid.lon) || !std::isfinite(centroid.lat))
+            return std::nullopt;
+        return std::pair{std::abs(twiceArea), centroid};
+    };
+
+    std::vector<ParkingPolygon> polygons;
+    std::set<std::string> polygonIds;
+    for (const nlohmann::json& feature : payload["features"]) {
+        if (!feature.is_object() || !feature.contains("properties")
+            || !feature["properties"].is_object()) {
+            return Error{Error::Code::InvalidArgument, "Parking WFS feature has invalid properties"};
+        }
+
+        const nlohmann::json& properties = feature["properties"];
+        if (!properties.contains("kohteen_tyyppi") || !properties["kohteen_tyyppi"].is_string())
+            return Error{Error::Code::InvalidArgument, "Parking WFS feature has no parking type"};
+        if (!isGeneralParkingType(properties["kohteen_tyyppi"].get<std::string>()))
+            continue;
+
+        if (!properties.contains("id")
+            || (!properties["id"].is_string() && !properties["id"].is_number_integer()
+                && !properties["id"].is_number_unsigned())) {
+            return Error{Error::Code::InvalidArgument, "Parking WFS feature has an invalid id"};
+        }
+        const std::string id = properties["id"].is_string()
+            ? properties["id"].get<std::string>()
+            : properties["id"].dump();
+        if (id.empty() || !polygonIds.insert(id).second)
+            return Error{Error::Code::InvalidArgument, "Parking WFS feature has an empty or duplicate id"};
+
+        std::optional<double> capacity;
+        if (properties.contains("paikkamaara") && !properties["paikkamaara"].is_null()) {
+            if (!properties["paikkamaara"].is_number())
+                return Error{Error::Code::InvalidArgument, "Parking WFS capacity is not numeric"};
+            const double value = properties["paikkamaara"].get<double>();
+            if (!std::isfinite(value) || value < 0.0)
+                return Error{Error::Code::InvalidArgument, "Parking WFS capacity is invalid"};
+            if (value > 0.0)
+                capacity = value;
+        }
+
+        if (!feature.contains("geometry") || !feature["geometry"].is_object())
+            return Error{Error::Code::InvalidArgument, "Parking WFS feature has no geometry"};
+        const nlohmann::json& geometry = feature["geometry"];
+        if (!geometry.contains("type") || !geometry["type"].is_string()
+            || !geometry.contains("coordinates") || !geometry["coordinates"].is_array()) {
+            return Error{Error::Code::InvalidArgument, "Parking WFS feature has invalid geometry"};
+        }
+
+        const nlohmann::json& coordinates = geometry["coordinates"];
+        std::vector<const nlohmann::json*> outerRings;
+        if (geometry["type"] == "Polygon") {
+            if (!coordinates.empty() && coordinates[0].is_array())
+                outerRings.push_back(&coordinates[0]);
+        } else if (geometry["type"] == "MultiPolygon") {
+            for (const nlohmann::json& component : coordinates) {
+                if (!component.is_array() || component.empty() || !component[0].is_array())
+                    return Error{Error::Code::InvalidArgument, "Parking WFS MultiPolygon has invalid rings"};
+                outerRings.push_back(&component[0]);
+            }
+        } else {
+            return Error{Error::Code::InvalidArgument, "Parking WFS geometry is not Polygon or MultiPolygon"};
+        }
+        if (outerRings.empty())
+            return Error{Error::Code::InvalidArgument, "Parking WFS polygon has no outer ring"};
+
+        std::vector<parkere::geo::GeoPoint> largestRing;
+        parkere::geo::GeoPoint centroid{};
+        double largestArea = -1.0;
+        for (const nlohmann::json* outerRing : outerRings) {
+            const Result<std::vector<parkere::geo::GeoPoint>> parsedRing = parseRing(*outerRing);
+            if (!parsedRing.ok())
+                return *parsedRing.error();
+            const auto areaAndCentroid = ringAreaAndCentroid(*parsedRing.value());
+            if (!areaAndCentroid)
+                return Error{Error::Code::InvalidArgument, "Parking WFS polygon has zero area"};
+            if (areaAndCentroid->first > largestArea) {
+                largestArea = areaAndCentroid->first;
+                largestRing = *parsedRing.value();
+                centroid = areaAndCentroid->second;
+            }
+        }
+
+        polygons.push_back({id, centroid, capacity, {}, std::move(largestRing)});
+    }
+    return polygons;
+}
+
+/** Returns whether the WFS category is one of the agreed general parking types. */
+bool TamperePolygonSource::isGeneralParkingType(const std::string& kohteenTyyppi) {
+    return kohteenTyyppi == "pysäköintialue"
+        || kohteenTyyppi == "pysäköintilaitos";
+}
+
+} // namespace parkere::backend

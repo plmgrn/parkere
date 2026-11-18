@@ -141,32 +141,32 @@ OccupancyLevel levelFor(int score)
 MockParkereAPI::MockParkereAPI()
 {
     for (const StationSpec& spec : kStations) {
-        stations_.push_back({spec.id, spec.name, {spec.latitude, spec.longitude}, 0});
+        stations_.push_back({spec.id, spec.name, {spec.longitude, spec.latitude}, 0});
         stationScales_.push_back(spec.scale);
     }
 
     for (const AreaSpec& spec : kAreas) {
         ParkingArea area;
-        area.id = spec.id;
         area.name = spec.name;
         area.zone = spec.zone;
         area.paymentType = spec.paymentType;
-        area.capacity = spec.capacity;
-        area.polygon = {
-            {spec.latitude - spec.halfHeight, spec.longitude - spec.halfWidth},
-            {spec.latitude - spec.halfHeight, spec.longitude + spec.halfWidth},
-            {spec.latitude + spec.halfHeight, spec.longitude + spec.halfWidth},
-            {spec.latitude + spec.halfHeight, spec.longitude - spec.halfWidth},
+        area.polygon.id = spec.id;
+        if (spec.capacity)
+            area.polygon.capacity = static_cast<double>(*spec.capacity);
+        area.polygon.vertices = {
+            {spec.longitude - spec.halfWidth, spec.latitude - spec.halfHeight},
+            {spec.longitude + spec.halfWidth, spec.latitude - spec.halfHeight},
+            {spec.longitude + spec.halfWidth, spec.latitude + spec.halfHeight},
+            {spec.longitude - spec.halfWidth, spec.latitude + spec.halfHeight},
         };
 
-        Coordinate center;
-        for (const Coordinate& point : area.polygon) {
-            center.latitude += point.latitude;
-            center.longitude += point.longitude;
+        parkere::geo::GeoPoint& center = area.polygon.centroid;
+        for (const parkere::geo::GeoPoint& point : area.polygon.vertices) {
+            center.lat += point.lat;
+            center.lon += point.lon;
         }
-        center.latitude /= static_cast<double>(area.polygon.size());
-        center.longitude /= static_cast<double>(area.polygon.size());
-        area.center = center;
+        center.lat /= static_cast<double>(area.polygon.vertices.size());
+        center.lon /= static_cast<double>(area.polygon.vertices.size());
 
         // Each area is linked to the nearest traffic station
         AreaProfile profile;
@@ -174,8 +174,8 @@ MockParkereAPI::MockParkereAPI()
         profile.hasEstimate = spec.hasEstimate;
         double nearest = -1.0;
         for (std::size_t i = 0; i < stations_.size(); ++i) {
-            const double dLat = stations_[i].position.latitude - center.latitude;
-            const double dLon = (stations_[i].position.longitude - center.longitude) * 0.48;
+            const double dLat = stations_[i].position.lat - center.lat;
+            const double dLon = (stations_[i].position.lon - center.lon) * 0.48;
             const double distance = dLat * dLat + dLon * dLon;
             if (nearest < 0.0 || distance < nearest) {
                 nearest = distance;
@@ -276,7 +276,9 @@ void MockParkereAPI::setFailUpdates(bool fail)
 int MockParkereAPI::areaIndex(const std::string& areaId) const
 {
     const auto it = std::find_if(areas_.begin(), areas_.end(),
-                                 [&](const ParkingArea& area) { return area.id == areaId; });
+                                 [&](const ParkingArea& area) {
+                                     return area.polygon.id == areaId;
+                                 });
     return it == areas_.end() ? -1 : static_cast<int>(it - areas_.begin());
 }
 

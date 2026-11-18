@@ -1,0 +1,22 @@
+{
+  "base_url": "http://trafficlights.tampere.fi/api/v1/",
+  "endpoints": [
+    {
+      "id": "traffic_amount_metadata",
+      "path": "trafficAmount/metadata",
+      "once": true
+    },
+    {
+      "id": "traffic_amount",
+      "path": "trafficAmount"
+    },
+    {
+      "id": "congestion",
+      "path": "congestion"
+    },
+    {
+      "id": "queue_length",
+      "path": "queueLength"
+    }
+  ]
+}

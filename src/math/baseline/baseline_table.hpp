@@ -1,0 +1,51 @@
+#pragma once
+
+#include "baseline/resident_change.hpp"
+#include "common/result.hpp"
+
+#include <map>
+#include <string>
+#include <tuple>
+#include <vector>
+
+namespace parkere::math::baseline {
+
+/** Stores resident changes indexed by polygon, day type, and time slot. */
+class BaselineTable {
+public:
+    /**
+     * Creates a table and its lookup index from resident-change entries.
+     * @param entries Resident-change values to index.
+     */
+    explicit BaselineTable(std::vector<ResidentChange> entries);
+
+    /**
+     * Finds the entry for a key or reports MissingData.
+     * @param polygonId The parking polygon identifier.
+     * @param dayType The profile day type.
+     * @param slot The zero-based time slot.
+     * @return The matching resident change or an error.
+     */
+    [[nodiscard]] common::Result<ResidentChange> find(
+        const std::string& polygonId,
+        timebase::DayType dayType,
+        std::size_t slot) const;
+
+    /**
+     * Reports whether a profile entry exists without substituting a zero value.
+     * @param polygonId The parking polygon identifier.
+     * @param dayType The profile day type.
+     * @param slot The zero-based time slot.
+     * @return True when the table contains this key.
+     */
+    [[nodiscard]] bool hasEntry(
+        const std::string& polygonId,
+        timebase::DayType dayType,
+        std::size_t slot) const;
+
+private:
+    using Key = std::tuple<std::string, timebase::DayType, std::size_t>;
+    std::map<Key, ResidentChange> entries_;
+};
+
+}  // namespace parkere::math::baseline
