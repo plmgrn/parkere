@@ -38,6 +38,7 @@ private:
     void updateSelection();
 
     static TimePoint toTimePoint(const QDateTime& time);
+    bool estimateAvailable(const QDateTime& time) const;
 
     IParkereAPI& api_;
     ParkingAreaListModel& areas_;

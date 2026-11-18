@@ -90,6 +90,11 @@ void MapController::updateEstimates()
     if (!selectedTime.isValid())
         return;
 
+    if (!estimateAvailable(selectedTime)) {
+        areas_.setEstimates({});
+        return;
+    }
+
     const TimePoint time = toTimePoint(selectedTime);
     std::vector<OccupancyEstimate> estimates;
     for (const std::string& areaId : areas_.areaIds()) {
@@ -110,4 +115,12 @@ TimePoint MapController::toTimePoint(const QDateTime& time)
 {
     const std::chrono::milliseconds sinceEpoch(time.toMSecsSinceEpoch());
     return TimePoint(std::chrono::duration_cast<TimePoint::duration>(sinceEpoch));
+}
+
+bool MapController::estimateAvailable(const QDateTime& time) const
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime earliest = now.addDays(-365);
+    const QDateTime latest = now.addDays(30);
+    return time >= earliest && time <= latest;
 }
