@@ -1,6 +1,7 @@
 import QtQuick
 import QtLocation
 import QtPositioning
+import Parkere
 
 // A simplified version of Qt's MapView.
 // MapView pans with Map.pan(), which takes whole pixels, so the fraction of a
@@ -16,21 +17,8 @@ Map {
 
     property geoCoordinate dragCoordinate
 
-    function areaColor(level) {
-        switch (level) {
-        case 1:
-            return "#3f8f87"
-        case 2:
-            return "#e2a33a"
-        case 3:
-            return "#d85a4e"
-        default:
-            return "#9aaba7"
-        }
-    }
-
     function areaFillColor(level, selected) {
-        var color = areaColor(level)
+        var color = OccupancyStyle.color(level)
         return selected ? Qt.lighter(color, 1.15) : Qt.lighter(color, 1.7)
     }
 
@@ -108,7 +96,7 @@ Map {
             path: areaPolygon.path
             color: map.areaFillColor(areaPolygon.level,
                                      areaPolygon.areaId === map.selectedAreaId)
-            border.color: map.areaColor(areaPolygon.level)
+            border.color: OccupancyStyle.color(areaPolygon.level)
             border.width: areaPolygon.areaId === map.selectedAreaId ? 3 : 2
             opacity: 0.9
         }
@@ -136,7 +124,7 @@ Map {
                 width: areaMarker.areaId === map.selectedAreaId ? 104 : 84
                 height: areaMarker.areaId === map.selectedAreaId ? 30 : 24
                 radius: 4
-                color: map.areaColor(areaMarker.level)
+                color: OccupancyStyle.color(areaMarker.level)
                 border.color: "white"
                 border.width: 2
 

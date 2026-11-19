@@ -43,11 +43,16 @@ target_include_directories(parkere PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
+set_source_files_properties(view/OccupancyStyle.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+)
+
 qt_add_qml_module(parkere
     URI Parkere
     VERSION 1.0
     QML_FILES
         view/Main.qml
+        view/OccupancyStyle.qml
         view/ParkingMap.qml
         view/ParkingAreaList.qml
         view/FilterPanel.qml

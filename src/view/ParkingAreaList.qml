@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import Parkere
 
 Item {
     id: areaList
@@ -7,6 +8,10 @@ Item {
     property var model
     property string selectedAreaId: ""
     signal areaSelected(string areaId)
+
+    function paymentTypeName(paymentType) {
+        return paymentType === 1 ? "Parking disc" : "Paid"
+    }
 
     Column {
         anchors.fill: parent
@@ -61,7 +66,7 @@ Item {
                     height: parent.height - 12
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    color: areaList.areaColor(model.level)
+                    color: OccupancyStyle.color(model.level)
                 }
 
                 Column {
@@ -91,8 +96,8 @@ Item {
 
                     Label {
                         anchors.right: parent.right
-                        text: areaList.availabilityName(model.level)
-                        color: areaList.areaColor(model.level)
+                        text: OccupancyStyle.text(model.level)
+                        color: OccupancyStyle.color(model.level)
                         font.bold: true
                         font.pixelSize: 7
                     }
@@ -109,30 +114,6 @@ Item {
                     anchors.fill: parent
                     onClicked: areaList.areaSelected(model.areaId)
                 }
-            }
-
-            function areaColor(level) {
-                if (level === 1)
-                    return "#3f8f87"
-                if (level === 2)
-                    return "#e2a33a"
-                if (level === 3)
-                    return "#d85a4e"
-                return "#9aaba7"
-            }
-
-            function availabilityName(level) {
-                if (level === 1)
-                    return "LIKELY FREE"
-                if (level === 2)
-                    return "FILLING UP"
-                if (level === 3)
-                    return "LIKELY FULL"
-                return "NO ESTIMATE"
-            }
-
-            function paymentTypeName(paymentType) {
-                return paymentType === 1 ? "Parking disc" : "Paid"
             }
         }
     }
