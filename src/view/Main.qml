@@ -118,8 +118,10 @@ ApplicationWindow {
             }
 
             FilterPanel {
+                id: filterPanel
                 width: parent.width
                 height: 70
+                areaModel: window.areaModel
             }
 
             ParkingAreaList {

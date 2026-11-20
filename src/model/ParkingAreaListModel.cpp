@@ -4,6 +4,7 @@
 #include <QVariantList>
 
 #include <unordered_map>
+#include <algorithm>
 
 namespace {
 
@@ -21,14 +22,14 @@ ParkingAreaListModel::ParkingAreaListModel(QObject* parent)
 
 int ParkingAreaListModel::rowCount(const QModelIndex& parent) const
 {
-    return parent.isValid() ? 0 : static_cast<int>(rows_.size());
+    return parent.isValid() ? 0 : static_cast<int>(visibleRows_.size());
 }
 
 QVariant ParkingAreaListModel::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= rowCount())
         return {};
-    return roleValue(rows_[static_cast<std::size_t>(index.row())], role);
+    return roleValue(rows_[visibleRows_[static_cast<std::size_t>(index.row())]], role);
 }
 
 QHash<int, QByteArray> ParkingAreaListModel::roleNames() const
@@ -54,6 +55,8 @@ void ParkingAreaListModel::setAreas(const std::vector<ParkingArea>& areas)
     rows_.clear();
     for (const ParkingArea& area : areas)
         rows_.push_back({area, std::nullopt});
+    visibleRows_.clear();
+    refreshVisibleRows();
     endResetModel();
 
     if (rowCount() != oldCount)
@@ -76,7 +79,8 @@ void ParkingAreaListModel::setEstimates(const std::vector<OccupancyEstimate>& es
                                         : std::nullopt;
     }
 
-    emit dataChanged(index(0), index(rowCount() - 1), {ScoreRole, LevelRole});
+    if (rowCount() > 0)
+        emit dataChanged(index(0), index(rowCount() - 1), {ScoreRole, LevelRole});
 }
 
 std::vector<std::string> ParkingAreaListModel::areaIds() const
@@ -147,4 +151,111 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
     default:
         return {};
     }
+}
+
+QStringList ParkingAreaListModel::zoneOptions() const
+{
+    return zoneOptions_;
+}
+
+void ParkingAreaListModel::setSearchText(const QString& text)
+{
+    const QString normalized = text.trimmed();
+    if (normalized == searchText_)
+        return;
+    searchText_ = normalized;
+
+    const int oldCount = rowCount();
+    beginResetModel();
+    refreshVisibleRows();
+    endResetModel();
+    if (rowCount() != oldCount)
+        emit countChanged();
+}
+
+void ParkingAreaListModel::setZoneFilter(const QString& zone)
+{
+    const QString normalized =
+        zone.isEmpty() || zone == "All zones" ? QString() : zone.trimmed();
+    if (normalized == zoneFilter_)
+        return;
+    zoneFilter_ = normalized;
+
+    const int oldCount = rowCount();
+    beginResetModel();
+    refreshVisibleRows();
+    endResetModel();
+    if (rowCount() != oldCount)
+        emit countChanged();
+}
+
+void ParkingAreaListModel::setPaymentTypeFilter(int paymentType)
+{
+    if (paymentType == paymentTypeFilter_)
+        return;
+    paymentTypeFilter_ = paymentType;
+
+    const int oldCount = rowCount();
+    beginResetModel();
+    refreshVisibleRows();
+    endResetModel();
+    if (rowCount() != oldCount)
+        emit countChanged();
+}
+
+void ParkingAreaListModel::refreshVisibleRows()
+{
+    visibleRows_.clear();
+    for (std::size_t i = 0; i < rows_.size(); ++i) {
+        if (rowMatchesFilters(rows_[i]))
+            visibleRows_.push_back(i);
+    }
+
+    QStringList zones;
+    for (const Row& row : rows_) {
+        const QString zone = QString::fromStdString(row.area.zone).trimmed();
+        if (!zone.isEmpty() && !zones.contains(zone))
+            zones.append(zone);
+    }
+    std::sort(zones.begin(), zones.end(),
+              [](const QString& first, const QString& second) {
+                  return first.toLower() < second.toLower();
+              });
+    zones.prepend("All zones");
+    if (zones != zoneOptions_) {
+        zoneOptions_ = zones;
+        emit zoneOptionsChanged();
+    }
+
+    if (!zoneFilter_.isEmpty() && !zoneOptions_.contains(zoneFilter_)) {
+        zoneFilter_.clear();
+        visibleRows_.clear();
+        for (std::size_t i = 0; i < rows_.size(); ++i) {
+            if (rowMatchesFilters(rows_[i]))
+                visibleRows_.push_back(i);
+        }
+    }
+}
+
+bool ParkingAreaListModel::rowMatchesFilters(const Row& row) const
+{
+    const QString name = QString::fromStdString(row.area.name);
+    const QString areaId = QString::fromStdString(row.area.polygon.id);
+    const QString zone = QString::fromStdString(row.area.zone);
+
+    if (!searchText_.isEmpty()) {
+        const QString haystack =
+            (name + " " + areaId + " " + zone).toLower();
+        if (!haystack.contains(searchText_.toLower()))
+            return false;
+    }
+
+    if (!zoneFilter_.isEmpty() && zone != zoneFilter_)
+        return false;
+
+    if (paymentTypeFilter_ >= 0 &&
+        static_cast<int>(row.area.paymentType) != paymentTypeFilter_)
+        return false;
+
+    return true;
 }
