@@ -23,7 +23,7 @@ ApplicationWindow {
         anchors.fill: parent
         areaModel: window.areaModel
         selectedAreaId: window.selectionModel.selectedAreaId
-        onAreaClicked: window.mapController.selectArea(areaId)
+        onAreaClicked: (areaId) => window.mapController.selectArea(areaId)
     }
 
     Rectangle {
@@ -149,27 +149,14 @@ ApplicationWindow {
         selectedTime: window.selectionModel.selectedTime
     }
 
-    Rectangle {
+    StatusBanner {
         anchors.top: controlBar.bottom
         anchors.left: controlBar.left
         anchors.topMargin: 6
         width: controlBar.width
         height: 24
-        radius: 4
-        color: window.statusModel.hasError ? "#fff0ee" : "#f2f7f3"
-        visible: window.statusModel.loading || window.statusModel.message !== ""
-
-        Label {
-            anchors.fill: parent
-            anchors.leftMargin: 8
-            verticalAlignment: Text.AlignVCenter
-            text: window.statusModel.loading
-                  ? "Updating parking data..."
-                  : window.statusModel.message
-            color: window.statusModel.hasError ? "#b64238" : "#55736e"
-            font.pixelSize: 8
-            elide: Text.ElideRight
-        }
+        statusModel: window.statusModel
+        controller: window.mapController
     }
 
     AreaDetailsPanel {

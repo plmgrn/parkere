@@ -53,6 +53,7 @@ qt_add_qml_module(parkere
         view/FilterPanel.qml
         view/ControlBar.qml
         view/AreaDetailsPanel.qml
+        view/StatusBanner.qml
 )
 
 set_target_properties(parkere PROPERTIES
