@@ -130,10 +130,16 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
                 return Error{Error::Code::InvalidArgument, "Digitraffic sensor value is malformed"};
 
             const std::string name = sensor["name"].get<std::string>();
+            const auto matchesFlowName = [](std::string_view candidate, std::string_view base) {
+                return candidate == base
+                    || (candidate.size() == base.size() + 4
+                        && candidate.starts_with(base)
+                        && (candidate.ends_with("_MS1") || candidate.ends_with("_MS2")));
+            };
             int direction = 0;
-            if (name == "OHITUKSET_5MIN_KIINTEA_SUUNTA1")
+            if (matchesFlowName(name, "OHITUKSET_5MIN_KIINTEA_SUUNTA1"))
                 direction = 1;
-            else if (name == "OHITUKSET_5MIN_KIINTEA_SUUNTA2")
+            else if (matchesFlowName(name, "OHITUKSET_5MIN_KIINTEA_SUUNTA2"))
                 direction = 2;
             else
                 continue;

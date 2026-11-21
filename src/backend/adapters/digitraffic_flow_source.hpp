@@ -13,7 +13,8 @@ namespace parkere::backend {
  * Verified in the feasibility run:
  *   GET https://tie.digitraffic.fi/api/tms/v1/stations/data  (header "Digitraffic-User: parkere/0.1")
  *   stations[].sensorValues[] with
- *     name  "OHITUKSET_5MIN_KIINTEA_SUUNTA1" or "..._SUUNTA2"  (fixed 5 min window, vehicles per hour)
+ *     name  "OHITUKSET_5MIN_KIINTEA_SUUNTA1" or "..._SUUNTA2", optionally suffixed with "_MS1"/"_MS2"
+ *           (fixed 5 min window, vehicles per hour)
  *     value rate in kpl/h, timeWindowStart, timeWindowEnd, measuredTime
  *   Use the fixed (KIINTEA) sensors, NOT the sliding (LIUKUVA) ones, so bins align.
  *
