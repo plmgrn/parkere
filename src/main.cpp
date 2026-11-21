@@ -232,10 +232,10 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
 
     // The only place where the IParkereAPI implementation is chosen.
-    constexpr std::array<double, 4> tampereCenterBbox{23.70, 61.45, 23.83, 61.55};
+    constexpr std::array<double, 4> trafficSensorBbox{23.70, 61.45, 23.83, 61.55};
     HttplibHttpClient http;
-    parkere::backend::TamperePolygonSource polygons(http, tampereCenterBbox);
-    parkere::backend::DigitrafficSensorCatalog sensors(http, tampereCenterBbox, 10.0);
+    parkere::backend::TamperePolygonSource polygons(http);
+    parkere::backend::DigitrafficSensorCatalog sensors(http, trafficSensorBbox, 10.0);
     parkere::backend::DigitrafficFlowSource flows(http);
     parkere::backend::HolidayDayContextProvider dayContext(http);
     SystemClock clock;

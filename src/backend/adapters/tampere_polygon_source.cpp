@@ -2,41 +2,24 @@
 
 #include "api/json.hpp"
 
-#include <algorithm>
 #include <array>
 #include <cmath>
-#include <iomanip>
-#include <limits>
-#include <locale>
 #include <optional>
 #include <set>
-#include <sstream>
 #include <string>
 #include <utility>
 
 namespace parkere::backend {
 
-TamperePolygonSource::TamperePolygonSource(IHttpClient& http, std::array<double, 4> bboxLonLat)
-    : http_(http), bbox_(bboxLonLat) {}
+TamperePolygonSource::TamperePolygonSource(IHttpClient& http)
+    : http_(http) {}
 
 /** Fetches the WFS GeoJSON and converts general parking features to domain polygons. */
 Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
-    for (std::size_t index = 0; index < bbox_.size(); ++index) {
-        if (!std::isfinite(bbox_[index]))
-            return Error{Error::Code::InvalidArgument, "Parking WFS bounding box must be finite"};
-    }
-    if (bbox_[0] >= bbox_[2] || bbox_[1] >= bbox_[3])
-        return Error{Error::Code::InvalidArgument, "Parking WFS bounding box is not ordered"};
-
-    std::ostringstream bbox;
-    bbox.imbue(std::locale::classic());
-    bbox << std::setprecision(std::numeric_limits<double>::max_digits10)
-         << bbox_[0] << "%2C" << bbox_[1] << "%2C" << bbox_[2] << "%2C" << bbox_[3];
     const std::string url =
         "https://geodata.tampere.fi/geoserver/ows?service=WFS&version=1.0.0"
         "&request=GetFeature&typeName=liikennealueet%3Apysakointi_pysakointipaikat_polygon_gk24"
-        "&outputFormat=application%2Fjson&srsName=EPSG%3A4326&bbox="
-        + bbox.str() + "%2CEPSG%3A4326&maxFeatures=5000";
+        "&outputFormat=application%2Fjson&srsName=EPSG%3A4326&maxFeatures=5000";
 
     const Result<std::string> response = http_.get(url, {{"Accept", "application/json"}});
     if (!response.ok())
