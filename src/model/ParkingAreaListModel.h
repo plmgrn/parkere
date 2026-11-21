@@ -24,6 +24,8 @@ public:
         CapacityRole,      // int, -1 if unknown
         ScoreRole,         // int 0-100, -1 if there is no estimate
         LevelRole,         // int in OccupancyLevel order: 0 = Unknown ... 3 = LikelyFull
+        ConfidenceRole,    // double 0-1, -1 if not computed
+        SourceTimeRole,    // qint64 milliseconds since epoch, -1 if unknown
         PathRole,          // QVariantList of QGeoCoordinate, for MapPolygon
         CenterRole         // QGeoCoordinate
     };

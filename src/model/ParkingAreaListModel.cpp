@@ -3,6 +3,7 @@
 #include <QGeoCoordinate>
 #include <QVariantList>
 
+#include <chrono>
 #include <unordered_map>
 
 namespace {
@@ -41,6 +42,8 @@ QHash<int, QByteArray> ParkingAreaListModel::roleNames() const
         {CapacityRole, "capacity"},
         {ScoreRole, "score"},
         {LevelRole, "level"},
+        {ConfidenceRole, "confidence"},
+        {SourceTimeRole, "sourceTime"},
         {PathRole, "path"},
         {CenterRole, "center"},
     };
@@ -76,7 +79,8 @@ void ParkingAreaListModel::setEstimates(const std::vector<OccupancyEstimate>& es
                                         : std::nullopt;
     }
 
-    emit dataChanged(index(0), index(rowCount() - 1), {ScoreRole, LevelRole});
+    emit dataChanged(index(0), index(rowCount() - 1),
+                     {ScoreRole, LevelRole, ConfidenceRole, SourceTimeRole});
 }
 
 std::vector<std::string> ParkingAreaListModel::areaIds() const
@@ -136,6 +140,16 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
         return row.estimate ? row.estimate->score : -1;
     case LevelRole:
         return static_cast<int>(row.estimate ? row.estimate->level : OccupancyLevel::Unknown);
+    case ConfidenceRole:
+        return row.estimate && row.estimate->confidence
+            ? *row.estimate->confidence
+            : -1.0;
+    case SourceTimeRole:
+        if (!row.estimate || !row.estimate->sourceTime)
+            return -1;
+        return static_cast<qlonglong>(
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                row.estimate->sourceTime->time_since_epoch()).count());
     case PathRole: {
         QVariantList path;
         for (const parkere::geo::GeoPoint& point : area.polygon.vertices)

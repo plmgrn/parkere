@@ -44,7 +44,9 @@ struct OccupancyEstimate {
     std::string areaId;
     int score = 0;                     // 0-100
     OccupancyLevel level = OccupancyLevel::Unknown;
-    TimePoint time;
+    TimePoint time;                    // Requested estimate time
+    std::optional<TimePoint> sourceTime; // Data-bin end used for this estimate, if known
+    std::optional<double> confidence;  // 0-1; unset when confidence is unavailable
 };
 
 struct HourlyProfilePoint {

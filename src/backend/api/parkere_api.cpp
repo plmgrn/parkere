@@ -25,9 +25,20 @@ namespace {
     return ::OccupancyLevel::Unknown;
 }
 
+double confidenceFor(::TimePoint sourceTime, ::TimePoint now) {
+    constexpr auto confidenceLifetime = std::chrono::hours{5};
+    const auto age = std::max(now - sourceTime, ::TimePoint::duration::zero());
+    const double ageSeconds = std::chrono::duration<double>(age).count();
+    const double lifetimeSeconds = std::chrono::duration<double>(confidenceLifetime).count();
+
+    // TODO: Also account for maximum parking duration in ParkingDisc areas when available.
+    return std::clamp(1.0 - ageSeconds / lifetimeSeconds, 0.0, 1.0);
+}
+
 /** Converts a stored polygon score to the UI estimate, preserving the requested instant. */
 std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
                                               ::TimePoint time,
+                                              ::TimePoint sourceTime,
                                               const PolygonOccupancy& polygon,
                                               const ScoreLevelPolicy& levels) {
     if (!polygon.score || !std::isfinite(*polygon.score))
@@ -35,7 +46,8 @@ std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
 
     const int score = static_cast<int>(std::lround(*polygon.score));
     const auto level = levels.levelFor(*polygon.score);
-    return ::OccupancyEstimate{areaId, score, toUiLevel(level), time};
+    const double confidence = confidenceFor(sourceTime, std::chrono::system_clock::now());
+    return ::OccupancyEstimate{areaId, score, toUiLevel(level), time, sourceTime, confidence};
 }
 
 } // namespace
@@ -71,13 +83,15 @@ std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
 std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) const {
     const TimePoint historyTime = std::chrono::time_point_cast<std::chrono::seconds>(time);
     const auto snapshot = history_.at(historyTime);
+
     if (!snapshot)
-        return {};
+        return {};//returns empy if history is empty
 
     struct StationVolume {
         ::TrafficStation station;
         double volume{0.0};
     };
+
     std::vector<StationVolume> stations;
     for (const SensorTraffic& traffic : snapshot->traffic) {
         const auto sensor = std::find_if(
@@ -111,7 +125,9 @@ std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) cons
 std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& areaId,
                                                            ::TimePoint time) const {
     const TimePoint historyTime = std::chrono::time_point_cast<std::chrono::seconds>(time);
-    const auto snapshot = history_.at(historyTime);
+    auto snapshot = history_.at(historyTime);
+    if (!snapshot)
+        snapshot = history_.latest();
     if (!snapshot)
         return std::nullopt;
 
@@ -122,7 +138,7 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
     if (polygon == snapshot->polygons.end())
         return std::nullopt;
 
-    return toEstimate(areaId, time, *polygon, levels_);
+    return toEstimate(areaId, time, snapshot->bin.end(), *polygon, levels_);
 }
 
 ::DailyProfile ParkereAPI::dailyProfile(const std::string& areaId, ::TimePoint date) const {
