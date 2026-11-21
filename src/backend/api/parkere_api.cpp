@@ -73,7 +73,7 @@ std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
         ::ParkingArea area;
         area.name = polygon.displayName;
         area.zone.clear();
-        area.paymentType = PaymentType::Paid;
+        area.paymentType = PaymentType::Unknown;
         area.polygon = polygon;
         areas.push_back(area);
     }

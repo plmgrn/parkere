@@ -3,6 +3,7 @@
 #include "api/json.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -123,6 +124,39 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
         if (!isGeneralParkingType(properties["kohteen_tyyppi"].get<std::string>()))
             continue;
 
+        constexpr std::array<const char*, 8> restrictionFields{
+            "rajoitustyyppi",
+            "suurin_sallittu_pysakointiaika",
+            "rajoitus_maksullinen_arkena",
+            "rajoitus_maksullinen_lauantaina",
+            "rajoitus_maksullinen_sunnuntaina",
+            "rajoitus_kiekolla_arkena",
+            "rajoitus_kiekolla_lauantaina",
+            "rajoitus_kiekolla_sunnuntaina"
+        };
+        for (const char* field : restrictionFields) {
+            const auto value = properties.find(field);
+            if (value != properties.end() && !value->is_null() && !value->is_string())
+                return Error{Error::Code::InvalidArgument,
+                             std::string("Parking WFS restriction is not a string: ") + field};
+        }
+        const auto optionalString = [&properties](const char* field)
+            -> std::optional<std::string> {
+            const auto value = properties.find(field);
+            if (value == properties.end() || value->is_null())
+                return std::nullopt;
+            return value->get<std::string>();
+        };
+        ::parkere::parking::ParkingRestrictions restrictions;
+        restrictions.type = optionalString("rajoitustyyppi");
+        restrictions.maximumStay = optionalString("suurin_sallittu_pysakointiaika");
+        restrictions.paidWeekdays = optionalString("rajoitus_maksullinen_arkena");
+        restrictions.paidSaturday = optionalString("rajoitus_maksullinen_lauantaina");
+        restrictions.paidSunday = optionalString("rajoitus_maksullinen_sunnuntaina");
+        restrictions.parkingDiscWeekdays = optionalString("rajoitus_kiekolla_arkena");
+        restrictions.parkingDiscSaturday = optionalString("rajoitus_kiekolla_lauantaina");
+        restrictions.parkingDiscSunday = optionalString("rajoitus_kiekolla_sunnuntaina");
+
         if (!properties.contains("id")
             || (!properties["id"].is_string() && !properties["id"].is_number_integer()
                 && !properties["id"].is_number_unsigned())) {
@@ -194,7 +228,8 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
             }
         }
 
-        polygons.push_back({id, centroid, capacity, {}, std::move(largestRing), std::move(displayName)});
+        polygons.push_back({id, centroid, capacity, {}, std::move(largestRing),
+                            std::move(displayName), std::move(restrictions)});
     }
     return polygons;
 }

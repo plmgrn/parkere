@@ -18,7 +18,8 @@ namespace parkere::backend {
  *   request service=WFS, version=1.0.0, request=GetFeature, outputFormat=application/json,
  *           srsName=EPSG:4326, bbox="minLon,minLat,maxLon,maxLat,EPSG:4326", maxFeatures=5000
  *   fields  properties.id, properties.paikkamaara (capacity), properties.kohteen_tyyppi (type),
- *           properties.osoite (address); geometry is MultiPolygon in lon/lat
+ *           properties.osoite (address), payment restriction schedules and maximum parking time;
+ *           geometry is MultiPolygon in lon/lat
  */
 class TamperePolygonSource final : public IPolygonSource {
 public:

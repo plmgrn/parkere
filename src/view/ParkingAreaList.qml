@@ -10,7 +10,11 @@ Item {
     signal areaSelected(string areaId)
 
     function paymentTypeName(paymentType) {
-        return paymentType === 1 ? "Parking disc" : "Paid"
+        if (paymentType === 1)
+            return "Parking disc"
+        if (paymentType === 2)
+            return "Free"
+        return paymentType === 0 ? "Paid" : "Unknown"
     }
 
     Column {

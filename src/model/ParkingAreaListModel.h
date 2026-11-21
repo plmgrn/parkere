@@ -3,6 +3,7 @@
 #include "model/ParkingTypes.h"
 
 #include <QAbstractListModel>
+#include <QDateTime>
 #include <QVariantMap>
 
 #include <optional>
@@ -20,7 +21,8 @@ public:
         AreaIdRole = Qt::UserRole + 1,
         NameRole,
         ZoneRole,
-        PaymentTypeRole,   // int: 0 = Paid, 1 = ParkingDisc
+        PaymentTypeRole,   // int: 0 = Paid, 1 = ParkingDisc, 2 = Free, 3 = Unknown
+        PaymentScheduleRole,
         CapacityRole,      // int, -1 if unknown
         ScoreRole,         // int 0-100, -1 if there is no estimate
         LevelRole,         // int in OccupancyLevel order: 0 = Unknown ... 3 = LikelyFull
@@ -39,6 +41,7 @@ public:
     // Used by the Controller
     void setAreas(const std::vector<ParkingArea>& areas);
     void setEstimates(const std::vector<OccupancyEstimate>& estimates);
+    void setSelectedTime(const QDateTime& time);
     std::vector<std::string> areaIds() const;
     bool contains(const QString& areaId) const;
     QVariantMap areaData(const QString& areaId) const;  // Same fields as the roles
@@ -56,4 +59,5 @@ private:
     QVariant roleValue(const Row& row, int role) const;
 
     std::vector<Row> rows_;
+    QDateTime selectedTime_;
 };

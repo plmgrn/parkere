@@ -14,14 +14,16 @@
 using TimePoint = std::chrono::system_clock::time_point;
 
 enum class PaymentType {
-    Paid,
-    ParkingDisc
+    Paid = 0,
+    ParkingDisc = 1,
+    Free = 2,
+    Unknown = 3
 };
 
 struct ParkingArea {
     std::string name;
     std::string zone;                  // Payment zone
-    PaymentType paymentType = PaymentType::Paid;
+    PaymentType paymentType = PaymentType::Unknown;
     // Shared by the UI and math library; owns identity, capacity and geometry.
     parkere::parking::ParkingPolygon polygon;
 };
