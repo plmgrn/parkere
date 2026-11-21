@@ -82,14 +82,6 @@ ApplicationWindow {
             font.pixelSize: 11
         }
 
-        Label {
-            anchors.right: parent.right
-            anchors.rightMargin: 54
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Mockup data"
-            color: "#98a5a1"
-            font.pixelSize: 9
-        }
     }
 
     Rectangle {
