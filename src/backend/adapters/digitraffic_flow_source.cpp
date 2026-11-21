@@ -5,10 +5,11 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <map>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace parkere::backend {
 
@@ -29,6 +30,7 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
         {{"Digitraffic-User", "parkere/0.1"}});
     if (!response.ok())
         return *response.error();
+    const sys_seconds fetchedAt = floor<seconds>(system_clock::now());
 
     nlohmann::json payload;
     try {
@@ -114,8 +116,11 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
         return std::nullopt;
     };
 
-    std::vector<RawFlowObservation> observations;
-    std::set<std::pair<std::string, int>> seenFlows;
+    struct FlowCandidate {
+        RawFlowObservation observation;
+        bool unsuffixedName;
+    };
+    std::map<std::pair<std::string, int>, FlowCandidate> selectedFlows;
     for (const nlohmann::json& station : payload["stations"]) {
         if (!station.is_object() || !station.contains("id"))
             return Error{Error::Code::InvalidArgument, "Digitraffic flow station has no id"};
@@ -137,12 +142,20 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
                         && (candidate.ends_with("_MS1") || candidate.ends_with("_MS2")));
             };
             int direction = 0;
-            if (matchesFlowName(name, "OHITUKSET_5MIN_KIINTEA_SUUNTA1"))
+            bool unsuffixedName = false;
+            if (name == "OHITUKSET_5MIN_KIINTEA_SUUNTA1") {
                 direction = 1;
-            else if (matchesFlowName(name, "OHITUKSET_5MIN_KIINTEA_SUUNTA2"))
+                unsuffixedName = true;
+            } else if (name == "OHITUKSET_5MIN_KIINTEA_SUUNTA2") {
                 direction = 2;
-            else
+                unsuffixedName = true;
+            } else if (matchesFlowName(name, "OHITUKSET_5MIN_KIINTEA_SUUNTA1")) {
+                direction = 1;
+            } else if (matchesFlowName(name, "OHITUKSET_5MIN_KIINTEA_SUUNTA2")) {
+                direction = 2;
+            } else {
                 continue;
+            }
 
             if (!sensor.contains("timeWindowStart") || !sensor["timeWindowStart"].is_string()
                 || !sensor.contains("timeWindowEnd") || !sensor["timeWindowEnd"].is_string()) {
@@ -164,18 +177,31 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
             bool fresh = false;
             if (sensor.contains("measuredTime") && sensor["measuredTime"].is_string()) {
                 const auto measuredTime = parseTimestamp(sensor["measuredTime"].get<std::string>());
-                fresh = measuredTime && *measuredTime >= bin.start && *measuredTime <= bin.end();
+                fresh = measuredTime && *measuredTime >= bin.start && *measuredTime <= fetchedAt;
             }
-            if (!seenFlows.emplace(*id, direction).second)
-                return Error{Error::Code::InvalidArgument, "Digitraffic returned a duplicate fixed flow"};
-
-            observations.push_back({
+            RawFlowObservation observation{
                 *id,
                 direction,
                 bin,
                 RateVehPerHour{rate},
-                fresh ? DataQuality::Ok : DataQuality::Faulty});
+                fresh ? DataQuality::Ok : DataQuality::Faulty};
+
+            const auto key = std::pair{*id, direction};
+            const auto existing = selectedFlows.find(key);
+            if (existing == selectedFlows.end()) {
+                selectedFlows.emplace(key, FlowCandidate{std::move(observation), unsuffixedName});
+            } else if (unsuffixedName && !existing->second.unsuffixedName) {
+                existing->second = {std::move(observation), true};
+            } else if (unsuffixedName == existing->second.unsuffixedName) {
+                return Error{Error::Code::InvalidArgument, "Digitraffic returned a duplicate fixed flow"};
+            }
         }
+    }
+
+    std::vector<RawFlowObservation> observations;
+    observations.reserve(selectedFlows.size());
+    for (auto& entry : selectedFlows) {
+        observations.push_back(std::move(entry.second.observation));
     }
     return observations;
 }

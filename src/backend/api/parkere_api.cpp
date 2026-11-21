@@ -220,9 +220,16 @@ void ParkereAPI::requestUpdate() {
                     } else {
                         const ServiceStatus serviceStatus = estimationService_.status();
                         result.ok = true;
-                        result.message = serviceStatus.lastError
-                            ? "Updated with limited flow data: " + *serviceStatus.lastError
-                            : "Estimates updated";
+                        result.message =
+                            "TMS: " + std::to_string(serviceStatus.localFreshTrafficReadings)
+                            + " local fresh; used by "
+                            + std::to_string(serviceStatus.areasUsingFreshTraffic) + "/"
+                            + std::to_string(serviceStatus.totalAreas)
+                            + " areas; scores "
+                            + std::to_string(serviceStatus.areasWithScores) + "/"
+                            + std::to_string(serviceStatus.totalAreas);
+                        if (serviceStatus.lastError)
+                            result.message += "; limited: " + *serviceStatus.lastError;
                     }
                 }
             } catch (const std::exception& error) {
