@@ -14,6 +14,8 @@ ApplicationWindow {
     // Set from main.cpp
     required property var mapController
     required property var areaModel
+    required property var trafficStationModel
+    required property var mapLayersModel
     required property var selectionModel
     required property var statusModel
 
@@ -22,6 +24,8 @@ ApplicationWindow {
 
         anchors.fill: parent
         areaModel: window.areaModel
+        trafficStationModel: window.trafficStationModel
+        trafficLayerVisible: window.mapLayersModel.trafficVisible
         selectedAreaId: window.selectionModel.selectedAreaId
         onAreaClicked: (areaId) => window.mapController.selectArea(areaId)
     }
@@ -143,9 +147,10 @@ ApplicationWindow {
         anchors.top: topBar.bottom
         anchors.left: sidebar.right
         anchors.leftMargin: 12
-        width: 360
+        width: 500
         height: 48
         controller: window.mapController
+        mapLayersModel: window.mapLayersModel
         selectedTime: window.selectionModel.selectedTime
     }
 

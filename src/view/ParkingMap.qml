@@ -11,6 +11,8 @@ Map {
     id: map
 
     property var areaModel
+    property var trafficStationModel
+    property bool trafficLayerVisible: true
     property string selectedAreaId: ""
     signal areaClicked(string areaId)
 
@@ -115,6 +117,63 @@ Map {
             border.color: map.areaColor(areaPolygon.level)
             border.width: areaPolygon.areaId === map.selectedAreaId ? 3 : 2
             opacity: 0.9
+        }
+    }
+
+    MapItemView {
+        model: map.trafficLayerVisible ? map.trafficStationModel : null
+
+        delegate: MapQuickItem {
+            id: stationMarker
+
+            required property string stationId
+            required property var position
+            required property int volume
+
+            coordinate: stationMarker.position
+            anchorPoint.x: stationBadge.width / 2
+            anchorPoint.y: stationBadge.height / 2
+            z: 4
+
+            sourceItem: Rectangle {
+                id: stationBadge
+
+                width: stationMarker.volume >= 1000 ? 62 : 52
+                height: 20
+                radius: 10
+                color: "white"
+                border.color: "#8da09b"
+                border.width: 1
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 3
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 9
+                        height: 9
+                        radius: 2
+                        color: "#55736e"
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 3
+                            height: 5
+                            radius: 1
+                            color: "white"
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: stationMarker.volume
+                        color: "#173d40"
+                        font.bold: true
+                        font.pixelSize: 7
+                    }
+                }
+            }
         }
     }
 

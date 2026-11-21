@@ -13,6 +13,8 @@
 class ParkingAreaListModel;
 class SelectionModel;
 class StatusModel;
+class TrafficStationListModel;
+class MapLayersModel;
 
 class MapController : public QObject {
     Q_OBJECT
@@ -22,6 +24,8 @@ public:
                   ParkingAreaListModel& areas,
                   SelectionModel& selection,
                   StatusModel& status,
+                  TrafficStationListModel& trafficStations,
+                  MapLayersModel& mapLayers,
                   QObject* parent = nullptr);
 
     // Sets the selected time to the current hour and fetches the data.
@@ -31,11 +35,13 @@ public:
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void setSelectedTime(const QDateTime& time);
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE void setTrafficLayerVisible(bool visible);
 
 private:
     void onUpdateFinished(const DataStatus& status);
     void updateEstimates();
     void updateSelection();
+    void updateTrafficStations();
 
     static TimePoint toTimePoint(const QDateTime& time);
     bool estimateAvailable(const QDateTime& time) const;
@@ -44,4 +50,6 @@ private:
     ParkingAreaListModel& areas_;
     SelectionModel& selection_;
     StatusModel& status_;
+    TrafficStationListModel& trafficStations_;
+    MapLayersModel& mapLayers_;
 };

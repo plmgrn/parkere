@@ -5,6 +5,7 @@ Rectangle {
     id: controlBar
 
     required property var controller
+    required property var mapLayersModel
     property var selectedTime
 
     function selectedHour() {
@@ -170,6 +171,47 @@ Rectangle {
                 const time = new Date(controlBar.selectedTime)
                 time.setHours(currentIndex, 0, 0, 0)
                 controlBar.controller.setSelectedTime(time)
+            }
+        }
+
+        Rectangle {
+            width: 138
+            height: parent.height
+            radius: 4
+            color: "#f7faf8"
+            border.color: "#dce5df"
+
+            Row {
+                anchors.fill: parent
+                anchors.leftMargin: 7
+                anchors.rightMargin: 6
+                spacing: 5
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Map layer"
+                    color: "#687b77"
+                    font.pixelSize: 8
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+
+                    Label {
+                        text: "Traffic volumes"
+                        color: "#173d40"
+                        font.bold: true
+                        font.pixelSize: 8
+                    }
+
+                    Switch {
+                        width: 34
+                        height: 18
+                        checked: controlBar.mapLayersModel.trafficVisible
+                        onToggled: controlBar.controller.setTrafficLayerVisible(checked)
+                    }
+                }
             }
         }
 
