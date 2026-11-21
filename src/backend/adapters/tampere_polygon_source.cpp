@@ -134,6 +134,13 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
         if (id.empty() || !polygonIds.insert(id).second)
             return Error{Error::Code::InvalidArgument, "Parking WFS feature has an empty or duplicate id"};
 
+        std::string displayName;
+        if (properties.contains("osoite") && !properties["osoite"].is_null()) {
+            if (!properties["osoite"].is_string())
+                return Error{Error::Code::InvalidArgument, "Parking WFS address is not a string"};
+            displayName = properties["osoite"].get<std::string>();
+        }
+
         std::optional<double> capacity;
         if (properties.contains("paikkamaara") && !properties["paikkamaara"].is_null()) {
             if (!properties["paikkamaara"].is_number())
@@ -187,7 +194,7 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
             }
         }
 
-        polygons.push_back({id, centroid, capacity, {}, std::move(largestRing)});
+        polygons.push_back({id, centroid, capacity, {}, std::move(largestRing), std::move(displayName)});
     }
     return polygons;
 }

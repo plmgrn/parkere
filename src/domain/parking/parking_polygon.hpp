@@ -16,6 +16,7 @@ struct ParkingPolygon {
     std::optional<double> capacity;
     std::vector<FacilityRef> facilities; //parking halls in the polygon
     std::vector<geo::GeoPoint> vertices;
+    std::string displayName; // WFS address for display; id remains the operational identity.
 };
 
 }  // namespace parkere::parking

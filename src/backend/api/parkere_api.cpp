@@ -71,7 +71,7 @@ std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
     areas.reserve(loadedPolygons_.size());
     for (const auto& polygon : loadedPolygons_) {
         ::ParkingArea area;
-        area.name = polygon.id;
+        area.name = polygon.displayName;
         area.zone.clear();
         area.paymentType = PaymentType::Paid;
         area.polygon = polygon;
