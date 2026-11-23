@@ -8,6 +8,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# imported targets carry include dirs and link flags on every OS
+find_package(OpenSSL REQUIRED)
+#find_package(cpr CONFIG REQUIRED)
+
 option(PARKERE_BUILD_MATH
     "Build the optional parkere_math component"
     ON
@@ -67,33 +71,37 @@ if(DOXYGEN_EXECUTABLE AND GRAPHVIZ_DOT_EXECUTABLE)
 endif()
 
 
-
 # ------------------------------------------
-# add a deployment target to make the build easier
+# Platform-specific deployment target
 # ------------------------------------------
 
-# windeployqt is exposed as an imported target by Qt6Core's config package
-find_package(Qt6 REQUIRED COMPONENTS Core)
+if(WIN32)
+    # windeployqt is exposed as an imported target by Qt6Core's config package
+    find_package(Qt6 REQUIRED COMPONENTS Core)
 
-set(PARKERE_DEPLOY_DIR "${CMAKE_BINARY_DIR}/deploy")
+    set(PARKERE_DEPLOY_DIR "${CMAKE_BINARY_DIR}/deploy")
 
-add_custom_target(parkere_deploy
-    # start from a clean folder so removed dependencies do not linger
-    COMMAND ${CMAKE_COMMAND} -E rm -rf "${PARKERE_DEPLOY_DIR}"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${PARKERE_DEPLOY_DIR}"
+    add_custom_target(parkere_deploy
+        # Start from a clean folder so removed dependencies do not linger
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${PARKERE_DEPLOY_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${PARKERE_DEPLOY_DIR}"
 
-    # copy the exe itself
-    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:parkere>" "${PARKERE_DEPLOY_DIR}"
+        # Copy the executable itself
+        COMMAND ${CMAKE_COMMAND} -E copy
+                "$<TARGET_FILE:parkere>"
+                "${PARKERE_DEPLOY_DIR}"
 
-    # scan only our QML sources for imports (Quick, Location, Positioning);
-    # the repo root would also pull in third_party and build output
-    COMMAND "$<TARGET_FILE:Qt6::windeployqt>"
-            "$<IF:$<CONFIG:Debug>,--debug,--release>"
-            --no-translations
-            --qmldir "${CMAKE_SOURCE_DIR}/src/view"
-            "${PARKERE_DEPLOY_DIR}/parkere.exe"
+        # Scan only our QML sources for imports
+        # (Quick, Location, Positioning).
+        # The repo root would also pull in third_party and build output.
+        COMMAND "$<TARGET_FILE:Qt6::windeployqt>"
+                "$<IF:$<CONFIG:Debug>,--debug,--release>"
+                --no-translations
+                --qmldir "${CMAKE_SOURCE_DIR}/src/view"
+                "${PARKERE_DEPLOY_DIR}/parkere.exe"
 
-    DEPENDS parkere
-    COMMENT "Deploying parkere runtime dependencies to ${PARKERE_DEPLOY_DIR}"
-    VERBATIM
-)
+        DEPENDS parkere
+        COMMENT "Deploying parkere runtime dependencies to ${PARKERE_DEPLOY_DIR}"
+        VERBATIM
+    )
+endif()
