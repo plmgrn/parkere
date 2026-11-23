@@ -27,7 +27,7 @@ jobs:
             libxcb1-dev
 
       - name: Install Qt
-          uses: jurplel/install-qt-action@v4.5.0
+          uses: jurplel/install-qt-action@v4
           with:
             version: 6.12.1
             host: linux
