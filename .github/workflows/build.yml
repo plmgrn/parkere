@@ -1,0 +1,255 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: "6.12.1"
+
+jobs:
+
+  # ============================================================
+  # Linux
+  # ============================================================
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            g++ \
+            pkg-config \
+            libgl1-mesa-dev \
+            libglu1-mesa-dev \
+            mesa-common-dev \
+            libegl1-mesa-dev \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxcb1-dev
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: gcc_64
+          cache: true
+
+      - name: Check Qt installation
+        run: |
+          echo "Qt root: $QT_ROOT_DIR"
+          echo "CMAKE_PREFIX_PATH: $CMAKE_PREFIX_PATH"
+
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6/Qt6Config.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Core/Qt6CoreConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Gui/Qt6GuiConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Qml/Qt6QmlConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Quick/Qt6QuickConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Location/Qt6LocationConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Positioning/Qt6PositioningConfig.cmake"
+
+      - name: Bootstrap vcpkg
+        shell: bash
+        run: |
+          if [ ! -d third_party/vcpkg ]; then
+            git clone https://github.com/microsoft/vcpkg.git third_party/vcpkg
+          fi
+
+          ./third_party/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+
+      - name: Configure
+        run: |
+          cmake \
+            -S . \
+            -B build/ci-linux \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=x64-linux \
+            -DVCPKG_HOST_TRIPLET=x64-linux
+
+      - name: Build
+        run: |
+          cmake --build build/ci-linux --parallel
+
+
+  # ============================================================
+  # Windows / MinGW
+  # ============================================================
+
+  windows:
+    name: Windows MinGW
+    runs-on: windows-2025
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_mingw
+          cache: true
+
+      - name: Check Qt installation
+        run: |
+          Write-Host "Qt root: $env:QT_ROOT_DIR"
+          Write-Host "CMAKE_PREFIX_PATH: $env:CMAKE_PREFIX_PATH"
+
+          if (!(Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6\Qt6Config.cmake")) {
+              throw "Qt6Config.cmake was not found"
+          }
+
+          if (!(Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6Core\Qt6CoreConfig.cmake")) {
+              throw "Qt6CoreConfig.cmake was not found"
+          }
+
+          if (!(Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6Gui\Qt6GuiConfig.cmake")) {
+              throw "Qt6GuiConfig.cmake was not found"
+          }
+
+          if (!(Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6Qml\Qt6QmlConfig.cmake")) {
+              throw "Qt6QmlConfig.cmake was not found"
+          }
+
+          if (!(Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6Quick\Qt6QuickConfig.cmake")) {
+              throw "Qt6QuickConfig.cmake was not found"
+          }
+
+          if (!(Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6Location\Qt6LocationConfig.cmake")) {
+              throw "Qt6LocationConfig.cmake was not found"
+          }
+
+          if (!(Test-Path "$env:QT_ROOT_DIR\lib\cmake\Qt6Positioning\Qt6PositioningConfig.cmake")) {
+              throw "Qt6PositioningConfig.cmake was not found"
+          }
+
+      - name: Check MinGW
+        run: |
+          where.exe g++
+          g++ --version
+
+      - name: Check CMake
+        run: |
+          cmake --version
+          ninja --version
+
+      - name: Bootstrap vcpkg
+        run: |
+          if (!(Test-Path "third_party\vcpkg")) {
+              git clone https://github.com/microsoft/vcpkg.git third_party\vcpkg
+          }
+
+          & ".\third_party\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+
+      - name: Configure
+        run: |
+          cmake `
+            -S . `
+            -B build/ci-windows `
+            -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" `
+            -DCMAKE_TOOLCHAIN_FILE="$env:GITHUB_WORKSPACE\third_party\vcpkg\scripts\buildsystems\vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-mingw-static-release `
+            -DVCPKG_HOST_TRIPLET=x64-windows-release
+
+      - name: Build
+        run: |
+          cmake --build build/ci-windows --parallel
+
+
+  # ============================================================
+  # macOS / Apple Silicon
+  # ============================================================
+
+  macos:
+    name: macOS Apple Silicon
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check architecture
+        run: |
+          echo "Architecture:"
+          uname -m
+
+          test "$(uname -m)" = "arm64"
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_arm64
+          cache: true
+
+      - name: Check Qt installation
+        run: |
+          echo "Qt root: $QT_ROOT_DIR"
+          echo "CMAKE_PREFIX_PATH: $CMAKE_PREFIX_PATH"
+
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6/Qt6Config.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Core/Qt6CoreConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Gui/Qt6GuiConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Qml/Qt6QmlConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Quick/Qt6QuickConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Location/Qt6LocationConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Positioning/Qt6PositioningConfig.cmake"
+
+      - name: Check build tools
+        run: |
+          cmake --version
+          ninja --version
+          clang++ --version
+
+      - name: Bootstrap vcpkg
+        run: |
+          if [ ! -d third_party/vcpkg ]; then
+            git clone https://github.com/microsoft/vcpkg.git third_party/vcpkg
+          fi
+
+          ./third_party/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+
+      - name: Configure
+        run: |
+          cmake \
+            -S . \
+            -B build/ci-macos \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=arm64-osx \
+            -DVCPKG_HOST_TRIPLET=arm64-osx
+
+      - name: Build
+        run: |
+          cmake --build build/ci-macos --parallel
