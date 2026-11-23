@@ -3,6 +3,20 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+case "$(uname -s)" in
+    Darwin)
+        exec "$ROOT/scripts/setup-macos.sh"
+        ;;
+    Linux)
+        # Continue with the existing Linux setup below.
+        ;;
+    *)
+        echo "ERROR: Unsupported operating system: $(uname -s)"
+        exit 1
+        ;;
+esac
+
+
 VCPKG_DIR="$ROOT/third_party/vcpkg"
 BUILD_DIR="$ROOT/build/linux"
 

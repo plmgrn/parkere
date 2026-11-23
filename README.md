@@ -162,7 +162,7 @@ lib/cmake/Qt6Positioning/
 #### 3. Run the setup script
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/plmgrn/parkere
 cd parkere
 chmod +x scripts/setup.sh   # only needed if the script is not executable
 ./scripts/setup.sh
@@ -189,7 +189,24 @@ What `scripts/setup.sh` does:
 After the first successful run you do **not** need to run the script again after every change. Use the
 build command in the next section instead.
 
-> **TODO:** Replace `<repository-url>` with the real clone URL.
+### macOS
+
+Installing in macOS works through the same installation script as linux.
+The dependencies are really similiar until confirmed otherwise, so look at the earlier section for dependencies to install before blaming the setup script.
+
+Installation from scratch:
+```bash
+git clone https://github.com/plmgrn/parkere
+cd parkere
+chmod +x scripts/setup.sh   # only needed if the script is not executable
+chmod +x scripts/setup-macos.sh
+./scripts/setup.sh
+```
+
+After that building should be doable with:
+```bash
+cmake --build build/macos --parallel
+```
 
 ## Building and running
 
