@@ -46,10 +46,14 @@ jobs:
             libxcb1-dev
 
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@v4.5.0
         with:
-          version: ${{ env.QT_VERSION }}
+          version: 6.12.1
+          host: linux
+          target: desktop
           arch: gcc_64
+          modules: qtlocation qtpositioning
+          aqtversion: ">=3.3.0"
           cache: true
 
       - name: Check Qt installation
