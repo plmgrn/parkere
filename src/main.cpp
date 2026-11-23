@@ -255,7 +255,6 @@ int main(int argc, char *argv[])
         parkere::backend::EngineConfig{std::chrono::minutes{5}, std::chrono::hours{4}});
     parkere::backend::ParkereAPI api(
         history, estimationService, parkere::backend::ScoreLevelPolicy{});
-#endif
 
     ParkingAreaListModel areaModel;
     TrafficStationListModel trafficStationModel;
