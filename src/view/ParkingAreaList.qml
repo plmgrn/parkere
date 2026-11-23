@@ -8,6 +8,14 @@ Item {
     property string selectedAreaId: ""
     signal areaSelected(string areaId)
 
+    function paymentTypeName(paymentType) {
+        if (paymentType === 1)
+            return "Parking disc"
+        if (paymentType === 2)
+            return "Free"
+        return paymentType === 0 ? "Paid" : "Unknown"
+    }
+
     Column {
         anchors.fill: parent
         spacing: 6

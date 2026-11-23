@@ -166,7 +166,7 @@ ApplicationWindow {
             rightMargin: 28
         }
         width: 294
-        height: 500
+        height: 560
         visible: window.selectionModel.hasSelection
         area: window.selectionModel.selectedArea
         selectedTime: window.selectionModel.selectedTime

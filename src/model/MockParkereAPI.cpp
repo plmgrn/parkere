@@ -213,7 +213,7 @@ std::optional<OccupancyEstimate> MockParkereAPI::estimateFor(const std::string& 
 
     const std::tm local = toLocalTime(time);
     const int score = areaScore(index, local.tm_wday, dayKeyOf(local), local.tm_hour);
-    return OccupancyEstimate{areaId, score, levelFor(score), time};
+    return OccupancyEstimate{areaId, score, levelFor(score), time, time, 1.0};
 }
 
 DailyProfile MockParkereAPI::dailyProfile(const std::string& areaId, TimePoint date) const

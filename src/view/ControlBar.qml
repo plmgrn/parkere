@@ -8,6 +8,14 @@ Rectangle {
     required property var mapLayersModel
     property var selectedTime
 
+    function shiftDate(days) {
+        if (!selectedTime || selectedTime.getDate === undefined)
+            return
+        const time = new Date(selectedTime)
+        time.setDate(time.getDate() + days)
+        controller.setSelectedTime(time)
+    }
+
     function selectedHour() {
         return selectedTime && selectedTime.getHours !== undefined
                 ? selectedTime.getHours() : 0
@@ -150,16 +158,34 @@ Rectangle {
         spacing: 6
 
         Button {
-            width: 100
+            width: 24
             height: parent.height
+            text: "‹"
+            font.pixelSize: 8
+            onClicked: controlBar.shiftDate(-1)
+        }
+
+        Label {
+            width: 82
+            height: parent.height
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
             text: selectedTime && selectedTime.getFullYear !== undefined
                   ? Qt.formatDate(selectedTime, "dd.MM.yyyy") : "Date"
             font.pixelSize: 8
             onClicked: datePopup.open()
         }
 
+        Button {
+            width: 24
+            height: parent.height
+            text: "›"
+            font.pixelSize: 8
+            onClicked: controlBar.shiftDate(1)
+        }
+
         ComboBox {
-            width: 90
+            width: 80
             height: parent.height
             font.pixelSize: 8
             model: ["00:00", "01:00", "02:00", "03:00", "04:00", "05:00",
@@ -216,7 +242,7 @@ Rectangle {
         }
 
         Button {
-            width: 112
+            width: 100
             height: parent.height
             text: "Refresh"
             font.pixelSize: 8

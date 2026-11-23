@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -25,6 +26,10 @@ struct ServiceStatus {
     std::optional<TimeBin> lastProcessedBin;   //newest bin that was stepped successfully
     std::optional<std::string> lastError;      //message of the latest failure, empty if none
     std::size_t consecutiveFailures{0};        //resets to 0 after a success
+    std::size_t localFreshTrafficReadings{0};
+    std::size_t areasUsingFreshTraffic{0};
+    std::size_t areasWithScores{0};
+    std::size_t totalAreas{0};
 };
 
 /** @brief The collaborators of the service, grouped to keep the constructor readable. */

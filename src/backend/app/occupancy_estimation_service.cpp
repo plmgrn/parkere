@@ -1,5 +1,6 @@
 #include "backend/app/occupancy_estimation_service.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <memory>
 #include <utility>
@@ -123,6 +124,25 @@ Status OccupancyEstimationService::onTick() {
         return fail(*result.error());
 
     BinSnapshot snapshot = projector_.project(result.value()->estimates, polygons_);
+    std::size_t areasUsingFreshTraffic = 0;
+    for (const auto& estimate : result.value()->estimates) {
+        // A non-imputed share with a contributing sensor means a current good flow reached this area.
+        if (estimate.provenance.sensorsUsed > 0 && estimate.provenance.imputedShare < 1.0)
+            ++areasUsingFreshTraffic;
+    }
+
+    status_.localFreshTrafficReadings = static_cast<std::size_t>(std::count_if(
+        traffic.begin(), traffic.end(), [this](const SensorTraffic& reading) {
+            return std::any_of(sensors_.begin(), sensors_.end(),
+                [&reading](const DirectedSensor& sensor) {
+                    return sensor.id == reading.sensorId && sensor.direction == reading.direction;
+                });
+        }));
+    status_.areasUsingFreshTraffic = areasUsingFreshTraffic;
+    status_.areasWithScores = static_cast<std::size_t>(std::count_if(
+        snapshot.polygons.begin(), snapshot.polygons.end(),
+        [](const PolygonOccupancy& polygon) { return polygon.score.has_value(); }));
+    status_.totalAreas = snapshot.polygons.size();
     snapshot.bin = bin;
     snapshot.traffic = std::move(traffic);
     history_.append(std::move(snapshot));

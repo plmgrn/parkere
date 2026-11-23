@@ -29,7 +29,11 @@ Item {
     }
 
     function paymentTypeName(paymentType) {
-        return paymentType === 1 ? "Parking disc" : "Paid"
+        if (paymentType === 1)
+            return "Parking disc"
+        if (paymentType === 2)
+            return "Free"
+        return paymentType === 0 ? "Paid" : "Unknown"
     }
 
     Rectangle {
@@ -136,12 +140,20 @@ Item {
                 }
                 Label {
                     width: (parent.width - 8) / 2
-                    text: "Payment type\n"
+                    text: "Payment status at selected time\n"
                           + detailsPanel.paymentTypeName(
-                                detailsPanel.areaValue("paymentType", 0))
+                                detailsPanel.areaValue("paymentType", 3))
                     color: "#526764"
                     font.pixelSize: 9
                 }
+            }
+
+            Label {
+                width: parent.width
+                text: detailsPanel.areaValue("paymentSchedule", "No schedule provided")
+                color: "#526764"
+                font.pixelSize: 8
+                wrapMode: Text.Wrap
             }
 
             Rectangle {

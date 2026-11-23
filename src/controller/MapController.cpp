@@ -44,7 +44,9 @@ MapController::MapController(IParkereAPI& api,
 void MapController::start()
 {
     const QDateTime now = QDateTime::currentDateTime();
-    selection_.setSelectedTime(QDateTime(now.date(), QTime(now.time().hour(), 0)));
+    const QDateTime selectedTime(now.date(), QTime(now.time().hour(), 0));
+    selection_.setSelectedTime(selectedTime);
+    areas_.setSelectedTime(selectedTime);
     refresh();
 }
 
@@ -67,6 +69,7 @@ void MapController::setSelectedTime(const QDateTime& time)
     if (!time.isValid())
         return;
     selection_.setSelectedTime(time);
+    areas_.setSelectedTime(time);
     updateEstimates();
     updateTrafficStations();
     updateSelection();
