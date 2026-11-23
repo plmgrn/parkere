@@ -39,6 +39,22 @@
           "CMAKE_BUILD_TYPE": "Debug",
           "PARKERE_CONSOLE": "ON"
       }
+    },
+        {
+      "name": "base", "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+      }
+    },
+    { "name": "windows", "inherits": "base", "generator": "Visual Studio 17 2022",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static" } 
+    },
+    { "name": "linux",   "inherits": "base", "generator": "Ninja",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-linux" } 
+    },
+    { "name": "macos",   "inherits": "base", "generator": "Ninja",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "arm64-osx" } 
     }
   ],
   "buildPresets": [
