@@ -2,21 +2,35 @@ name: Linux Tests
 
 on:
   push:
+    branches:
+      - main
+      - master
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: "6.12.1"
 
 jobs:
   test:
+    name: Linux Tests
     runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install dependencies
+      - name: Install system dependencies
         run: |
           sudo apt-get update
+
           sudo apt-get install -y \
+            cmake \
             ninja-build \
+            g++ \
             pkg-config \
             libgl1-mesa-dev \
             libglu1-mesa-dev \
@@ -27,20 +41,36 @@ jobs:
             libxcb1-dev
 
       - name: Install Qt
-          uses: jurplel/install-qt-action@v4
-          with:
-            version: 6.12.1
-            host: linux
-            target: desktop
-            arch: linux_gcc_64
-            modules: qtlocation qtpositioning
-            aqtversion: ">=3.3.0"
-            cache: true
+        uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qtlocation qtpositioning
+          cache: true
+
+      - name: Check Qt installation
+        run: |
+          echo "Qt root: $QT_ROOT_DIR"
+          echo "CMAKE_PREFIX_PATH: $CMAKE_PREFIX_PATH"
+
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6/Qt6Config.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Core/Qt6CoreConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Gui/Qt6GuiConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Qml/Qt6QmlConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Quick/Qt6QuickConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Location/Qt6LocationConfig.cmake"
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6Positioning/Qt6PositioningConfig.cmake"
 
       - name: Bootstrap vcpkg
+        shell: bash
         run: |
-          git clone https://github.com/microsoft/vcpkg.git third_party/vcpkg
-          ./third_party/vcpkg/bootstrap-vcpkg.sh
+          git clone --depth 1 \
+            https://github.com/microsoft/vcpkg.git \
+            third_party/vcpkg
+
+          ./third_party/vcpkg/bootstrap-vcpkg.sh -disableMetrics
 
       - name: Configure
         run: |
@@ -50,6 +80,7 @@ jobs:
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DPARKERE_BUILD_TESTS=ON \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
             -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_TARGET_TRIPLET=x64-linux \
             -DVCPKG_HOST_TRIPLET=x64-linux
