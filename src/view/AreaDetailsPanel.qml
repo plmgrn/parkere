@@ -235,6 +235,7 @@ Item {
                 width: parent.width
                 height: 34
                 text: "Save place"
+                palette.buttonText: "black"
                 enabled: detailsPanel.area !== null
                 onClicked: detailsPanel.saveRequested(
                                detailsPanel.areaValue("areaId", ""))
