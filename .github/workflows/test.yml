@@ -1,0 +1,22 @@
+# Linux testing workflow
+- name: Configure
+  run: |
+    cmake \
+      -S . \
+      -B build/ci-linux \
+      -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DPARKERE_BUILD_TESTS=ON \
+      -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+      -DVCPKG_TARGET_TRIPLET=x64-linux \
+      -DVCPKG_HOST_TRIPLET=x64-linux
+
+- name: Build
+  run: |
+    cmake --build build/ci-linux --parallel
+
+- name: Run tests
+  run: |
+    ctest \
+      --test-dir build/ci-linux \
+      --output-on-failure
