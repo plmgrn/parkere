@@ -40,21 +40,36 @@
           "PARKERE_CONSOLE": "ON"
       }
     },
-        {
-      "name": "base", "hidden": true,
+    {
+      "name": "base",
+      "hidden": true,
       "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "${sourceDir}/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake"
+    },
+    {
+      "name": "windows",
+      "inherits": "base",
+      "generator": "Ninja",
       "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+        "VCPKG_TARGET_TRIPLET": "x64-mingw-static-release",
+        "VCPKG_HOST_TRIPLET": "x64-windows-release"
       }
     },
-    { "name": "windows", "inherits": "base", "generator": "Visual Studio 17 2022",
-      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static" } 
+    {
+      "name": "linux",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux"
+      }
     },
-    { "name": "linux",   "inherits": "base", "generator": "Ninja",
-      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-linux" } 
-    },
-    { "name": "macos",   "inherits": "base", "generator": "Ninja",
-      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "arm64-osx" } 
+    {
+      "name": "macos",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "arm64-osx"
+      }
     }
   ],
   "buildPresets": [

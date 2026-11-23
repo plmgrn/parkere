@@ -29,6 +29,3 @@ vcpkg_installed/
 #script query output
 data/**
 tampere_traffic_download/**
-
-#ignore scripts for now
-scripts/**
