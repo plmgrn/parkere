@@ -1,6 +1,6 @@
 # Linux testing workflow
-- name: Configure
-  run: |
+name: Configure
+  run:
     cmake \
       -S . \
       -B build/ci-linux \
@@ -11,12 +11,12 @@
       -DVCPKG_TARGET_TRIPLET=x64-linux \
       -DVCPKG_HOST_TRIPLET=x64-linux
 
-- name: Build
-  run: |
+name: Build
+  run:
     cmake --build build/ci-linux --parallel
 
-- name: Run tests
-  run: |
+name: Run tests
+  run: 
     ctest \
       --test-dir build/ci-linux \
       --output-on-failure
