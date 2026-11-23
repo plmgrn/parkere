@@ -1,7 +1,6 @@
 #ifndef EXTERNAL_API_H
 #define EXTERNAL_API_H
 
-#define CPPHTTPLIB_ZLIB_SUPPORT // must be defined before httplib include
 //#define CPPHTTPLIB_MBEDTLS_SUPPORT // these are also supported?
 //#define CPPHTTPLIB_WOLFSSL_SUPPORT
 

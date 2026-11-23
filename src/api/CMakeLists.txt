@@ -20,7 +20,10 @@ target_include_directories(parkere_api PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(parkere_api PUBLIC OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB)
 
 # PUBLIC so every translation unit including httplib.h sees the same macros (avoids ODR issues)
-target_compile_definitions(parkere_api PUBLIC CPPHTTPLIB_OPENSSL_SUPPORT)
+target_compile_definitions(parkere_api PUBLIC
+    CPPHTTPLIB_OPENSSL_SUPPORT
+    CPPHTTPLIB_ZLIB_SUPPORT
+)
 
 if(WIN32)
     # need Windows 10 API level for httplib

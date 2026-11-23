@@ -85,12 +85,12 @@ add_custom_target(parkere_deploy
     # copy the exe itself
     COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:parkere>" "${PARKERE_DEPLOY_DIR}"
 
-    # copy Qt DLLs, plugins and QML imports; --qmldir lets it scan our QML
-    # sources to find which QML modules are actually imported
+    # scan only our QML sources for imports (Quick, Location, Positioning);
+    # the repo root would also pull in third_party and build output
     COMMAND "$<TARGET_FILE:Qt6::windeployqt>"
-            --release
+            "$<IF:$<CONFIG:Debug>,--debug,--release>"
             --no-translations
-            --qmldir "${CMAKE_CURRENT_SOURCE_DIR}"
+            --qmldir "${CMAKE_SOURCE_DIR}/src/view"
             "${PARKERE_DEPLOY_DIR}/parkere.exe"
 
     DEPENDS parkere

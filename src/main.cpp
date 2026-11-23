@@ -29,6 +29,24 @@
 #include "model/SelectionModel.h"
 #include "model/StatusModel.h"
 #include "model/TrafficStationListModel.h"
+#include <QFile>
+#include <QTextStream>
+#include <QDateTime>
+
+namespace {
+    /**
+     * Qt message handler that appends every log line to parkere.log
+     * in the working directory (GUI-subsystem exes have no console).
+     */
+    void fileMessageHandler(QtMsgType, const QMessageLogContext&, const QString& message) {
+        QFile file("parkere.log");
+        if (!file.open(QIODevice::Append | QIODevice::Text)) {
+            return; //nothing sensible to do if logging itself fails
+        }
+        QTextStream(&file) << QDateTime::currentDateTime().toString(Qt::ISODateWithMs)
+                        << ' ' << message << '\n';
+    }
+} // namespace
 
 namespace {
 
@@ -114,6 +132,9 @@ void exposeToQml(QQmlApplicationEngine& engine, MapController& controller, UiMod
 } // namespace
 
 int main(int argc, char* argv[]) {
+    qInstallMessageHandler(fileMessageHandler); //route all Qt logging to parkere.log
+    qInfo() << "parkere starting";               //proves main() was reached at all
+
     QGuiApplication app(argc, argv);
 
     // Backend wiring and UI models; both outlive the QML engine
@@ -140,8 +161,15 @@ int main(int argc, char* argv[]) {
     exposeToQml(engine, mapController, models);
     engine.loadFromModule("Parkere", "Main");
 
-    // Start data loading from the event loop so the window is shown first
-    QTimer::singleShot(0, &mapController, [&mapController]() { mapController.start(); });
+    // Start data loading from the event loop so the window is shown first; a throwing
+    // adapter must not take the whole app down without a message
+    QTimer::singleShot(0, &mapController, [&mapController]() {
+        try {
+            mapController.start();
+        } catch (const std::exception& e) {
+            qCritical() << "mapController.start() threw:" << e.what(); //shows which adapter failed
+        }
+    });
 
     return app.exec();
 }

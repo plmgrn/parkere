@@ -5,7 +5,7 @@ Name comes from **Park + Tampere** and **"Park 'ere"**
 
 ## Getting started (C++ / Qt application)
 The application is a Qt 6 Qt Quick (QML) desktop app that shows an OpenStreetMap map of Tampere.
-These instructions are for Windows. Tested with Qt 6.11.3, MinGW 13.1 64-bit, CMake 3.30, Ninja and vcpkg.
+These instructions are for Windows. Tested with Qt 6.12.0, MinGW 13.1 64-bit, CMake 3.30, Ninja and vcpkg.
 
 ### Requirements
 * **C++20 compiler** that matches the Qt kit (MinGW 64-bit for the `mingw_64` kit)
@@ -37,7 +37,7 @@ If Qt is already installed but Qt Location or Qt Positioning is missing, run
 check **Qt Location** and **Qt Positioning** and finish the update. If the project was already configured,
 delete the `build` folder before building again.
 
-In the commands below, replace `6.11.3` with your Qt version and `C:\Qt` with your installation folder
+In the commands below, replace `6.12.0` with your Qt version and `C:\Qt` with your installation folder
 if they differ.
 
 ### Installing third-party libraries (vcpkg)
@@ -83,7 +83,7 @@ This is the easiest way, because Qt Creator finds the compiler, CMake and the Qt
 ### Build and run from the command line
 Open **Command Prompt (cmd)** in the repository root and run:
 ```bat
-set QT_DIR=C:\Qt\6.11.3\mingw_64
+set QT_DIR=C:\Qt\6.12.0\mingw_64
 set PATH=%QT_DIR%\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
 
 cmake --preset basic-release
@@ -97,6 +97,23 @@ and reconfigure after changing `vcpkg.json`, the triplet, or CMake files. After 
 
 In VS Code's CMake Tools, select the `basic-release` configure preset before building so the Ninja/MinGW
 configuration is used.
+
+### VS Code autorun setup
+The repository provides `.vscode/settings.json`, `.vscode/tasks.json`, and the `basic-release` CMake preset.
+They are already configured for this machine's Qt 6.12.0 MinGW kit and vcpkg installation.
+
+After installing the **CMake Tools** and **C/C++** VS Code extensions:
+1. Open the repository root.
+2. CMake Tools will use `basic-release` automatically.
+3. Run **CMake: Configure** once, or press `Ctrl+Shift+P` and select **CMake: Configure**.
+4. Run **CMake: Build**, or press `F7`.
+5. Press `Ctrl+Shift+B` to run the default **Parkere: Build** task.
+6. Run **Tasks: Run Task** and select **Parkere: Run** to build and launch the executable.
+
+The preset sets `QT_DIR`, `PATH`, the MinGW compiler, CMake, Ninja, Qt prefix, and vcpkg triplets. You do
+not need to set `QT_DIR` or `PATH` in every VS Code terminal. The environment values are needed only to
+resolve this build's tools; they are not read from the Windows user environment just because Qt is
+installed. The preset repeats the required values explicitly, so CMake Tools and vcpkg use the same kit.
 
 ### Build and run tests
 Tests are excluded from the application build by default. To enable them in an existing build:
@@ -131,46 +148,6 @@ zlib and OpenSSL need no deployment step, because the `x64-mingw-static-release`
 * *The code execution cannot proceed because Qt6Core.dll was not found*: the Qt `bin` folder is not in
   `PATH`. Use the `set` lines above or run `windeployqt`.
 * The window opens but the map stays grey: check the internet connection.
-
-The `app` target is a small example of how a TBI-facing caller can use the math
-library through the `parkere_math.hpp` umbrella header. It creates parking
-polygons, directed sensors, a baseline profile and the estimation engine once;
-then it submits fixed five-minute observations and
-passes the returned polygon state into the next step. The fixture uses synthetic
-geometry, rates and a zero-valued baseline, so its estimates are illustrative,
-not live parking predictions. A real caller should replace these inputs with
-its map/configuration, calibrated baseline and quality-tagged detector readings.
-Call `EstimationEngine::step` after each complete, non-overlapping input window;
-the caller supplies the bin timestamp/length, day type and raw observations, and
-keeps timestamps in the same clock basis as its baseline profiles and daily reset.
-
-### Math UML diagrams and API docs
-
-The optional math documentation uses:
-
-* `clang-uml` to generate a class relationship diagram and a call sequence diagram.
-* Doxygen with Graphviz (`dot`) to generate browsable API docs and function call graphs.
-* PlantUML is optional and renders the generated sequence/class `.puml` files as SVG.
-
-Install the tools you want to use, then configure with a generator that exports a
-`compile_commands.json` file (Ninja is supported by CMake):
-
-```sh
-cmake -S . -B build-ninja-msvc -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-```
-
-Generate the diagrams and/or API documentation with:
-
-```sh
-cmake --build build-ninja-msvc --target math_uml
-cmake --build build-ninja-msvc --target math_uml_mermaid
-cmake --build build-ninja-msvc --target math_uml_verbose
-cmake --build build-ninja-msvc --target math_api_docs
-```
-
-If PlantUML is installed, also run
-`cmake --build build-ninja-msvc --target render_math_uml` to create SVGs.
-
 
 ## Python API check
 * needs requests (can use pip for installing)

@@ -107,11 +107,12 @@ Map {
             required property var polygonPath
             required property int level
 
+            path: areaPolygon.polygonPath
+
             TapHandler {
                 onTapped: map.areaClicked(areaPolygon.areaId)
             }
 
-            path: areaPolygon.polygonPath
             color: map.areaFillColor(areaPolygon.level,
                                      areaPolygon.areaId === map.selectedAreaId)
             border.color: map.areaColor(areaPolygon.level)

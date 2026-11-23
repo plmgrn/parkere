@@ -69,7 +69,7 @@ Item {
                     height: parent.height - 12
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    color: areaList.areaColor(model.level)
+                    color: listView.areaColor(model.level)
                 }
 
                 Column {
@@ -99,8 +99,8 @@ Item {
 
                     Label {
                         anchors.right: parent.right
-                        text: areaList.availabilityName(model.level)
-                        color: areaList.areaColor(model.level)
+                        text: listView.availabilityName(model.level)
+                        color: listView.areaColor(model.level)
                         font.bold: true
                         font.pixelSize: 7
                     }

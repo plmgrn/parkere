@@ -173,7 +173,10 @@ Rectangle {
             text: selectedTime && selectedTime.getFullYear !== undefined
                   ? Qt.formatDate(selectedTime, "dd.MM.yyyy") : "Date"
             font.pixelSize: 8
-            onClicked: datePopup.open()
+
+            TapHandler {
+                onTapped: datePopup.open()
+            }
         }
 
         Button {
