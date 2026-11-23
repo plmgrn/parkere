@@ -27,12 +27,15 @@ jobs:
             libxcb1-dev
 
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: 6.12.1
-          host: linux
-          target: desktop
-          arch: gcc_64
+          uses: jurplel/install-qt-action@v4.5.0
+          with:
+            version: 6.12.1
+            host: linux
+            target: desktop
+            arch: linux_gcc_64
+            modules: qtlocation qtpositioning
+            aqtversion: ">=3.3.0"
+            cache: true
 
       - name: Bootstrap vcpkg
         run: |
