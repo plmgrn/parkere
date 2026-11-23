@@ -65,3 +65,35 @@ if(DOXYGEN_EXECUTABLE AND GRAPHVIZ_DOT_EXECUTABLE)
         VERBATIM
     )
 endif()
+
+
+
+# ------------------------------------------
+# add a deployment target to make the build easier
+# ------------------------------------------
+
+# windeployqt is exposed as an imported target by Qt6Core's config package
+find_package(Qt6 REQUIRED COMPONENTS Core)
+
+set(PARKERE_DEPLOY_DIR "${CMAKE_BINARY_DIR}/deploy")
+
+add_custom_target(parkere_deploy
+    # start from a clean folder so removed dependencies do not linger
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${PARKERE_DEPLOY_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${PARKERE_DEPLOY_DIR}"
+
+    # copy the exe itself
+    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:parkere>" "${PARKERE_DEPLOY_DIR}"
+
+    # copy Qt DLLs, plugins and QML imports; --qmldir lets it scan our QML
+    # sources to find which QML modules are actually imported
+    COMMAND "$<TARGET_FILE:Qt6::windeployqt>"
+            --release
+            --no-translations
+            --qmldir "${CMAKE_CURRENT_SOURCE_DIR}"
+            "${PARKERE_DEPLOY_DIR}/parkere.exe"
+
+    DEPENDS parkere
+    COMMENT "Deploying parkere runtime dependencies to ${PARKERE_DEPLOY_DIR}"
+    VERBATIM
+)
