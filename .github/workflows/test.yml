@@ -44,10 +44,11 @@ jobs:
       - name: Install Qt
         uses: jurplel/install-qt-action@v4.5.0
         with:
-          version: ${{ env.QT_VERSION }}
+          version: 6.12.1
           host: linux
           target: desktop
           arch: linux_gcc_64
+          setup-python: true
           cache: true
 
       - name: Check Qt installation
