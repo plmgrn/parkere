@@ -5,6 +5,7 @@
 #include <QAbstractListModel>
 #include <QDateTime>
 #include <QVariantMap>
+#include <QStringList>
 
 #include <optional>
 #include <string>
@@ -15,6 +16,7 @@
 class ParkingAreaListModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(QStringList zoneOptions READ zoneOptions NOTIFY zoneOptionsChanged)
 
 public:
     enum Role {
@@ -45,9 +47,15 @@ public:
     std::vector<std::string> areaIds() const;
     bool contains(const QString& areaId) const;
     QVariantMap areaData(const QString& areaId) const;  // Same fields as the roles
+    QStringList zoneOptions() const;
+
+    Q_INVOKABLE void setSearchText(const QString& text);
+    Q_INVOKABLE void setZoneFilter(const QString& zone);
+    Q_INVOKABLE void setPaymentTypeFilter(int paymentType);
 
 signals:
     void countChanged();
+    void zoneOptionsChanged();
 
 private:
     struct Row {
@@ -57,7 +65,14 @@ private:
 
     int indexOf(const QString& areaId) const;
     QVariant roleValue(const Row& row, int role) const;
+    void refreshVisibleRows();
+    bool rowMatchesFilters(const Row& row) const;
 
     std::vector<Row> rows_;
+    std::vector<std::size_t> visibleRows_;
+    QString searchText_;
+    QString zoneFilter_;
+    int paymentTypeFilter_ = -1;
+    QStringList zoneOptions_;
     QDateTime selectedTime_;
 };

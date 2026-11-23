@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import Parkere
 
 Item {
     id: detailsPanel
@@ -17,6 +16,16 @@ Item {
             return detailsPanel.area[key]
         }
         return fallback
+    }
+
+    function levelName(level) {
+        if (level === 1)
+            return "LIKELY FREE"
+        if (level === 2)
+            return "FILLING UP"
+        if (level === 3)
+            return "LIKELY FULL"
+        return "NO ESTIMATE"
     }
 
     function paymentTypeName(paymentType) {
@@ -99,7 +108,7 @@ Item {
                             font.pixelSize: 7
                         }
                         Label {
-                            text: OccupancyStyle.text(
+                            text: detailsPanel.levelName(
                                       detailsPanel.areaValue("level", 0))
                             color: "#55736e"
                             font.bold: true

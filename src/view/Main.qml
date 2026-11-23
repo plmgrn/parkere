@@ -14,6 +14,8 @@ ApplicationWindow {
     // Set from main.cpp
     required property var mapController
     required property var areaModel
+    required property var trafficStationModel
+    required property var mapLayersModel
     required property var selectionModel
     required property var statusModel
 
@@ -22,8 +24,10 @@ ApplicationWindow {
 
         anchors.fill: parent
         areaModel: window.areaModel
+        trafficStationModel: window.trafficStationModel
+        trafficLayerVisible: window.mapLayersModel.trafficVisible
         selectedAreaId: window.selectionModel.selectedAreaId
-        onAreaClicked: window.mapController.selectArea(areaId)
+        onAreaClicked: (areaId) => window.mapController.selectArea(areaId)
     }
 
     Rectangle {
@@ -77,6 +81,7 @@ ApplicationWindow {
             color: "#71807d"
             font.pixelSize: 11
         }
+
     }
 
     Rectangle {
@@ -109,8 +114,10 @@ ApplicationWindow {
             }
 
             FilterPanel {
+                id: filterPanel
                 width: parent.width
                 height: 70
+                areaModel: window.areaModel
             }
 
             ParkingAreaList {
@@ -132,33 +139,21 @@ ApplicationWindow {
         anchors.top: topBar.bottom
         anchors.left: sidebar.right
         anchors.leftMargin: 12
-        width: 360
+        width: 500
         height: 48
         controller: window.mapController
+        mapLayersModel: window.mapLayersModel
         selectedTime: window.selectionModel.selectedTime
     }
 
-    Rectangle {
+    StatusBanner {
         anchors.top: controlBar.bottom
         anchors.left: controlBar.left
         anchors.topMargin: 6
         width: controlBar.width
         height: 24
-        radius: 4
-        color: window.statusModel.hasError ? "#fff0ee" : "#f2f7f3"
-        visible: window.statusModel.loading || window.statusModel.message !== ""
-
-        Label {
-            anchors.fill: parent
-            anchors.leftMargin: 8
-            verticalAlignment: Text.AlignVCenter
-            text: window.statusModel.loading
-                  ? "Updating parking data..."
-                  : window.statusModel.message
-            color: window.statusModel.hasError ? "#b64238" : "#55736e"
-            font.pixelSize: 8
-            elide: Text.ElideRight
-        }
+        statusModel: window.statusModel
+        controller: window.mapController
     }
 
     AreaDetailsPanel {

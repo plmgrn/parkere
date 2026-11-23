@@ -21,11 +21,9 @@ Suunnitteludokumentti on `docs/design-document.md`. Lue sieltä luvut 2 (prototy
 
 ### Backend (muiden vastuulla, suunnitteludokumentin luku 5.1)
 
-- **ParkereAPI** on backendin facade, jonka kautta UI käyttää dataa. Toteutus: `parkere::backend::ParkereAPI` (`src/backend/api/parkere_api.hpp`), joka toteuttaa UI:n `IParkereAPI`n.
-- ParkereAPI:n takana on **DataSource**-rajapinta (Strategy-pattern) ja sen konkreettiset toteutukset ulkoisille rajapinnoille. Koodissa rooli on jaettu porteiksi (`src/backend/ports/`, esim. `IPolygonSource`, `IFlowSource`, `ISensorCatalog`, `IHttpClient`) ja adaptereiksi (`src/backend/adapters/`: Tampereen WFS, Digitraffic, Nager.Date).
-- Laskenta: `OccupancyEstimationService` (`src/backend/app/`) ajaa math-kirjaston moottoria (`src/math/`) ja tallentaa tulokset `InMemoryEstimateHistory`yn (`src/backend/history/`), josta ParkereAPI vastaa UI:n kyselyihin.
-- HTTPS-kirjasto (cpp-httplib) ja nlohmann/json ovat `src/api/`-kansiossa (`parkere_api`-kirjasto, tarvitsee OpenSSL:n ja zlibin).
-- UI ei koskaan käytä DataSource-, portti- tai adapteriluokkia suoraan.
+- **ParkereAPI** on backendin facade, jonka kautta UI käyttää dataa.
+- ParkereAPI:n takana on **DataSource**-rajapinta (Strategy-pattern) ja sen konkreettiset toteutukset ulkoisille rajapinnoille.
+- UI ei koskaan käytä DataSource-luokkia suoraan.
 - Nimi "DataSource" on varattu backendille. Älä käytä sitä UI:n luokkien nimissä.
 
 ### UI: MVC
@@ -35,40 +33,26 @@ UI noudattaa Model-View-Controller-patternia. Käytä näitä nimityksiä johdon
 ```
 src/
 ├── CMakeLists.txt
-├── main.cpp                  kokoaa ja kytkee osat yhteen (UI + oikea backend)
+├── main.cpp                  kokoaa ja kytkee osat yhteen
 ├── model/                    Model: datatyypit, rajapinta ja UI:n tila
 ├── controller/               Controller: käyttäjän toimintojen käsittely
 ├── view/                     View: QML-tiedostot
-├── domain/                   UI:n, backendin ja math-kirjaston jakamat tyypit (GeoPoint, ParkingPolygon)
-├── api/                      HTTP- ja JSON-kirjastot (muiden ryhmäläisten vastuulla)
-├── backend/                  ParkereAPI, portit, adapterit, laskentapalvelu (muiden vastuulla)
-└── math/                     estimointikirjasto (muiden vastuulla, valinnainen: PARKERE_BUILD_MATH)
-tests/                        backendin ja math-kirjaston GoogleTest-testit (PARKERE_BUILD_TESTS)
+└── data/                     backend (muiden ryhmäläisten vastuulla)
 ```
-
-Juuren `data/`-kansio on skriptien tuottamaa, gitignoroitua dataa, ei lähdekoodia.
 
 ### UI:n ja backendin välinen rajapinta
 
-**Tila: käytössä.** Backendin `ParkereAPI` toteuttaa rajapinnan sellaisenaan (backendin otsikossa: "existing UI-facing contract, DO NOT modify"), eikä proxyä tarvittu. Älä tee tähän muutoksia kysymättä, koska rajapinta koskee koko ryhmää.
+**Tila: suunniteltu, ei vielä sovittu ryhmän kanssa.** Älä tee tähän muutoksia kysymättä, koska rajapinta koskee koko ryhmää.
 
 - `IParkereAPI.h` – abstrakti rajapinta ParkereAPI:lle. Oikea ParkereAPI ja `MockParkereAPI` toteuttavat sen. Controller riippuu vain tästä rajapinnasta.
-- Metodit:
+- Suunnitellut metodit:
   - `parkingAreas()` – kaikki pysäköintialueet
   - `trafficStations(time)` – liikenteen mittauspisteet ja niiden liikennemäärät
   - `estimateFor(areaId, time)` – käyttöastearvio, `std::optional`
   - `dailyProfile(areaId, date)` – päivän tuntikohtainen käyttöaste, liikenne ja sade kaaviota varten
   - `requestUpdate()` – käynnistää datan haun
   - `addUpdateListener(listener)` – Observer: kuuntelija saa `DataStatus`-arvon, kun haku valmistuu tai epäonnistuu
-
-Oikean ParkereAPI:n käyttäytyminen, joka vaikuttaa UI:hin:
-
-- `requestUpdate()` ajaa haun omassa `std::thread`issä ja kutsuu kuuntelijat siinä säikeessä, vaikka `IParkereAPI.h`:n kommentti lupaa UI-säikeen. `MapController` siirtää käsittelyn UI-säikeeseen (`QMetaObject::invokeMethod` + `Qt::QueuedConnection`), joten tätä ei saa poistaa.
-- Ensimmäinen `requestUpdate()` hakee alueet ja mittauspisteet. `parkingAreas()` on tyhjä ennen sitä.
-- Jokainen `requestUpdate()` laskee yhden viiden minuutin jakson: viimeisimmän päättyneen. Ajastettua päivitystä ei ole, eikä tulevaisuutta ennusteta.
-- `estimateFor(areaId, time)` palauttaa arvion vain, jos historiassa on jakso, joka sisältää täsmälleen hetken `time`. Muuten tulos on `std::nullopt`, ja alue näkyy tasolla Unknown.
-- `parkingAreas()`: `name` on alueen id, `zone` on tyhjä ja `paymentType` on aina `Paid`. `capacity` puuttuu niiltä alueilta, joilla WFS:n `paikkamaara` puuttuu, eikä niille synny pistemäärää.
-- `dailyProfile()` rajaa vuorokauden UTC-aikana, ja `precipitation` on aina 0.
+- Jos ParkereAPI:n lopullinen rajapinta ei sovi UI:lle suoraan, väliin tehdään proxy (suunnitteludokumentin luku 5.1). Päätös on vielä auki.
 
 ### Datatyypit (`ParkingTypes.h`)
 
@@ -92,7 +76,7 @@ Qt-vapaat, `std::`-tyypit. Lopulliset kentät sovitaan backendin kanssa. Osa tyy
 **Model (`src/model/`)**
 - `ParkingTypes.h` – jaetut datatyypit
 - `IParkereAPI.h` – rajapinta backendiin
-- `MockParkereAPI` – testidata, toteuttaa `IParkereAPI`n. Käännetään edelleen, mutta `main.cpp` käyttää oikeaa ParkereAPI:a.
+- `MockParkereAPI` – testidata, toteuttaa `IParkereAPI`n
 - `ParkingAreaListModel` – `QAbstractListModel`, kaikki alueet arvioineen
 - `ParkingAreaFilterModel` – `QSortFilterProxyModel` `ParkingAreaListModel`in päällä: suodatus nimellä, maksuvyöhykkeellä ja maksutavalla. Sekä kartta että lista käyttävät tätä.
 - `TrafficStationListModel` – `QAbstractListModel`, liikenteen mittauspisteet
@@ -112,11 +96,8 @@ Qt-vapaat, `std::`-tyypit. Lopulliset kentät sovitaan backendin kanssa. Osa tyy
 - `ParkingAreaList.qml` – suodatettu lista alueista
 - `FilterPanel.qml` – hakukenttä ja suodattimet
 - `ControlBar.qml` – ajankohdan valinta, päivitys, kerrosten näkyvyys
-- `StatusBanner.qml` – lataus ja virheet (ei vielä omana tiedostonaan: tilarivi on toistaiseksi `Main.qml`:ssä)
-- `OccupancyStyle.qml` (singleton, toteutettu) – värit ja tekstit tasoille (`color(level)`, `text(level)`; "NO ESTIMATE", "LIKELY FREE", "FILLING UP", "LIKELY FULL"). Taso on `ParkingAreaListModel`in `level`-rooli (0 = Unknown … 3 = LikelyFull).
-  - Singleton on merkitty `src/CMakeLists.txt`:ssä `QT_QML_SINGLETON_TYPE TRUE` -ominaisuudella.
-  - Käyttävä QML-tiedosto tarvitsee rivin `import Parkere`: tiedostot ovat `view/`-alikansiossa, eikä singleton näy niille implisiittisen importin kautta.
-  - Älä kopioi tasojen värejä tai tekstejä muihin tiedostoihin.
+- `StatusBanner.qml` – lataus ja virheet
+- `OccupancyStyle.qml` (singleton) – värit ja tekstit tasoille ("LIKELY FREE", "FILLING UP", "LIKELY FULL")
 
 ### Riippuvuussäännöt
 
@@ -125,7 +106,7 @@ Qt-vapaat, `std::`-tyypit. Lopulliset kentät sovitaan backendin kanssa. Osa tyy
 - Model ei saa riippua Controllerista eikä View'stä.
 - Kukaan ei saa riippua View'stä.
 - `ParkingTypes.h` ja `IParkereAPI.h` pysyvät Qt-vapaina (`std::`-tyypit).
-- UI-koodi (`model/`, `controller/`, `view/`) ei saa viitata suoraan konkreettiseen ParkereAPI-luokkaan eikä muihin `src/backend/`-, `src/api/`- tai `src/math/`-kansion luokkiin. Ainoa poikkeus on `main.cpp`, jossa toteutus valitaan ja kytketään. Jaettuja `src/domain/`-tyyppejä saa käyttää.
+- UI-koodi ei saa viitata suoraan konkreettiseen ParkereAPI-luokkaan, DataSource-luokkiin eikä muihin `src/data/`-kansion luokkiin. Ainoa poikkeus on `main.cpp`, jossa toteutus valitaan ja kytketään.
 - Muotoilu (värit, tekstit käyttöastetasoille) kuuluu View'lle, `OccupancyStyle.qml`-tiedostoon.
 
 ## Koodikäytännöt
@@ -140,54 +121,47 @@ Qt-vapaat, `std::`-tyypit. Lopulliset kentät sovitaan backendin kanssa. Osa tyy
 ## Rajoitukset
 
 - **Älä muokkaa `docs/`-kansiota**, erityisesti `docs/design-document.md`. Kurssi edellyttää, että suunnitteludokumentti kirjoitetaan ilman generatiivista tekoälyä.
-- **Älä muokkaa `src/backend/`-, `src/api/`-, `src/math/`- tai `tests/`-kansiota** kysymättä ensin. Ne ovat muiden ryhmäläisten vastuulla. Sama koskee `main.cpp`:n backendin kytkentäosaa ja `src/domain/`-tyyppejä, joita math-kirjasto käyttää.
-- **Älä muuta `IParkereAPI.h`:n tai `ParkingTypes.h`:n rajapintaa** kysymättä ensin. Se koskee koko ryhmää, ja backend toteuttaa sen.
-- **Älä commitoi, pushaa tai luo tageja** ilman erillistä pyyntöä. Ryhmän yhteinen haara on `develop`, ja UI:lla on oma haara `userInterface`. Tagi `midterm-submission` on jo luotu.
+- **Älä muokkaa `src/data/`-kansiota** kysymättä ensin. Se on muiden ryhmäläisten vastuulla.
+- **Älä muuta `IParkereAPI.h`:n tai `ParkingTypes.h`:n rajapintaa** kysymättä ensin. Se koskee koko ryhmää.
+- **Älä commitoi, pushaa tai luo tageja** ilman erillistä pyyntöä. Kehityshaara on `userInterface`. Tagi `midterm-submission` luodaan vain käyttäjän pyynnöstä.
 - Älä ylikirjoita olemassa olevia tiedostoja kysymättä.
 
 ## Kääntäminen ja ajaminen
 
-Käännetään aina repositorion juuresta: juuren `CMakeLists.txt` ohjaa `src/`-kansioon (`add_subdirectory(src)`). Build tarvitsee OpenSSL:n ja zlibin (`src/api/CMakeLists.txt`: `find_package(OpenSSL REQUIRED)`, `find_package(ZLIB REQUIRED)`).
+Käännetään aina repositorion juuresta: juuren `CMakeLists.txt` ohjaa `src/`-kansioon (`add_subdirectory(src)`), ja sama tapa on README:ssä. Ohjelma syntyy polkuun `build/src/parkere.exe`.
 
-README:n virallinen tapa on vcpkg ja preset `basic-release`. Se vaatii, että `third_party/vcpkg` on kloonattu ja `QT_DIR` asetettu, ja ohjelma syntyy polkuun `build/basic-release/src/parkere.exe`. Käyttöliittymän kehittäjän koneella vcpkg:tä ei ole asennettu. Siellä käytetään Qt Creatorin buildia `build/Desktop_Qt_6_11_3_MinGW_64_bit_Debug`, joka on konfiguroitu msys2:n OpenSSL:llä ja zlibillä (`C:/msys64/ucrt64`). Vanha `build/`-juurikonfiguraatio on vanhentunut: siinä ei ole OpenSSL:ää, joten älä käytä sitä.
-
-Kehittäjän koneen polut:
+Qt:n asennuspolku vaihtelee koneittain. Käyttöliittymää kehittäneen ja testanneen kehittäjän koneella:
 
 - Qt-kitti: `C:/Qt/6.11.3/mingw_64`
 - Kääntäjä: `C:/Qt/Tools/mingw1310_64/bin`
 - CMake: `C:/Qt/Tools/CMake_64/bin`
 - Ninja: `C:/Qt/Tools/Ninja`
-- OpenSSL ja zlib: `C:/msys64/ucrt64`. zlib linkitetään dynaamisesti, joten `zlib1.dll` tarvitaan ajossa PATHista.
 
-Jos polut eivät löydy, kysy käyttäjältä ennen kääntämistä. Työkalut eivät ole Windowsin PATHissa, joten lisää ne komennon alkuun. Älä käytä muita PATHista löytyviä kääntäjiä (esim. winlibs MinGW tai msys2:n gcc), koska ne eivät vastaa Qt-kittiä. msys2:sta käytetään vain OpenSSL:ää ja zlibiä.
+Jos polut eivät löydy, kysy käyttäjältä ennen kääntämistä. Työkalut eivät ole Windowsin PATHissa, joten lisää ne komennon alkuun. Älä käytä muita PATHista löytyviä kääntäjiä (esim. winlibs MinGW), koska ne eivät vastaa Qt-kittiä.
 
-Bash-työkalulla (kehittäjän kone, Qt Creatorin konfiguroima build):
+Bash-työkalulla:
 
 ```sh
 export PATH="/c/Qt/6.11.3/mingw_64/bin:/c/Qt/Tools/mingw1310_64/bin:/c/Qt/Tools/CMake_64/bin:/c/Qt/Tools/Ninja:$PATH"
-cmake --build build/Desktop_Qt_6_11_3_MinGW_64_bit_Debug
-
-# Ajo: zlib1.dll löytyy msys2:sta
-export PATH="$PATH:/c/msys64/ucrt64/bin"
-QT_FORCE_STDERR_LOGGING=1 ./build/Desktop_Qt_6_11_3_MinGW_64_bit_Debug/src/parkere.exe 2> <scratchpad>/run.log
+cmake -B build -G Ninja -DCMAKE_PREFIX_PATH=C:/Qt/6.11.3/mingw_64
+cmake --build build
+./build/src/parkere.exe
 ```
 
-Pysäytä ajo komennolla `taskkill //F //IM parkere.exe`. Jos buildikansio puuttuu, kysy käyttäjältä, konfiguroidaanko se Qt Creatorilla vai README:n vcpkg-ohjeella.
+Jos `build/` on konfiguroitu eri lähdekansiolla (esim. `-S src`) tai eri generaattorilla, poista se ja konfiguroi uudelleen.
 
 Ajonaikainen tarkistus:
 
-- Sovellus on `WIN32_EXECUTABLE`, joten lokit näkyvät vain ympäristömuuttujalla `QT_FORCE_STDERR_LOGGING=1`. Ohjaa stderr tiedostoon ja etsi QML-virheet (`TypeError`, `ReferenceError`, `is not defined`) sieltä.
-- Sovellus hakee käynnistyessään dataa verkosta (Tampereen WFS, Digitraffic, Nager.Date), joten anna sen käydä noin 30–40 sekuntia ennen lokin tarkistamista.
-- FilterPanelin varoitus "The current style does not support customization" on tunnettu, eikä se ole virhe.
+- Sovellus on `WIN32_EXECUTABLE`, joten lokit näkyvät vain ympäristömuuttujalla `QT_FORCE_STDERR_LOGGING=1`. Ohjaa stderr tiedostoon ja etsi QML-virheet sieltä.
 - Älä simuloi hiiren tai näppäimistön syötettä ikkunaan. Windows ei välttämättä nosta sovellusta etualalle, jolloin syöte menee käyttäjän muihin ikkunoihin. Pyydä käyttäjää kokeilemaan interaktiot (zoomaus, panorointi, klikkaukset) itse.
 
 Muutosten jälkeen varmista, että projekti kääntyy. Pidä `README.md` ajan tasalla: kurssin assistentin täytyy pystyä asentamaan riippuvuudet, kääntämään ja ajamaan sovellus pelkän README:n perusteella.
 
 ## Aikataulu
 
-### Välipalautus 6.11.2026 (palautettu, tagi `midterm-submission`)
+### Välipalautus 6.11.2026
 
-Toimiva käyttöliittymä, dataa ei tarvitse vielä näkyä:
+Toimiva käyttöliittymä, dataa ei tarvitse vielä näkyä: 
 
 1. OSM-kartta Tampereen keskustaan
 2. `ParkingTypes.h`, `IParkereAPI.h`
@@ -198,21 +172,9 @@ Toimiva käyttöliittymä, dataa ei tarvitse vielä näkyä:
 
 ### Välipalautuksen jälkeen
 
-Tehty:
+Suunniteltu, mutta ei toteuteta ennen välipalautusta ellei erikseen pyydetä:
 
-- `MockParkereAPI`n korvaaminen oikealla ParkereAPI:lla (backendin commit `027a94f`)
-- `OccupancyStyle.qml`-singleton
-
-Suunniteltu, ei vielä toteutettu:
-
-- `ParkingAreaFilterModel` ja suodatus. `FilterPanel.qml` ja `ParkingAreaList.qml` ovat olemassa, mutta suodatus ei vielä toimi.
+- `ParkingAreaFilterModel`, `FilterPanel.qml`, `ParkingAreaList.qml`
 - `TrafficStationListModel`, `TrafficLayer.qml`, `MapLayersModel`
-- `OccupancyChart.qml` (Qt Graphs) `dailyProfile()`-datalla
-- `StatusBanner.qml` omaksi tiedostokseen
-
-### Tunnetut avoimet asiat (sovittava ryhmän kanssa)
-
-- **Arviot eivät näy.** `MapController::start()` valitsee tasatunnin (esim. 14:00), mutta historiassa on vain Refresh-painalluksilla lasketut viiden minuutin jaksot. Siksi `estimateFor` palauttaa `nullopt`, ja kaikki alueet näkyvät "NO ESTIMATE" -tilassa. Ratkaisu vaatii rajapinnan merkityksen sopimista: joko `estimateFor` palauttaa viimeisimmän arvion annetulta ajalta tai sitä ennen, tai UI kysyy hetkeä "nyt".
-- Backendissä ei ole ajastettua päivitystä eikä ennustetta, joten ajankohdan valinta (`ControlBar`) lupaa enemmän kuin data tarjoaa.
-- Laskenta alkaa joka käynnistyksellä nollasta, koska perustaulukko on tyhjä.
-- Alueiden nimet ja maksuvyöhykkeet puuttuvat backendin datasta.
+- `OccupancyChart.qml` (Qt Graphs)
+- `MockParkereAPI`n korvaaminen oikealla ParkereAPI:lla

@@ -5,6 +5,7 @@ Rectangle {
     id: controlBar
 
     required property var controller
+    required property var mapLayersModel
     property var selectedTime
 
     function shiftDate(days) {
@@ -18,6 +19,133 @@ Rectangle {
     function selectedHour() {
         return selectedTime && selectedTime.getHours !== undefined
                 ? selectedTime.getHours() : 0
+    }
+
+    function dateDayCount(year, month) {
+        return new Date(year, month, 0).getDate()
+    }
+
+    Popup {
+        id: datePopup
+
+        width: 290
+        height: 126
+        modal: true
+        padding: 12
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        property int selectedYear: 0
+        property int selectedMonth: 0
+        property int selectedDay: 0
+
+        onOpened: {
+            const date = controlBar.selectedTime
+                         ? new Date(controlBar.selectedTime)
+                         : new Date()
+            selectedYear = date.getFullYear()
+            selectedMonth = date.getMonth() + 1
+            selectedDay = date.getDate()
+            yearSpinBox.value = selectedYear
+            monthSpinBox.value = selectedMonth
+            daySpinBox.value = selectedDay
+        }
+
+        Column {
+            width: parent.width
+            spacing: 8
+
+            Label {
+                text: "Select date"
+                color: "#173d40"
+                font.bold: true
+                font.pixelSize: 10
+            }
+
+            Row {
+                width: parent.width
+                spacing: 6
+
+                SpinBox {
+                    id: daySpinBox
+                    width: 72
+                    height: 34
+                    from: 1
+                    to: controlBar.dateDayCount(yearSpinBox.value, monthSpinBox.value)
+                    editable: true
+                    textFromValue: function(value) {
+                        return String(value).padStart(2, "0")
+                    }
+                }
+
+                SpinBox {
+                    id: monthSpinBox
+                    width: 72
+                    height: 34
+                    from: 1
+                    to: 12
+                    editable: true
+                    textFromValue: function(value) {
+                        return String(value).padStart(2, "0")
+                    }
+                    onValueChanged: {
+                        daySpinBox.to = controlBar.dateDayCount(
+                                    yearSpinBox.value, monthSpinBox.value)
+                        if (daySpinBox.value > daySpinBox.to)
+                            daySpinBox.value = daySpinBox.to
+                    }
+                }
+
+                SpinBox {
+                    id: yearSpinBox
+                    width: 82
+                    height: 34
+                    from: new Date().getFullYear() - 1
+                    to: new Date().getFullYear() + 1
+                    editable: true
+                    onValueChanged: {
+                        daySpinBox.to = controlBar.dateDayCount(
+                                    yearSpinBox.value, monthSpinBox.value)
+                        if (daySpinBox.value > daySpinBox.to)
+                            daySpinBox.value = daySpinBox.to
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 6
+
+                Item {
+                    width: parent.width - 150
+                    height: 32
+                }
+
+                Button {
+                    width: 68
+                    height: 32
+                    text: "Cancel"
+                    onClicked: datePopup.close()
+                }
+
+                Button {
+                    width: 68
+                    height: 32
+                    text: "Apply"
+                    onClicked: {
+                        const date = new Date(
+                            yearSpinBox.value,
+                            monthSpinBox.value - 1,
+                            daySpinBox.value,
+                            controlBar.selectedHour(),
+                            0,
+                            0,
+                            0)
+                        controlBar.controller.setSelectedTime(date)
+                        datePopup.close()
+                    }
+                }
+            }
+        }
     }
 
     radius: 5
@@ -45,6 +173,7 @@ Rectangle {
             text: selectedTime && selectedTime.getFullYear !== undefined
                   ? Qt.formatDate(selectedTime, "dd.MM.yyyy") : "Date"
             font.pixelSize: 8
+            onClicked: datePopup.open()
         }
 
         Button {
@@ -68,6 +197,47 @@ Rectangle {
                 const time = new Date(controlBar.selectedTime)
                 time.setHours(currentIndex, 0, 0, 0)
                 controlBar.controller.setSelectedTime(time)
+            }
+        }
+
+        Rectangle {
+            width: 138
+            height: parent.height
+            radius: 4
+            color: "#f7faf8"
+            border.color: "#dce5df"
+
+            Row {
+                anchors.fill: parent
+                anchors.leftMargin: 7
+                anchors.rightMargin: 6
+                spacing: 5
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Map layer"
+                    color: "#687b77"
+                    font.pixelSize: 8
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+
+                    Label {
+                        text: "Traffic volumes"
+                        color: "#173d40"
+                        font.bold: true
+                        font.pixelSize: 8
+                    }
+
+                    Switch {
+                        width: 34
+                        height: 18
+                        checked: controlBar.mapLayersModel.trafficVisible
+                        onToggled: controlBar.controller.setTrafficLayerVisible(checked)
+                    }
+                }
             }
         }
 

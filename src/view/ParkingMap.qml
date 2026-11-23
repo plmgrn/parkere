@@ -1,7 +1,6 @@
 import QtQuick
 import QtLocation
 import QtPositioning
-import Parkere
 
 // A simplified version of Qt's MapView.
 // MapView pans with Map.pan(), which takes whole pixels, so the fraction of a
@@ -12,13 +11,28 @@ Map {
     id: map
 
     property var areaModel
+    property var trafficStationModel
+    property bool trafficLayerVisible: true
     property string selectedAreaId: ""
     signal areaClicked(string areaId)
 
     property geoCoordinate dragCoordinate
 
+    function areaColor(level) {
+        switch (level) {
+        case 1:
+            return "#3f8f87"
+        case 2:
+            return "#e2a33a"
+        case 3:
+            return "#d85a4e"
+        default:
+            return "#9aaba7"
+        }
+    }
+
     function areaFillColor(level, selected) {
-        var color = OccupancyStyle.color(level)
+        var color = areaColor(level)
         return selected ? Qt.lighter(color, 1.15) : Qt.lighter(color, 1.7)
     }
 
@@ -90,73 +104,77 @@ Map {
             id: areaPolygon
 
             required property string areaId
-            required property var path
+            required property var polygonPath
             required property int level
 
-            path: areaPolygon.path
+            TapHandler {
+                onTapped: map.areaClicked(areaPolygon.areaId)
+            }
+
+            path: areaPolygon.polygonPath
             color: map.areaFillColor(areaPolygon.level,
                                      areaPolygon.areaId === map.selectedAreaId)
-            border.color: OccupancyStyle.color(areaPolygon.level)
+            border.color: map.areaColor(areaPolygon.level)
             border.width: areaPolygon.areaId === map.selectedAreaId ? 3 : 2
             opacity: 0.9
         }
     }
 
     MapItemView {
-        model: map.areaModel
+        model: map.trafficLayerVisible ? map.trafficStationModel : null
 
         delegate: MapQuickItem {
-            id: areaMarker
+            id: stationMarker
 
-            required property string areaId
-            required property var center
-            required property string name
-            required property int level
+            required property string stationId
+            required property var position
+            required property int volume
 
-            coordinate: areaMarker.center
-            anchorPoint.x: marker.width / 2
-            anchorPoint.y: marker.height
-            z: areaMarker.areaId === map.selectedAreaId ? 3 : 2
+            coordinate: stationMarker.position
+            anchorPoint.x: stationBadge.width / 2
+            anchorPoint.y: stationBadge.height / 2
+            z: 4
 
             sourceItem: Rectangle {
-                id: marker
+                id: stationBadge
 
-                width: areaMarker.areaId === map.selectedAreaId ? 104 : 84
-                height: areaMarker.areaId === map.selectedAreaId ? 30 : 24
-                radius: 4
-                color: OccupancyStyle.color(areaMarker.level)
-                border.color: "white"
-                border.width: 2
+                width: stationMarker.volume >= 1000 ? 62 : 52
+                height: 20
+                radius: 10
+                color: "white"
+                border.color: "#8da09b"
+                border.width: 1
 
-                Column {
+                Row {
                     anchors.centerIn: parent
-                    spacing: 1
+                    spacing: 3
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 9
+                        height: 9
+                        radius: 2
+                        color: "#55736e"
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 3
+                            height: 5
+                            radius: 1
+                            color: "white"
+                        }
+                    }
 
                     Text {
-                        width: marker.width - 8
-                        text: "P  " + areaMarker.name
-                        color: "white"
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: stationMarker.volume
+                        color: "#173d40"
                         font.bold: true
-                        font.pixelSize: areaMarker.areaId === map.selectedAreaId ? 9 : 8
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Text {
-                        visible: areaMarker.areaId === map.selectedAreaId
-                        text: "occupancy estimate"
-                        color: "#eaf4f1"
                         font.pixelSize: 7
-                        horizontalAlignment: Text.AlignHCenter
-                        width: marker.width - 8
                     }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: map.areaClicked(areaMarker.areaId)
                 }
             }
         }
     }
+
 }

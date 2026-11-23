@@ -3,6 +3,8 @@
 #include "model/ParkingAreaListModel.h"
 #include "model/SelectionModel.h"
 #include "model/StatusModel.h"
+#include "model/TrafficStationListModel.h"
+#include "model/MapLayersModel.h"
 
 #include <QMetaObject>
 #include <QPointer>
@@ -15,12 +17,16 @@ MapController::MapController(IParkereAPI& api,
                              ParkingAreaListModel& areas,
                              SelectionModel& selection,
                              StatusModel& status,
+                             TrafficStationListModel& trafficStations,
+                             MapLayersModel& mapLayers,
                              QObject* parent)
     : QObject(parent)
     , api_(api)
     , areas_(areas)
     , selection_(selection)
     , status_(status)
+    , trafficStations_(trafficStations)
+    , mapLayers_(mapLayers)
 {
     // The backend may notify from another thread, so the result is always
     // handled on the thread of the Controller (the UI thread).
@@ -65,7 +71,13 @@ void MapController::setSelectedTime(const QDateTime& time)
     selection_.setSelectedTime(time);
     areas_.setSelectedTime(time);
     updateEstimates();
+    updateTrafficStations();
     updateSelection();
+}
+
+void MapController::setTrafficLayerVisible(bool visible)
+{
+    mapLayers_.setTrafficVisible(visible);
 }
 
 void MapController::refresh()
@@ -87,6 +99,7 @@ void MapController::onUpdateFinished(const DataStatus& result)
 
     areas_.setAreas(api_.parkingAreas());
     updateEstimates();
+    updateTrafficStations();
     updateSelection();
 }
 
@@ -96,6 +109,11 @@ void MapController::updateEstimates()
     if (!selectedTime.isValid())
         return;
 
+    if (!estimateAvailable(selectedTime)) {
+        areas_.setEstimates({});
+        return;
+    }
+
     const TimePoint time = toTimePoint(selectedTime);
     std::vector<OccupancyEstimate> estimates;
     for (const std::string& areaId : areas_.areaIds()) {
@@ -103,6 +121,18 @@ void MapController::updateEstimates()
             estimates.push_back(*estimate);
     }
     areas_.setEstimates(estimates);
+}
+
+void MapController::updateTrafficStations()
+{
+    const QDateTime selectedTime = selection_.selectedTime();
+    if (!selectedTime.isValid()) {
+        trafficStations_.setStations({});
+        return;
+    }
+
+    const TimePoint time = toTimePoint(selectedTime);
+    trafficStations_.setStations(api_.trafficStations(time));
 }
 
 void MapController::updateSelection()
@@ -116,4 +146,12 @@ TimePoint MapController::toTimePoint(const QDateTime& time)
 {
     const std::chrono::milliseconds sinceEpoch(time.toMSecsSinceEpoch());
     return TimePoint(std::chrono::duration_cast<TimePoint::duration>(sinceEpoch));
+}
+
+bool MapController::estimateAvailable(const QDateTime& time) const
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime earliest = now.addDays(-365);
+    const QDateTime latest = now.addDays(30);
+    return time >= earliest && time <= latest;
 }

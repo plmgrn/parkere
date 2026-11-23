@@ -33,6 +33,9 @@ const APIUtility::HTTPClientParams DIGITRAFFIC_PARAMS(
 #include "backend/ports/i_clock.hpp"
 #include "backend/ports/i_http_client.hpp"
 #include "model/ParkingAreaListModel.h"
+#include "model/TrafficStationListModel.h"
+#include "model/MapLayersModel.h"
+#include "model/MockParkereAPI.h"
 #include "model/SelectionModel.h"
 #include "model/StatusModel.h"
 #include "math/attribution/directional_kernel_config.hpp"
@@ -252,11 +255,19 @@ int main(int argc, char *argv[])
         parkere::backend::EngineConfig{std::chrono::minutes{5}, std::chrono::hours{4}});
     parkere::backend::ParkereAPI api(
         history, estimationService, parkere::backend::ScoreLevelPolicy{});
+#endif
 
     ParkingAreaListModel areaModel;
+    TrafficStationListModel trafficStationModel;
+    MapLayersModel mapLayersModel;
     SelectionModel selectionModel;
     StatusModel statusModel;
-    MapController mapController(api, areaModel, selectionModel, statusModel);
+    MapController mapController(api,
+                                areaModel,
+                                selectionModel,
+                                statusModel,
+                                trafficStationModel,
+                                mapLayersModel);
 
     QQmlApplicationEngine engine;
     QObject::connect(
@@ -266,6 +277,8 @@ int main(int argc, char *argv[])
     engine.setInitialProperties({
         {"mapController", QVariant::fromValue(&mapController)},
         {"areaModel", QVariant::fromValue(&areaModel)},
+        {"trafficStationModel", QVariant::fromValue(&trafficStationModel)},
+        {"mapLayersModel", QVariant::fromValue(&mapLayersModel)},
         {"selectionModel", QVariant::fromValue(&selectionModel)},
         {"statusModel", QVariant::fromValue(&statusModel)},
     });

@@ -29,6 +29,10 @@ qt_add_executable(parkere
     model/MockParkereAPI.cpp
     model/ParkingAreaListModel.h
     model/ParkingAreaListModel.cpp
+    model/TrafficStationListModel.h
+    model/TrafficStationListModel.cpp
+    model/MapLayersModel.h
+    model/MapLayersModel.cpp
     model/SelectionModel.h
     model/SelectionModel.cpp
     model/StatusModel.h
@@ -43,21 +47,17 @@ target_include_directories(parkere PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-set_source_files_properties(view/OccupancyStyle.qml PROPERTIES
-    QT_QML_SINGLETON_TYPE TRUE
-)
-
 qt_add_qml_module(parkere
     URI Parkere
     VERSION 1.0
     QML_FILES
         view/Main.qml
-        view/OccupancyStyle.qml
         view/ParkingMap.qml
         view/ParkingAreaList.qml
         view/FilterPanel.qml
         view/ControlBar.qml
         view/AreaDetailsPanel.qml
+        view/StatusBanner.qml
 )
 
 set_target_properties(parkere PROPERTIES

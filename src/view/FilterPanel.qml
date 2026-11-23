@@ -4,6 +4,7 @@ import QtQuick.Controls
 Column {
     id: filterPanel
 
+    required property var areaModel
     spacing: 7
 
     TextField {
@@ -14,6 +15,7 @@ Column {
         placeholderText: "⌕  Search by name or address"
         font.pixelSize: 10
         leftPadding: 10
+        onTextChanged: filterPanel.areaModel.setSearchText(text)
         background: Rectangle {
             radius: 4
             color: "white"
@@ -44,16 +46,27 @@ Column {
         spacing: 6
 
         ComboBox {
+            id: zoneCombo
             width: (parent.width - 6) / 2
             height: 27
-            model: ["All zones"]
+            model: filterPanel.areaModel.zoneOptions
             font.pixelSize: 9
+            onActivated: filterPanel.areaModel.setZoneFilter(currentText)
         }
         ComboBox {
+            id: typeCombo
             width: (parent.width - 6) / 2
             height: 27
-            model: ["All parking"]
+            model: ["All parking", "Paid", "Parking disc"]
             font.pixelSize: 9
+            onActivated: {
+                if (currentText === "Paid")
+                    filterPanel.areaModel.setPaymentTypeFilter(0)
+                else if (currentText === "Parking disc")
+                    filterPanel.areaModel.setPaymentTypeFilter(1)
+                else
+                    filterPanel.areaModel.setPaymentTypeFilter(-1)
+            }
         }
     }
 }
