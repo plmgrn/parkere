@@ -1,22 +1,62 @@
-# Linux testing workflow
-name: Configure
-  run: |
-    cmake \
-      -S . \
-      -B build/ci-linux \
-      -G Ninja \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DPARKERE_BUILD_TESTS=ON \
-      -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
-      -DVCPKG_TARGET_TRIPLET=x64-linux \
-      -DVCPKG_HOST_TRIPLET=x64-linux
+name: Linux Tests
 
-name: Build
-  run: |
-    cmake --build build/ci-linux --parallel
+on:
+  push:
+  pull_request:
 
-name: Run tests
-  run: |
-    ctest \
-      --test-dir build/ci-linux \
-      --output-on-failure
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ninja-build \
+            pkg-config \
+            libgl1-mesa-dev \
+            libglu1-mesa-dev \
+            mesa-common-dev \
+            libegl1-mesa-dev \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxcb1-dev
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.12.1
+          host: linux
+          target: desktop
+          arch: gcc_64
+
+      - name: Bootstrap vcpkg
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git third_party/vcpkg
+          ./third_party/vcpkg/bootstrap-vcpkg.sh
+
+      - name: Configure
+        run: |
+          cmake \
+            -S . \
+            -B build/ci-linux \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPARKERE_BUILD_TESTS=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=x64-linux \
+            -DVCPKG_HOST_TRIPLET=x64-linux
+
+      - name: Build
+        run: |
+          cmake --build build/ci-linux --parallel
+
+      - name: Run tests
+        run: |
+          ctest \
+            --test-dir build/ci-linux \
+            --output-on-failure
