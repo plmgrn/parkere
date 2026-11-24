@@ -8,9 +8,8 @@ add_library(parkere_backend STATIC
     app/step_input_assembler.cpp
     app/weights_provider.cpp
     app/occupancy_estimation_service.cpp
-    adapters/tampere_polygon_source.cpp
-    adapters/digitraffic_sensor_catalog.cpp
-    adapters/digitraffic_flow_source.cpp
+    adapters/helsinki_polygon_source.cpp
+    #TODO add other HEL sources
     adapters/holiday_day_context_provider.cpp
     api/parkere_api.cpp
 )
