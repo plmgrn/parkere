@@ -79,8 +79,9 @@ If Qt is already installed but Qt Location or Qt Positioning is missing, run the
 *Additional Libraries > Qt Location* and *Qt Positioning* and finish the update. If the project was already
 configured, delete the build folder before building again.
 
-In the commands below, replace the Qt version (`6.12.0` / `6.12.1`) and the installation folder with your own
-if they differ.
+The Windows preset uses `C:/Qt/6.12.0/mingw_64` by default. If Qt is installed elsewhere, change the
+`QT_DIR` value once in `CMakePresets.json`. Keep the MinGW compiler in the preset matched to the Qt kit;
+do not mix MinGW and MSVC.
 
 ## Installation
 
@@ -195,58 +196,43 @@ build command in the next section instead.
 
 ### Windows: Qt Creator (recommended)
 
-Qt Creator finds the compiler, CMake and the Qt libraries by itself.
+The repository's `basic-release` preset already selects Ninja, Release mode, and the vcpkg triplets.
 
-1. Start Qt Creator, then *File > Open File or Project...* and select `CMakeLists.txt` in the repository root.
-2. Select the kit *Desktop Qt 6.x.x MinGW 64-bit*.
-3. Before clicking *Configure Project*, open *Initial CMake parameters* (or, for an already configured
-   project, *Projects > Build > CMake > Initial Configuration*) and add:
-   ```
-   -DCMAKE_TOOLCHAIN_FILE=third_party/vcpkg/scripts/buildsystems/vcpkg.cmake
-   -DVCPKG_TARGET_TRIPLET=x64-mingw-static-release
-   -DVCPKG_HOST_TRIPLET=x64-windows-release
-   -DCMAKE_BUILD_TYPE=Release
-   ```
-   Select the *Release* build configuration, then click *Configure Project* (or *Re-configure with Initial Parameters*).
-4. Press the green *Run* button (or Ctrl+R). The project is built and the Parkere window opens.
+1. Open the repository root's `CMakeLists.txt` in Qt Creator.
+2. Select the kit *Desktop Qt 6.12.0 MinGW 64-bit*. Its compiler must be MinGW 13.1, matching the preset.
+3. Select the `basic-release` configure preset and configure the project. Do not add the vcpkg or Release
+   settings again; they are already in the preset.
+4. Build and run the `parkere` target.
+
+If Qt Creator does not list the preset, update Qt Creator and confirm the kit includes CMake and Ninja. If
+the Qt install path differs, update `QT_DIR` in `CMakePresets.json` before configuring.
 
 ### Windows: command line
 
 Open **Command Prompt (cmd)** in the repository root and run:
 
 ```bat
-set QT_DIR=C:\Qt\6.12.0\mingw_64
-set PATH=%QT_DIR%\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
+set PATH=C:\Qt\6.12.0\mingw_64\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
 
 cmake --preset basic-release
 cmake --build --preset basic-release
 build\basic-release\src\parkere.exe
 ```
 
-The `basic-release` preset reads Qt's location from `QT_DIR`. The two `set` lines only apply to the current
-cmd window, so run them again in a new window. Configure once with `cmake --preset basic-release` and
-reconfigure after changing `vcpkg.json`, the triplet or the CMake files. After changing code,
-`cmake --build --preset basic-release` is enough.
+The preset sets Qt's location, compiler, CMake, Ninja, and vcpkg options for configuration. The `PATH` line
+lets the executable find Qt DLLs when run from this window. If you change `QT_DIR` in the preset, update
+the corresponding Qt `bin` path in this line too. Configure once; reconfigure after changing `vcpkg.json`,
+the triplet, the compiler, or CMake settings. After changing code, `cmake --build --preset basic-release`
+is enough. The first configure can take several minutes while vcpkg downloads tools and builds OpenSSL;
+subsequent configures reuse the installed dependencies.
 
 ### Windows: VS Code
 
-The repository provides `.vscode/settings.json`, `.vscode/tasks.json` and the `basic-release` CMake preset.
-They are configured for a Qt 6.12.0 MinGW kit and a vcpkg installation in `third_party/vcpkg`.
-
-After installing the **CMake Tools** and **C/C++** extensions:
-
-1. Open the repository root. CMake Tools uses `basic-release` automatically.
-2. Run **CMake: Configure** once (`Ctrl+Shift+P`).
-3. Run **CMake: Build** (`F7`).
-4. Press `Ctrl+Shift+B` to run the default **Parkere: Build** task.
-5. Run **Tasks: Run Task** and select **Parkere: Run** to build and launch the executable.
-
-The preset sets `QT_DIR`, `PATH`, the MinGW compiler, CMake, Ninja, the Qt prefix and the vcpkg triplets, so
-you do not need to set them in every VS Code terminal. They are not read from the Windows user environment
-just because Qt is installed.
-
-> **TODO:** If your Qt or MinGW paths differ, document which values in `CMakePresets.json` must be edited
-> (or move machine-specific values into `CMakeUserPresets.json`).
+After installing the **CMake Tools** and **C/C++** extensions, open the repository root, run **CMake:
+Select Configure Preset**, choose `basic-release`, then run **CMake: Configure** and **CMake: Build**.
+Use **CMake: Run Without Debugging** to launch the `parkere` target. The build task generated by VS Code's
+C/C++ extension for a standalone `.cpp` file is not a project build task; use the CMake Tools commands.
+If the Qt install path differs from the preset, update `QT_DIR` in `CMakePresets.json`.
 
 ### Windows: run without the Qt environment (double-click)
 
