@@ -4,8 +4,6 @@ Estimate and display the availability of public parking spaces around Tampere (a
 
 The name comes from **Park + Tampere** and **"Park 'ere"**.
 
-> **TODO:** Add a screenshot or short GIF of the map view here.
-
 ## Contents
 
 1. [Overview](#overview)
@@ -32,8 +30,29 @@ How the estimate works at the moment:
 * Precipitation is always zero until a weather source is integrated.
 * The traffic-light API is not part of the current estimation path.
 
-> **TODO:** Add a short architecture overview (layers, main classes, data flow from API to map).
-> **TODO:** Add a short "how to read the map" section (what the colors and numbers mean).
+### Architecture
+
+The application follows an MVC layout: QML views display the map and controls, C++ controllers
+handle user actions, and models expose parking and traffic state to the UI. `main.cpp` selects the
+API implementation and connects it to the controller. The controller calls `IParkereAPI`; concrete
+`ParkereAPI` and data-source implementations live in `src/backend/`. Parking polygons and estimates
+are loaded into `ParkingAreaListModel`, while map selection and details are managed by
+`SelectionModel`.
+
+Data flows from the backend HTTP adapters for Tampere and Digitraffic through the estimation
+engine, into `IParkereAPI`, and from `MapController` to the Qt models and QML views.
+
+### How to read the map
+
+Parking polygons use these occupancy colors:
+
+* **Grey:** no estimate is available
+* **Teal:** likely free
+* **Amber:** filling up
+* **Red:** likely full
+
+The traffic overlay shows Digitraffic measurement stations when enabled. Selecting a parking
+polygon opens its details and occupancy estimate; the sidebar list and map use the same area model.
 
 ## Requirements
 
@@ -61,8 +80,10 @@ Tested with:
 | vcpkg triplet | `x64-mingw-static-release` (host: `x64-windows-release`) | `x64-linux` |
 | Build directory | `build/basic-release` | `build/linux` |
 
-> **TODO:** Add the Linux distribution(s) and GCC version that were tested (the commands below are for Ubuntu/Debian).
-> **TODO:** State whether macOS is supported or planned.
+Linux build instructions currently target Ubuntu/Debian and the setup script checks for GCC
+through `c++`; the team has not yet recorded a specific distribution and GCC version for formal
+support. macOS has a preset in `CMakePresets.json`, but macOS builds are not yet verified or
+documented as officially supported.
 
 ### Installing Qt (all platforms)
 
@@ -114,7 +135,8 @@ below. **Without the triplets vcpkg builds MSVC libraries, which do not link wit
 The release triplet builds only Release libraries. Its static linkage puts zlib and OpenSSL into the
 executable, so no extra DLLs are needed.
 
-> **TODO:** Add a Windows setup script (equivalent to `scripts/setup.sh` on Linux) or document that none exists.
+There is no Windows equivalent to `scripts/setup.sh`. Use `scripts/setup.ps1` to install or update
+vcpkg, then configure and build with the `basic-release` preset as described below.
 
 ### Linux
 
@@ -163,7 +185,7 @@ lib/cmake/Qt6Positioning/
 #### 3. Run the setup script
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/plmgrn/parkere.git
 cd parkere
 chmod +x scripts/setup.sh   # only needed if the script is not executable
 ./scripts/setup.sh
@@ -189,8 +211,6 @@ What `scripts/setup.sh` does:
 
 After the first successful run you do **not** need to run the script again after every change. Use the
 build command in the next section instead.
-
-> **TODO:** Replace `<repository-url>` with the real clone URL.
 
 ## Building and running
 
@@ -257,8 +277,13 @@ cmake --build build/linux --parallel
 
 The build output goes to `build/linux/`.
 
-> **TODO:** Add the exact command or path to start the application on Linux (probably `build/linux/src/parkere`, please verify).
-> **TODO:** Document how to deploy or package the application on Linux (for example AppImage), if wanted.
+Start the Linux build from the repository root:
+
+```bash
+./build/linux/src/parkere
+```
+
+Linux packaging is not configured in CMake; there is currently no AppImage or package target.
 
 ## Tests
 
@@ -275,29 +300,43 @@ The test configure fetches GoogleTest from GitHub when it is not already availab
 If you change the triplet or the compiler, configure a fresh build directory and remove that directory's
 `vcpkg_installed` folder, because CMake caches the earlier library lookups.
 
-> **TODO:** Add the equivalent Linux commands (`-DPARKERE_BUILD_TESTS=ON` and `ctest --test-dir build/linux ...`) once verified.
-> **TODO:** Describe what the tests cover and whether they need network access.
+Enable and run tests for the Linux build:
+
+```bash
+cmake -S . -B build/linux -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_PREFIX_PATH="$QT_DIR" \
+    -DCMAKE_TOOLCHAIN_FILE="$PWD/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+    -DVCPKG_TARGET_TRIPLET=x64-linux \
+    -DPARKERE_BUILD_TESTS=ON
+cmake --build build/linux --parallel
+ctest --test-dir build/linux --output-on-failure
+```
+
+The tests cover statistics and estimation math, geodesy, traffic normalization, attribution,
+backend API behavior, and UI parking-payment schedules. Test fixtures use in-memory sources;
+GoogleTest is fetched when configuring tests, but the test cases themselves do not require live
+network access.
 
 ## Python scripts
 
 The scripts need `requests` (and `pandas` for the feasibility check):
 
 ```bash
-pip install requests pandas
+python -m pip install -r requirements.txt
 ```
 
 | Script | Purpose |
 |---|---|
-| `scripts/check_apis.py` | Live checks of the Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Validates the JSON structure. Live readings can be empty for some measurement types or time windows. |
-| `scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
+| `scripts/python_scripts/check_apis.py` | Live checks of the Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Validates the JSON structure. Live readings can be empty for some measurement types or time windows. |
+| `scripts/python_scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
 
-Run them with `python scripts/<script>.py`.
+Run them with `python scripts/python_scripts/<script>.py`.
 
 Notes on `export_tms_map.py`: intersection markers use the published intersection coordinates, not the exact
 detector locations. Devices without a matching location are reported.
 
-> **TODO:** Add the data source feasibility check (`parking_check.py`, which writes `report.md` and `samples/`) here once its final path in the repository is decided.
-> **TODO:** Add a `requirements.txt` for the Python scripts and reference it here.
+There is no `parking_check.py` or generated `report.md`/`samples/` tree in the repository yet.
 
 ## Troubleshooting
 
@@ -326,19 +365,20 @@ detector locations. Devices without a matching location are reported.
 
 * The window opens but the map stays grey: check the internet connection (tiles come from `tile.openstreetmap.org`).
 
-> **TODO:** Add the common Linux build errors you have run into (missing OpenGL/X11 headers, Qt platform plugin errors such as `xcb`).
+* Missing OpenGL/X11 headers: install the development packages listed in the Linux setup section.
+* Qt platform plugin errors mentioning `xcb`: install the X11/XCB packages in that section and
+  verify that Qt is running with the matching Desktop GCC kit.
 
 ## Project status and TODO
 
 ### Open items
 
-- [ ] Decide on the map base and how to tie it to the rest of the app
-- [ ] Check API functionality
+- [x] Decide on the map base and add it to the app (OpenStreetMap tiles)
+- [x] Check API functionality with live and test coverage
 - [ ] Ensure the API sources cite correct parking space locations (make sure the data is up-to-date)
-- [ ] Decide what to use for HTTP requests (curl/libcurl is the obvious choice). Consider different
-      platforms, which needs multi-target installation scripts
-- [ ] Decide the license regarding usage of Qt: which Qt modules we use, what license that entails, and
-      whether the licenses clash
+- [x] Decide what to use for HTTP requests (header-only `cpp-httplib` is used through
+      `src/backend/adapters/httplib_http_client.*`)
+- [x] Choose the project license (GNU Affero General Public License v3)
 - [ ] Integrate a weather source (precipitation is currently always zero)
 
 ### Done
@@ -354,8 +394,24 @@ detector locations. Devices without a matching location are reported.
         * Another option is historical data analysis. Traffic data from 2010 onwards is available at
           https://tie.digitraffic.fi/ui/tms/history/
 
-> **TODO:** Add a short "Contributing" section (branch and commit conventions, code style, how to run the formatter and tests).
-> **TODO:** Add a list of known limitations of the estimation (no street parking occupancy ground truth, 1 km population grid is coarse, and so on).
+## Contributing
+
+Create work on the `develop` branch or on a focused feature branch from it. Use clear commit
+messages and English comments and identifiers. C++ types use PascalCase, file names follow class
+names, and member variables end with an underscore. Keep changes small and add or update tests for
+behavior changes.
+
+Configure tests with `PARKERE_BUILD_TESTS=ON`, build the test targets, and run
+`ctest --test-dir build/basic-release --output-on-failure` on Windows or the corresponding Linux
+build directory.
+
+## Known estimation limitations
+
+* The estimate lacks reliable street-parking occupancy ground truth.
+* Public population or residence data may be coarse and does not describe every visitor.
+* The current model does not map traffic flows to individual streets.
+* Precipitation is always zero until a weather source is integrated.
+* Traffic-light data is not guaranteed to cover all parking areas or time periods.
 
 ## Data sources
 
@@ -373,8 +429,15 @@ More links:
 * https://www.digitraffic.fi/en/api-status/
 * There is a lot of other data available at [data.tampere](https://data.tampere.fi/data/fi/group/)
 
-> **TODO:** Add the license and attribution requirements of each source (most are CC BY 4.0, OpenStreetMap is ODbL and needs the in-app attribution).
-> **TODO:** Add a "Data attribution" note that matches what the application actually displays.
+## Data attribution
+
+The application displays an OpenStreetMap basemap. The map plugin includes the attribution
+`© OpenStreetMap contributors`, as required for OSM tiles. Street-map data and parking estimates
+must not be represented as official availability guarantees.
+
+Before a release, verify and record the license/attribution terms for each live data provider
+(Digitraffic, Tampere WFS, Nager.Date and the Tampere traffic-light API) against the provider's
+current terms.
 
 ## Reference implementations
 
@@ -395,9 +458,17 @@ Other projects that use similar topics or data:
 
 ## License
 
-> **TODO:** Add a `LICENSE` file and name the license here. Per the assignment instructions the repository needs
-> a clear LICENSE and README noting ownership and usage rights agreed jointly by the group members, the
-> environment required to run the software, and which files are executed and for what purpose.
-> The license should prevent others from simply taking and reusing the work.
-> **TODO:** List the group members and the agreed ownership.
-> **TODO:** Add third-party license notices (Qt, zlib, OpenSSL, GoogleTest).
+The repository is licensed under the **GNU Affero General Public License v3 (AGPL-3.0)**; the full
+license text is in [`LICENSE`](LICENSE). Repository ownership and the names of all contributors
+should be agreed on and documented jointly by the group.
+
+Third-party components include:
+
+* Qt 6 (Core, Gui, Qml, Quick, Location and Positioning), distributed under its applicable Qt
+  license for the installed kit
+* cpp-httplib (`src/api/httplib.h`) and nlohmann/json (`src/api/json.hpp`)
+* zlib and OpenSSL, installed by vcpkg for HTTP and compressed-response support
+* GoogleTest, fetched only when `PARKERE_BUILD_TESTS=ON`
+
+Review the licenses shipped by each Qt kit and dependency before redistribution. Preserve the
+copyright and license notices included with vendored source files.
