@@ -22,12 +22,12 @@ The name comes from **Park + Tampere** and **"Park 'ere"**.
 
 ## Overview
 
-Parkere is a Qt 6 Qt Quick (QML) desktop application written in C++20. It shows an OpenStreetMap map of
-Tampere and estimates how many public parking spaces are free in each area.
+Parkere is a Qt 6 Qt Quick (QML) desktop application written in C++20. It shows an OpenStreetMap map and
+estimates how many public parking spaces are free in each area. The current prototype is wired to Helsinki.
 
 How the estimate works at the moment:
 
-* Occupancy updates use the Tampere parking WFS, Digitraffic TMS and Nager.Date.
+* Occupancy updates use Helsinki parking data, the HRI Helsinki traffic-count API and Nager.Date.
 * Hourly profile traffic is estimated from area-attributed arrivals and departures.
 * Precipitation is always zero until a weather source is integrated.
 * The traffic-light API is not part of the current estimation path.
