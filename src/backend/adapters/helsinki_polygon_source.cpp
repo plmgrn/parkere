@@ -17,7 +17,7 @@ HelsinkiPolygonSource::HelsinkiPolygonSource(IHttpClient& http)
 
 Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
 {
-    constexpr std::string_view firstUrl = HEL_PARKING_DATA_SOURCE;
+    const std::string_view firstUrl = HEL_PARKING_DATA_SOURCE;
     std::vector<ParkingPolygon> polygons;
     std::set<std::string> polygonIds;
 
@@ -282,11 +282,7 @@ Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
 
                 if (!std::isfinite(twiceArea)
                     || std::abs(twiceArea) <= 1e-15) {
-
-                    return Error{
-                        Error::Code::InvalidArgument,
-                        "Helsinki parking polygon has zero area"
-                    };
+                    continue;
                 }
 
                 const parkere::geo::GeoPoint ringCentroid{
@@ -319,18 +315,13 @@ Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
                 };
             }
 
-            // Helsinki endpoint does not currently provide these fields.
-            ParkingRestrictions restrictions{};
-
-            polygons.push_back({
-                id,
-                centroid,
-                capacity,
-                {},
-                std::move(largestRing),
-                {},
-                std::move(restrictions)
-            });
+            ParkingPolygon parkingPolygon;
+            parkingPolygon.id = id;
+            parkingPolygon.centroid = centroid;
+            parkingPolygon.capacity = capacity;
+            parkingPolygon.vertices = std::move(largestRing);
+            parkingPolygon.displayName = id;
+            polygons.push_back(std::move(parkingPolygon));
         }
 
         // ---------------------------------------------------------------------

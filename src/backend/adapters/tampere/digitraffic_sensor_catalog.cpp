@@ -1,4 +1,4 @@
-#include "backend/adapters/digitraffic_sensor_catalog.hpp"
+#include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
 
 #include "api/json.hpp"
 

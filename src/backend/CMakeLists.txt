@@ -9,7 +9,7 @@ add_library(parkere_backend STATIC
     app/weights_provider.cpp
     app/occupancy_estimation_service.cpp
     adapters/helsinki_polygon_source.cpp
-    #TODO add other HEL sources
+    adapters/helsinki_traffic_source.cpp
     adapters/holiday_day_context_provider.cpp
     api/parkere_api.cpp
 )
