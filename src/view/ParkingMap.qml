@@ -56,8 +56,8 @@ Map {
     // The last supported type is CustomMap, which uses the custom host above
     // and avoids the Thunderforest "API Key Required" watermark
     activeMapType: supportedMapTypes[supportedMapTypes.length - 1]
-    center: QtPositioning.coordinate(61.4978, 23.7610)
-    zoomLevel: 15
+    center: QtPositioning.coordinate(60.1699, 24.9384)
+    zoomLevel: 14
 
     function setZoomAt(newZoomLevel, position) {
         const coordinate = map.toCoordinate(position, false)
