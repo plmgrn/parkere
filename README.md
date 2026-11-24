@@ -304,6 +304,8 @@ pip install requests pandas
 |---|---|
 | `scripts/check_apis.py` | Live checks of the Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Validates the JSON structure. Live readings can be empty for some measurement types or time windows. |
 | `scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
+| `scripts/python_scripts/helsinki_parking_check.py` | Smoke test and response cheat sheet for Helsinki parking areas and parking statistics. |
+| `scripts/python_scripts/helsinki_traffic_check.py` | Smoke test and response cheat sheet for HRI Helsinki traffic metadata, Helsinki/around-Helsinki sensor catalogs and latest-hour observations. |
 
 Run them with `python scripts/<script>.py`.
 
