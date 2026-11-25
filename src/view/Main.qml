@@ -24,7 +24,12 @@ ApplicationWindow {
     ParkingMap {
         id: parkingMap
 
-        anchors.fill: parent
+        anchors {
+            top: topBar.bottom
+            left: sidebar.right
+            right: parent.right
+            bottom: parent.bottom
+        }
         areaModel: window.areaModel
         facilityModel: window.facilityModel
         sourceMode: window.mapController.sourceMode
