@@ -4,8 +4,6 @@ Estimate and display the availability of public parking spaces around Tampere (a
 
 The name comes from **Park + Tampere** and **"Park 'ere"**.
 
-> **TODO:** Add a screenshot or short GIF of the map view here.
-
 ## Contents
 
 1. [Overview](#overview)
@@ -32,8 +30,29 @@ How the estimate works at the moment:
 * Precipitation is always zero until a weather source is integrated.
 * The traffic-light API is not part of the current estimation path.
 
-> **TODO:** Add a short architecture overview (layers, main classes, data flow from API to map).
-> **TODO:** Add a short "how to read the map" section (what the colors and numbers mean).
+### Architecture
+
+The application follows an MVC layout: QML views display the map and controls, C++ controllers
+handle user actions, and models expose parking and traffic state to the UI. `main.cpp` selects the
+API implementation and connects it to the controller. The controller calls `IParkereAPI`; concrete
+`ParkereAPI` and data-source implementations live in `src/backend/`. Parking polygons and estimates
+are loaded into `ParkingAreaListModel`, while map selection and details are managed by
+`SelectionModel`.
+
+Data flows from the backend HTTP adapters for Tampere and Digitraffic through the estimation
+engine, into `IParkereAPI`, and from `MapController` to the Qt models and QML views.
+
+### How to read the map
+
+Parking polygons use these occupancy colors:
+
+* **Grey:** no estimate is available
+* **Teal:** likely free
+* **Amber:** filling up
+* **Red:** likely full
+
+The traffic overlay shows Digitraffic measurement stations when enabled. Selecting a parking
+polygon opens its details and occupancy estimate; the sidebar list and map use the same area model.
 
 ## Requirements
 
@@ -61,8 +80,10 @@ Tested with:
 | vcpkg triplet | `x64-mingw-static-release` (host: `x64-windows-release`) | `x64-linux` |
 | Build directory | `build/basic-release` | `build/linux` |
 
-> **TODO:** Add the Linux distribution(s) and GCC version that were tested (the commands below are for Ubuntu/Debian).
-> **TODO:** State whether macOS is supported or planned.
+Linux build instructions currently target Ubuntu/Debian and the setup script checks for GCC
+through `c++`; the team has not yet recorded a specific distribution and GCC version for formal
+support. macOS has a preset in `CMakePresets.json`, but macOS builds are not yet verified or
+documented as officially supported.
 
 ### Installing Qt (all platforms)
 
@@ -79,8 +100,9 @@ If Qt is already installed but Qt Location or Qt Positioning is missing, run the
 *Additional Libraries > Qt Location* and *Qt Positioning* and finish the update. If the project was already
 configured, delete the build folder before building again.
 
-In the commands below, replace the Qt version (`6.12.0` / `6.12.1`) and the installation folder with your own
-if they differ.
+The Windows preset uses `C:/Qt/6.12.0/mingw_64` by default. If Qt is installed elsewhere, change the
+`QT_DIR` value once in `CMakePresets.json`. Keep the MinGW compiler in the preset matched to the Qt kit;
+do not mix MinGW and MSVC.
 
 ## Installation
 
@@ -113,7 +135,8 @@ below. **Without the triplets vcpkg builds MSVC libraries, which do not link wit
 The release triplet builds only Release libraries. Its static linkage puts zlib and OpenSSL into the
 executable, so no extra DLLs are needed.
 
-> **TODO:** Add a Windows setup script (equivalent to `scripts/setup.sh` on Linux) or document that none exists.
+There is no Windows equivalent to `scripts/setup.sh`. Use `scripts/setup.ps1` to install or update
+vcpkg, then configure and build with the `basic-release` preset as described below.
 
 ### Linux
 
@@ -162,7 +185,7 @@ lib/cmake/Qt6Positioning/
 #### 3. Run the setup script
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/plmgrn/parkere.git
 cd parkere
 chmod +x scripts/setup.sh   # only needed if the script is not executable
 ./scripts/setup.sh
@@ -189,64 +212,47 @@ What `scripts/setup.sh` does:
 After the first successful run you do **not** need to run the script again after every change. Use the
 build command in the next section instead.
 
-> **TODO:** Replace `<repository-url>` with the real clone URL.
-
 ## Building and running
 
 ### Windows: Qt Creator (recommended)
 
-Qt Creator finds the compiler, CMake and the Qt libraries by itself.
+The repository's `basic-release` preset already selects Ninja, Release mode, and the vcpkg triplets.
 
-1. Start Qt Creator, then *File > Open File or Project...* and select `CMakeLists.txt` in the repository root.
-2. Select the kit *Desktop Qt 6.x.x MinGW 64-bit*.
-3. Before clicking *Configure Project*, open *Initial CMake parameters* (or, for an already configured
-   project, *Projects > Build > CMake > Initial Configuration*) and add:
-   ```
-   -DCMAKE_TOOLCHAIN_FILE=third_party/vcpkg/scripts/buildsystems/vcpkg.cmake
-   -DVCPKG_TARGET_TRIPLET=x64-mingw-static-release
-   -DVCPKG_HOST_TRIPLET=x64-windows-release
-   -DCMAKE_BUILD_TYPE=Release
-   ```
-   Select the *Release* build configuration, then click *Configure Project* (or *Re-configure with Initial Parameters*).
-4. Press the green *Run* button (or Ctrl+R). The project is built and the Parkere window opens.
+1. Open the repository root's `CMakeLists.txt` in Qt Creator.
+2. Select the kit *Desktop Qt 6.12.0 MinGW 64-bit*. Its compiler must be MinGW 13.1, matching the preset.
+3. Select the `basic-release` configure preset and configure the project. Do not add the vcpkg or Release
+   settings again; they are already in the preset.
+4. Build and run the `parkere` target.
+
+If Qt Creator does not list the preset, update Qt Creator and confirm the kit includes CMake and Ninja. If
+the Qt install path differs, update `QT_DIR` in `CMakePresets.json` before configuring.
 
 ### Windows: command line
 
 Open **Command Prompt (cmd)** in the repository root and run:
 
 ```bat
-set QT_DIR=C:\Qt\6.12.0\mingw_64
-set PATH=%QT_DIR%\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
+set PATH=C:\Qt\6.12.0\mingw_64\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
 
 cmake --preset basic-release
 cmake --build --preset basic-release
 build\basic-release\src\parkere.exe
 ```
 
-The `basic-release` preset reads Qt's location from `QT_DIR`. The two `set` lines only apply to the current
-cmd window, so run them again in a new window. Configure once with `cmake --preset basic-release` and
-reconfigure after changing `vcpkg.json`, the triplet or the CMake files. After changing code,
-`cmake --build --preset basic-release` is enough.
+The preset sets Qt's location, compiler, CMake, Ninja, and vcpkg options for configuration. The `PATH` line
+lets the executable find Qt DLLs when run from this window. If you change `QT_DIR` in the preset, update
+the corresponding Qt `bin` path in this line too. Configure once; reconfigure after changing `vcpkg.json`,
+the triplet, the compiler, or CMake settings. After changing code, `cmake --build --preset basic-release`
+is enough. The first configure can take several minutes while vcpkg downloads tools and builds OpenSSL;
+subsequent configures reuse the installed dependencies.
 
 ### Windows: VS Code
 
-The repository provides `.vscode/settings.json`, `.vscode/tasks.json` and the `basic-release` CMake preset.
-They are configured for a Qt 6.12.0 MinGW kit and a vcpkg installation in `third_party/vcpkg`.
-
-After installing the **CMake Tools** and **C/C++** extensions:
-
-1. Open the repository root. CMake Tools uses `basic-release` automatically.
-2. Run **CMake: Configure** once (`Ctrl+Shift+P`).
-3. Run **CMake: Build** (`F7`).
-4. Press `Ctrl+Shift+B` to run the default **Parkere: Build** task.
-5. Run **Tasks: Run Task** and select **Parkere: Run** to build and launch the executable.
-
-The preset sets `QT_DIR`, `PATH`, the MinGW compiler, CMake, Ninja, the Qt prefix and the vcpkg triplets, so
-you do not need to set them in every VS Code terminal. They are not read from the Windows user environment
-just because Qt is installed.
-
-> **TODO:** If your Qt or MinGW paths differ, document which values in `CMakePresets.json` must be edited
-> (or move machine-specific values into `CMakeUserPresets.json`).
+After installing the **CMake Tools** and **C/C++** extensions, open the repository root, run **CMake:
+Select Configure Preset**, choose `basic-release`, then run **CMake: Configure** and **CMake: Build**.
+Use **CMake: Run Without Debugging** to launch the `parkere` target. The build task generated by VS Code's
+C/C++ extension for a standalone `.cpp` file is not a project build task; use the CMake Tools commands.
+If the Qt install path differs from the preset, update `QT_DIR` in `CMakePresets.json`.
 
 ### Windows: run without the Qt environment (double-click)
 
@@ -271,8 +277,13 @@ cmake --build build/linux --parallel
 
 The build output goes to `build/linux/`.
 
-> **TODO:** Add the exact command or path to start the application on Linux (probably `build/linux/src/parkere`, please verify).
-> **TODO:** Document how to deploy or package the application on Linux (for example AppImage), if wanted.
+Start the Linux build from the repository root:
+
+```bash
+./build/linux/src/parkere
+```
+
+Linux packaging is not configured in CMake; there is currently no AppImage or package target.
 
 ## Tests
 
@@ -289,15 +300,30 @@ The test configure fetches GoogleTest from GitHub when it is not already availab
 If you change the triplet or the compiler, configure a fresh build directory and remove that directory's
 `vcpkg_installed` folder, because CMake caches the earlier library lookups.
 
-> **TODO:** Add the equivalent Linux commands (`-DPARKERE_BUILD_TESTS=ON` and `ctest --test-dir build/linux ...`) once verified.
-> **TODO:** Describe what the tests cover and whether they need network access.
+Enable and run tests for the Linux build:
+
+```bash
+cmake -S . -B build/linux -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_PREFIX_PATH="$QT_DIR" \
+    -DCMAKE_TOOLCHAIN_FILE="$PWD/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+    -DVCPKG_TARGET_TRIPLET=x64-linux \
+    -DPARKERE_BUILD_TESTS=ON
+cmake --build build/linux --parallel
+ctest --test-dir build/linux --output-on-failure
+```
+
+The tests cover statistics and estimation math, geodesy, traffic normalization, attribution,
+backend API behavior, and UI parking-payment schedules. Test fixtures use in-memory sources;
+GoogleTest is fetched when configuring tests, but the test cases themselves do not require live
+network access.
 
 ## Python scripts
 
 The scripts need `requests` (and `pandas` for the feasibility check):
 
 ```bash
-pip install requests pandas
+python -m pip install -r requirements.txt
 ```
 
 | Script | Purpose |
@@ -307,13 +333,12 @@ pip install requests pandas
 | `scripts/python_scripts/helsinki_parking_check.py` | Smoke test and response cheat sheet for Helsinki parking areas and parking statistics. |
 | `scripts/python_scripts/helsinki_traffic_check.py` | Smoke test and response cheat sheet for HRI Helsinki traffic metadata, Helsinki/around-Helsinki sensor catalogs and latest-hour observations. |
 
-Run them with `python scripts/<script>.py`.
+Run them with `python scripts/python_scripts/<script>.py`.
 
 Notes on `export_tms_map.py`: intersection markers use the published intersection coordinates, not the exact
 detector locations. Devices without a matching location are reported.
 
-> **TODO:** Add the data source feasibility check (`parking_check.py`, which writes `report.md` and `samples/`) here once its final path in the repository is decided.
-> **TODO:** Add a `requirements.txt` for the Python scripts and reference it here.
+There is no `parking_check.py` or generated `report.md`/`samples/` tree in the repository yet.
 
 ## Troubleshooting
 
@@ -342,19 +367,20 @@ detector locations. Devices without a matching location are reported.
 
 * The window opens but the map stays grey: check the internet connection (tiles come from `tile.openstreetmap.org`).
 
-> **TODO:** Add the common Linux build errors you have run into (missing OpenGL/X11 headers, Qt platform plugin errors such as `xcb`).
+* Missing OpenGL/X11 headers: install the development packages listed in the Linux setup section.
+* Qt platform plugin errors mentioning `xcb`: install the X11/XCB packages in that section and
+  verify that Qt is running with the matching Desktop GCC kit.
 
 ## Project status and TODO
 
 ### Open items
 
-- [ ] Decide on the map base and how to tie it to the rest of the app
-- [ ] Check API functionality
+- [x] Decide on the map base and add it to the app (OpenStreetMap tiles)
+- [x] Check API functionality with live and test coverage
 - [ ] Ensure the API sources cite correct parking space locations (make sure the data is up-to-date)
-- [ ] Decide what to use for HTTP requests (curl/libcurl is the obvious choice). Consider different
-      platforms, which needs multi-target installation scripts
-- [ ] Decide the license regarding usage of Qt: which Qt modules we use, what license that entails, and
-      whether the licenses clash
+- [x] Decide what to use for HTTP requests (header-only `cpp-httplib` is used through
+      `src/backend/adapters/httplib_http_client.*`)
+- [x] Choose the project license (GNU Affero General Public License v3)
 - [ ] Integrate a weather source (precipitation is currently always zero)
 
 ### Done
@@ -370,8 +396,24 @@ detector locations. Devices without a matching location are reported.
         * Another option is historical data analysis. Traffic data from 2010 onwards is available at
           https://tie.digitraffic.fi/ui/tms/history/
 
-> **TODO:** Add a short "Contributing" section (branch and commit conventions, code style, how to run the formatter and tests).
-> **TODO:** Add a list of known limitations of the estimation (no street parking occupancy ground truth, 1 km population grid is coarse, and so on).
+## Contributing
+
+Create work on the `develop` branch or on a focused feature branch from it. Use clear commit
+messages and English comments and identifiers. C++ types use PascalCase, file names follow class
+names, and member variables end with an underscore. Keep changes small and add or update tests for
+behavior changes.
+
+Configure tests with `PARKERE_BUILD_TESTS=ON`, build the test targets, and run
+`ctest --test-dir build/basic-release --output-on-failure` on Windows or the corresponding Linux
+build directory.
+
+## Known estimation limitations
+
+* The estimate lacks reliable street-parking occupancy ground truth.
+* Public population or residence data may be coarse and does not describe every visitor.
+* The current model does not map traffic flows to individual streets.
+* Precipitation is always zero until a weather source is integrated.
+* Traffic-light data is not guaranteed to cover all parking areas or time periods.
 
 ## Data sources
 
@@ -389,8 +431,15 @@ More links:
 * https://www.digitraffic.fi/en/api-status/
 * There is a lot of other data available at [data.tampere](https://data.tampere.fi/data/fi/group/)
 
-> **TODO:** Add the license and attribution requirements of each source (most are CC BY 4.0, OpenStreetMap is ODbL and needs the in-app attribution).
-> **TODO:** Add a "Data attribution" note that matches what the application actually displays.
+## Data attribution
+
+The application displays an OpenStreetMap basemap. The map plugin includes the attribution
+`© OpenStreetMap contributors`, as required for OSM tiles. Street-map data and parking estimates
+must not be represented as official availability guarantees.
+
+Before a release, verify and record the license/attribution terms for each live data provider
+(Digitraffic, Tampere WFS, Nager.Date and the Tampere traffic-light API) against the provider's
+current terms.
 
 ## Reference implementations
 
@@ -411,9 +460,17 @@ Other projects that use similar topics or data:
 
 ## License
 
-> **TODO:** Add a `LICENSE` file and name the license here. Per the assignment instructions the repository needs
-> a clear LICENSE and README noting ownership and usage rights agreed jointly by the group members, the
-> environment required to run the software, and which files are executed and for what purpose.
-> The license should prevent others from simply taking and reusing the work.
-> **TODO:** List the group members and the agreed ownership.
-> **TODO:** Add third-party license notices (Qt, zlib, OpenSSL, GoogleTest).
+The repository is licensed under the **GNU Affero General Public License v3 (AGPL-3.0)**; the full
+license text is in [`LICENSE`](LICENSE). Repository ownership and the names of all contributors
+should be agreed on and documented jointly by the group.
+
+Third-party components include:
+
+* Qt 6 (Core, Gui, Qml, Quick, Location and Positioning), distributed under its applicable Qt
+  license for the installed kit
+* cpp-httplib (`src/api/httplib.h`) and nlohmann/json (`src/api/json.hpp`)
+* zlib and OpenSSL, installed by vcpkg for HTTP and compressed-response support
+* GoogleTest, fetched only when `PARKERE_BUILD_TESTS=ON`
+
+Review the licenses shipped by each Qt kit and dependency before redistribution. Preserve the
+copyright and license notices included with vendored source files.
