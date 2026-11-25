@@ -1,3 +1,8 @@
 {
-    "liveServer.settings.port": 8081
+    "liveServer.settings.port": 8081,
+    "cmake.useCMakePresets": "always",
+    "cmake.configureOnOpen": true,
+    "cmake.buildDirectory": "${workspaceFolder}/build/basic-release",
+    "cmake.defaultConfigurePreset": "basic-release",
+    "cmake.defaultBuildPreset": "basic-release"
 }

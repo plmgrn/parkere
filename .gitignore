@@ -32,3 +32,6 @@ tampere_traffic_download/**
 
 scripts/baseline/**
 .qtcreator/**
+
+# Exported Helsinki traffic points outputs
+out/
