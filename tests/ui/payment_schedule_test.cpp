@@ -96,3 +96,23 @@ TEST(ParkingAreaPayment, PaidRuleWinsAndNoRulesAreFree)
     EXPECT_EQ(paymentTypeAt(areaWithRestrictions({}), friday, QTime(10, 0)),
               static_cast<int>(PaymentType::Free));
 }
+
+TEST(ParkingAreaPayment, FilterUsesPaymentTypeAtSelectedTime)
+{
+    parkere::parking::ParkingRestrictions restrictions;
+    restrictions.parkingDiscWeekdays = "8-16";
+    const ParkingArea area = areaWithRestrictions(restrictions);
+
+    ParkingAreaListModel model;
+    model.setAreas({area});
+    model.setSelectedTime(localDateTime(QDate(2026, 11, 20), QTime(10, 0)));
+    model.setPaymentTypeFilter(static_cast<int>(PaymentType::ParkingDisc));
+
+    ASSERT_EQ(model.rowCount(), 1);
+
+    model.setSelectedTime(localDateTime(QDate(2026, 11, 20), QTime(16, 0)));
+    EXPECT_EQ(model.rowCount(), 0);
+
+    model.setPaymentTypeFilter(-1);
+    EXPECT_EQ(model.rowCount(), 1);
+}
