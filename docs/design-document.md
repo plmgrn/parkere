@@ -151,11 +151,40 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 
 ### 5.1 Main components
 
-At the high level, the application is designed in a layered manner. The backend of the application is responsible for fetching and processing data from third-party APIs. The frontend is built on top of the backend and provides the UI for the application. A proxy may be added if the frontend can not or should not directly use the interface provided by ParkereAPI.
+The application has a layered structure. The UI is at the top, the backend under it, the math library and shared domain types below the backend, and third-party libraries and external services at the bottom. Dependencies point downwards. The only exception is the interface between the UI and the backend (see below).
 
-![Component diagram](../media/screenshots/structure.png)
+![Component diagram](../media/screenshots/component_diagram.png)
 
-The backend of the application is designed to allow for additional data or external APIs to be easily added. To implement its API, the backend uses multiple DataSources. The DataSource interface is an implementation of the strategy pattern, and so allows for concrete DataSources to be used interchangeably. A concrete DataSource class fetches data from the external APIs and converts it to a format internal to the backend. The ParkereAPI class acts as a facade for the DataSources.
+The application is built from five CMake targets:
+
+| Component | Type | Contents |
+|---|---|---|
+| `parkere` | Executable | UI (`model/`, `controller/`, `view/`) and `main.cpp` |
+| `parkere_backend` | Static library | Integration layer between external data and the UI: `api`, `app`, `history`, `ports`, `adapters` |
+| `parkere_math` | Static library | Occupancy estimation engine and its interfaces (section 5.3.1) |
+| `parkere_domain` | Header-only library | Types shared by the UI and the math library: `GeoPoint`, `ParkingPolygon`, `FacilityRef` |
+| `parkere_api` | Static library | HTTP and JSON: cpp-httplib, nlohmann/json, OpenSSL, zlib |
+
+**UI.** The UI follows the Model-View-Controller pattern. The View (QML files) calls `Q_INVOKABLE` methods of the Controller (`MapController`) and binds to the properties and signals of the Models. The Controller handles user actions, updates the Models and gets its data through two interfaces, `IParkereAPI` and `ICitySelector`. The UI uses Qt Quick, Qt Location and Qt Positioning, and the map tiles come from OpenStreetMap.
+
+**Interface between the UI and the backend.** `IParkereAPI` and `ICitySelector` are defined on the UI side (`src/model/`), and the backend implements them. So the backend depends on an interface owned by the UI, not the other way round. In the midterm design, a proxy between the UI and the backend was left as an open question. A proxy was not needed, because the backend implements the interface that the UI expects directly. The interfaces use only `std::` types, so the backend does not depend on Qt.
+
+**Backend.** The backend uses a ports-and-adapters structure:
+
+- `api`: `ParkereAPI` implements `IParkereAPI` for one city and acts as a facade for the rest of the backend. The application supports two cities, Helsinki and Tampere. `CityParkereAPI` holds one `ParkereAPI` per city, implements both `IParkereAPI` and `ICitySelector`, and forwards each call to the selected city.
+- `app`: application logic. `OccupancyEstimationService` collects the data through the ports, builds the input for the math library (`WeightsProvider`, `StepInputAssembler`), runs the estimation and converts the result for the UI (`EstimateProjector`, `ScoreLevelPolicy`).
+- `history`: `IEstimateHistoryStore` and its in-memory implementation store the calculated estimates.
+- `ports`: interfaces that the application logic needs from the outside world: `IPolygonSource`, `ISensorCatalog`, `IFlowSource`, `IDayContextProvider`, `IClock` and `IHttpClient`.
+- `adapters`: concrete implementations of the ports. Each adapter fetches data from one external service through `IHttpClient` and converts it to the backend's internal types.
+
+The midterm design described this as a `DataSource` interface using the Strategy pattern. The idea stayed the same, so adapters can be swapped, and a new data source can be added without changing the application logic. In the implementation, the single `DataSource` interface was split into several smaller port interfaces, one for each kind of data.
+
+
+**Math library and domain types.** `parkere_math` calculates the occupancy estimates. It depends only on `parkere_domain`, not on the backend or Qt, so it can be built and tested on its own.
+
+**External services.** The adapters use the following services: Tampere GeoServer WFS (Tampere parking areas), Digitraffic TMS (Tampere traffic sensors and volumes), Helsinki WFS (Helsinki parking areas), the Helsinki traffic API (Helsinki traffic volumes), the Fintraffic parking API (parking facilities in both cities) and Nager.Date (public holidays). Data sources are described in more detail in section 3.2.
+
+**Composition root.** `main.cpp` is the only place that knows the concrete classes. It creates the adapters, builds one backend for each city, combines them with `CityParkereAPI`, creates the Models and the Controller and passes them to QML. The rest of the code depends only on interfaces.
 
 ### 5.2 Interaction example
 
