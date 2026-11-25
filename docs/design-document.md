@@ -143,7 +143,7 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 | JSON | nlohmann/json (single header, included in `src/api/`) | 3.12.0 | |
 | TLS and compression | OpenSSL (linked statically), zlib; built with vcpkg | | Needed by cpp-httplib for HTTPS and gzip responses |
 | Unit testing | GoogleTest (fetched with CMake `FetchContent`), CTest | GoogleTest 1.14.0 | |
-| Version control | Git, GitHub | Feature branches merged to `develop` through pull requests; `main` for releases | |
+| Version control | Git, GitHub | Feature branches merged to `develop` through pull requests; | |
 | Documentation | Doxygen + Graphviz (`math_api_docs` target), clang-uml (`math_uml` target) | Optional | Automated documentation of the math library |
 | AI tools | | | See section 7 |
 
