@@ -134,14 +134,17 @@ Live snapshot from 2026-10-21: 10 PASS, 3 WARN, 0 FAIL. Values and response time
 
 | Area | Technology | Version | Reason |
 |---|---|---|---|
-| Core language | C++ | C++17/20 | |
-| Build system | CMake, Ninja, MinGW-w64 GCC | Minimum 3.21, Minimum 1.12.1, 13.1.0 | |
-| UI framework | Qt, Qt Quick (QML), Qt Quick Controls | 6.11.3, Qt 6.5 | See section 5.8 |
-| HTTP / JSON | | | |
-| Visualization | Qt Location, Qt Positioning: OSM-map, tiles from tile.openstreetmap.org | | See section 5.8 |
-| Unit testing | CTest | | Easy setup and usage |
-| Version control | Git, GitHub | Branches: main, develop, userInterface, math | |
-| Documentation | Doxygen, clang-uml ||Comprehensive and automated documentation|
+| Core language | C++ | C++20 | Backend uses `std::chrono` time zone support, math library uses `std::span` and `<numbers>` |
+| Build system | CMake, Ninja, MinGW-w64 GCC | CMake ≥ 3.21, Ninja ≥ 1.12.1, GCC 13.1.0 | |
+| Deployment | `windeployqt` (`parkere_deploy` target), static libgcc/libstdc++/winpthread | Qt 6 | Executable runs without a Qt or MinGW installation |
+| UI framework | Qt: Core, Gui, Qml, Quick, Location, Positioning | ≥ 6.5 (developed with 6.11.3) | See section 5.8 |
+| Map | Qt Location `osm` plugin, tiles from tile.openstreetmap.org | Qt ≥ 6.5 | See section 5.8 |
+| HTTP client | cpp-httplib (single header, included in `src/api/`) | 0.64.0 | |
+| JSON | nlohmann/json (single header, included in `src/api/`) | 3.12.0 | |
+| TLS and compression | OpenSSL (linked statically), zlib; built with vcpkg | | Needed by cpp-httplib for HTTPS and gzip responses |
+| Unit testing | GoogleTest (fetched with CMake `FetchContent`), CTest | GoogleTest 1.14.0 | |
+| Version control | Git, GitHub | Feature branches merged to `develop` through pull requests; `main` for releases | |
+| Documentation | Doxygen + Graphviz (`math_api_docs` target), clang-uml (`math_uml` target) | Optional | Automated documentation of the math library |
 | AI tools | | | See section 7 |
 
 ## 5. Architecture
