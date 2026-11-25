@@ -12,8 +12,9 @@
 
 namespace parkere::backend {
 
-HelsinkiPolygonSource::HelsinkiPolygonSource(IHttpClient& http)
-    : http_(http) {}
+HelsinkiPolygonSource::HelsinkiPolygonSource(IHttpClient& http,
+                                             const AreaNameTable& names)
+    : http_(http), names_(names) {}
 
 Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
 {
@@ -320,7 +321,12 @@ Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
             parkingPolygon.centroid = centroid;
             parkingPolygon.capacity = capacity;
             parkingPolygon.vertices = std::move(largestRing);
-            parkingPolygon.displayName = id;
+            // The API has no names; use the pre-generated street address, or a
+            // short fallback so the full UUID is never shown to the user.
+            const auto name = names_.find(id);
+            parkingPolygon.displayName = name != names_.end()
+                ? name->second
+                : "Parking area " + id.substr(0, 8);
             polygons.push_back(std::move(parkingPolygon));
         }
 
