@@ -171,7 +171,7 @@ The application is built from five CMake targets:
 
 **Backend.** The backend uses a ports-and-adapters structure:
 
-- `api`: `ParkereAPI` implements `IParkereAPI` for one city and acts as a facade for the rest of the backend. The application supports two cities, Helsinki and Tampere. `CityParkereAPI` holds one `ParkereAPI` per city, implements both `IParkereAPI` and `ICitySelector`, and forwards each call to the selected city.
+- `api`: `ParkereAPI` implements `IParkereAPI` for one city and acts as a facade for the rest of the backend. The application supports two cities, Helsinki and Tampere. Helsinki was added because Tampere has no working live data on vehicle counts, while Helsinki has such a data source (it is not used in the current version). `CityParkereAPI` holds one `ParkereAPI` per city, implements both `IParkereAPI` and `ICitySelector`, and forwards each call to the selected city.
 - `app`: application logic. `OccupancyEstimationService` collects the data through the ports, builds the input for the math library (`WeightsProvider`, `StepInputAssembler`), runs the estimation and converts the result for the UI (`EstimateProjector`, `ScoreLevelPolicy`).
 - `history`: `IEstimateHistoryStore` and its in-memory implementation store the calculated estimates.
 - `ports`: interfaces that the application logic needs from the outside world: `IPolygonSource`, `ISensorCatalog`, `IFlowSource`, `IDayContextProvider`, `IClock` and `IHttpClient`.
