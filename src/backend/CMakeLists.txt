@@ -3,13 +3,25 @@
 
 add_library(parkere_backend STATIC
     history/in_memory_estimate_history.cpp
+    historical/historical_traffic_source.hpp
+    historical/historical_traffic_bin.hpp
+    historical/historical_traffic_bin.cpp
+    historical/historical_replay.hpp
+    historical/historical_replay.cpp
+    historical/historical_estimator.hpp
+    historical/historical_estimator.cpp
+    historical/helsinki_csv_traffic_source.hpp
+    historical/helsinki_csv_traffic_source.cpp
     app/score_level_policy.cpp
     app/estimate_projector.cpp
+    app/estimation_engine_factory.cpp
     app/step_input_assembler.cpp
     app/weights_provider.cpp
     app/occupancy_estimation_service.cpp
     adapters/helsinki_polygon_source.cpp
     adapters/helsinki_traffic_source.cpp
+    adapters/tampere/digitraffic_sensor_catalog.cpp
+    adapters/tampere/digitraffic_flow_source.cpp
     adapters/holiday_day_context_provider.cpp
     api/parkere_api.cpp
     api/city_parkere_api.cpp

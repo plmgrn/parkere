@@ -23,10 +23,14 @@ target_link_libraries(parkere_math_tests PRIVATE parkere_math GTest::gtest_main)
 
 add_executable(parkere_backend_tests
     backend/parkere_api_test.cpp
+    backend/historical_traffic_source_test.cpp
     backend/helsinki_polygon_source_test.cpp
-    backend/helsinki_traffic_source_test.cpp)
+    backend/helsinki_traffic_source_test.cpp
+    ${PROJECT_SOURCE_DIR}/src/demo/DemoTrafficSource.cpp)
 target_compile_features(parkere_backend_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_backend_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(parkere_backend_tests PRIVATE
+    PARKERE_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(parkere_backend_tests PRIVATE parkere_backend GTest::gtest_main)
 
 add_executable(parkere_ui_tests
