@@ -150,6 +150,36 @@ TEST(EstimationEngineTest, UsesGoodObservationAndZeroImputedShare) {
     expectNear(result.value()->estimates[0].provenance.imputedShare, 0.0, 0.0, 0.0);
 }
 
+TEST(EstimationEngineTest, DoesNotProduceNegativeParkedDemandOrExcessFreeSpaces) {
+    const auto created = createEngine(
+        weights({}, {{{"sensor", 1}, {{0U, 1.0}}}}),
+        {polygon("p")},
+        std::make_shared<InMemoryLastGoodFlowStore>());
+    ASSERT_TRUE(created.ok());
+    const auto result = created.value()->step(
+        {testBin(), timebase::DayType::Weekday, {flow(testBin(), 60.0)}},
+        EngineState::zeroFor({polygon("p")}));
+
+    ASSERT_TRUE(result.ok());
+    expectNear(result.value()->estimates[0].parkedDemand.mean, 0.0, 0.0, 0.0);
+    expectNear(result.value()->estimates[0].freeSpaces.mean, 100.0, 0.0, 0.0);
+}
+
+TEST(EstimationEngineTest, DoesNotProduceDemandOrNegativeFreeSpacesAboveCapacity) {
+    const auto created = createEngine(
+        weights({{{"sensor", 1}, {{0U, 1.0}}}}),
+        {polygon("p")},
+        std::make_shared<InMemoryLastGoodFlowStore>());
+    ASSERT_TRUE(created.ok());
+    const auto result = created.value()->step(
+        {testBin(), timebase::DayType::Weekday, {flow(testBin(), 2400.0)}},
+        EngineState::zeroFor({polygon("p")}));
+
+    ASSERT_TRUE(result.ok());
+    expectNear(result.value()->estimates[0].parkedDemand.mean, 100.0, 0.0, 0.0);
+    expectNear(result.value()->estimates[0].freeSpaces.mean, 0.0, 0.0, 0.0);
+}
+
 TEST(EstimationEngineTest, CarriesFaultyFlowAndInflatesItsVariance) {
     const auto store = std::make_shared<InMemoryLastGoodFlowStore>();
     const auto created = createEngine(
