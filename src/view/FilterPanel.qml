@@ -57,13 +57,15 @@ Column {
             id: typeCombo
             width: (parent.width - 6) / 2
             height: 27
-            model: ["All parking", "Paid", "Parking disc"]
+            model: ["All parking", "Paid", "Parking disc", "Free"]
             font.pixelSize: 9
             onActivated: {
                 if (currentText === "Paid")
                     filterPanel.areaModel.setPaymentTypeFilter(0)
                 else if (currentText === "Parking disc")
                     filterPanel.areaModel.setPaymentTypeFilter(1)
+                else if (currentText === "Free")
+                    filterPanel.areaModel.setPaymentTypeFilter(2)
                 else
                     filterPanel.areaModel.setPaymentTypeFilter(-1)
             }

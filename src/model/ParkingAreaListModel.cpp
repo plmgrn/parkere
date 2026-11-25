@@ -335,8 +335,13 @@ void ParkingAreaListModel::setSelectedTime(const QDateTime& time)
     if (selectedTime_ == time)
         return;
     selectedTime_ = time;
-    if (!rows_.empty())
-        emit dataChanged(index(0), index(rowCount() - 1), {PaymentTypeRole});
+
+    const int oldCount = rowCount();
+    beginResetModel();
+    refreshVisibleRows();
+    endResetModel();
+    if (rowCount() != oldCount)
+        emit countChanged();
 }
 
 std::vector<std::string> ParkingAreaListModel::areaIds() const
@@ -389,9 +394,7 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
     case ZoneRole:
         return QString::fromStdString(area.zone);
     case PaymentTypeRole:
-        return static_cast<int>(area.polygon.restrictions
-                                    ? paymentTypeAt(*area.polygon.restrictions, selectedTime_)
-                                    : area.paymentType);
+        return static_cast<int>(paymentTypeFor(row));
     case PaymentScheduleRole:
         return area.polygon.restrictions
             ? scheduleSummary(*area.polygon.restrictions)
@@ -423,6 +426,13 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
     default:
         return {};
     }
+}
+
+PaymentType ParkingAreaListModel::paymentTypeFor(const Row& row) const
+{
+    return row.area.polygon.restrictions
+        ? paymentTypeAt(*row.area.polygon.restrictions, selectedTime_)
+        : row.area.paymentType;
 }
 
 QStringList ParkingAreaListModel::zoneOptions() const
@@ -526,7 +536,7 @@ bool ParkingAreaListModel::rowMatchesFilters(const Row& row) const
         return false;
 
     if (paymentTypeFilter_ >= 0 &&
-        static_cast<int>(row.area.paymentType) != paymentTypeFilter_)
+        static_cast<int>(paymentTypeFor(row)) != paymentTypeFilter_)
         return false;
 
     return true;

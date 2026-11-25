@@ -65,6 +65,7 @@ private:
 
     int indexOf(const QString& areaId) const;
     QVariant roleValue(const Row& row, int role) const;
+    PaymentType paymentTypeFor(const Row& row) const;
     void refreshVisibleRows();
     bool rowMatchesFilters(const Row& row) const;
 
