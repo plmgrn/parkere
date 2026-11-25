@@ -32,3 +32,5 @@ tampere_traffic_download/**
 
 scripts/baseline/**
 .qtcreator/**
+
+out/
