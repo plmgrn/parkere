@@ -21,6 +21,24 @@ These are suspects, not proven facts. Each one should be confirmed by following 
 
 So the fix is not tuning the kernel. The model needs a stock that remembers, a level that does not depend on a few sensors, and a way to correct itself.
 
+## High priority: timestamps, staleness and future estimates
+
+Every traffic value and estimate must retain the time it actually describes throughout intake, normalization, attribution, state updates, persistence and output. A timestamp for when a value was fetched or displayed is not a substitute for its measurement time. This is a prerequisite for both parking-stay decay and reliable handling of stale data.
+
+Current behavior is not a future forecast: [the API](../backend/api/parkere_api.cpp) first looks for a snapshot at the requested time and, if none exists for the current hour or later, returns the latest snapshot. Its score is reused unchanged even hours or days into the future. The API's confidence is based on the snapshot's age relative to now, not on the requested forecast horizon. A snapshot timestamp does not prove that all of its contributing traffic was fresh. The UI can request times up to 30 days ahead, but selecting a future time does not advance the engine or predict traffic.
+
+Required time information and behavior:
+
+- Keep each observation's source, sensor and direction, measurement window start and end, source measurement time when supplied, fetch time and quality. Preserve the original source time for carried or imputed values instead of making them look newly measured; mark profiles and forecasts as such, not as measured observations.
+- Timestamp each state with the instant it represents. Timestamp each output with its target time, the state or observation times used to produce it, its generation time, and whether it is an observation-based estimate or a forecast. Preserve enough per-input provenance, or an explicitly defined summary of input ages and quality, to assess mixed fresh and stale inputs.
+- Compute observation freshness from the original measurement time or window, using a defined source-specific rule and threshold. Handle stale, missing, faulty and carried inputs explicitly; do not silently make them fresh or treat missing data as zero traffic. Decide how stale input affects uncertainty, confidence and whether an estimate is available.
+- Apply stay decay using elapsed time since the estimated parking arrival, or a mathematically equivalent timestamped group state. This is separate from sensor freshness: an old traffic reading may be stale as a measurement but its estimated parking arrivals can still contribute to the stock according to their stay distribution.
+- Process each time window at most once and in time order. Define how to handle gaps, duplicates, out-of-order or corrected readings, and resets or restarts spanning a gap. Persist the state time and enough information to resume or replay without double counting; report when missing history prevents a trustworthy result.
+- For a future target, advance from a known timestamped state, use explicitly identified future traffic inputs, and account for the forecast horizon and uncertainty. If a valid forecast cannot be produced, return unknown or clearly label a last-known value as such rather than presenting it as a prediction.
+- Store instants in UTC, retain source offsets where needed, and convert to local time for schedules and day types with an explicit daylight-saving rule. Define the meaning of bin boundaries and avoid comparing an observation from a later time to an earlier estimate.
+
+Current gaps: [raw flow observations](traffic/raw_flow_observation.hpp) retain the bin but not the original measurement or fetch time; carried values are assigned the new bin in [the engine](engine/estimation_engine.cpp). [Engine state](engine/engine_state.hpp) has no state timestamp. [Snapshots](../backend/history/occupancy_snapshot.hpp) have a bin but do not preserve per-input measurement times, and the UI estimate has a requested time and one source time, not complete input provenance. Decide any changes to the shared UI/backend interface with the group before implementation.
+
 ## The main idea: occupancy is a stock
 
 Occupancy now is everything that arrived earlier and has not left yet. Some cars that arrived at 08:00 may still be there at 15:00. The current bin only adds to a stock that was built over earlier hours.
@@ -161,6 +179,14 @@ No city logic inside the math. Every value carries its time and its uncertainty.
 Code note: the engine currently keeps a Gaussian variance, but does not produce an interval or include uncertainty in initial occupancy, mapping and parking likelihood. It treats arrivals and departures as independent when subtracting their variances, even though both are derived from the same sensor count; their covariance must be handled. The state itself is not clamped; only the projected score is clamped for display. The current estimate history and last-good flow store are in memory, not durable raw-data storage.
 
 ## To do
+
+High priority: timestamps and forecasts.
+
+- [ ] Define and preserve measurement windows, source measurement times, fetch times, quality and original timestamps across all traffic processing and imputation.
+- [ ] Timestamp and persist state; define ordered processing, deduplication, corrections, gaps and restart recovery.
+- [ ] Define estimate target time, generation time, source-time provenance, staleness policy and forecast-horizon uncertainty.
+- [ ] Replace the future-time latest-snapshot fallback with a real timestamped forecast, or explicitly show that the result is last known or unknown.
+- [ ] Agree any necessary shared UI/backend interface changes with the group.
 
 Start logging.
 
