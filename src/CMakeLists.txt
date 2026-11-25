@@ -27,6 +27,8 @@ add_subdirectory(backend)
 
 qt_add_executable(parkere
     main.cpp
+    demo/DemoTrafficSource.h
+    demo/DemoTrafficSource.cpp
     model/ParkingTypes.h
     model/IParkereAPI.h
     model/ICitySelector.h

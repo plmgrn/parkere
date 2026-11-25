@@ -1,4 +1,6 @@
 #include <chrono>
+#include <array>
+#include <filesystem>
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -8,7 +10,8 @@
 #include <QUrl>
 #include <QVariant>
 
-#include "backend/adapters/helsinki_traffic_source.hpp"
+#include "backend/adapters/tampere/digitraffic_flow_source.hpp"
+#include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
 #include "backend/adapters/holiday_day_context_provider.hpp"
 #include "backend/adapters/httplib_http_client.hpp"
 #include "backend/adapters/system_clock.hpp"
@@ -23,7 +26,9 @@
 #include "backend/app/step_input_assembler.hpp"
 #include "backend/app/weights_provider.hpp"
 #include "backend/history/in_memory_estimate_history.hpp"
+#include "backend/historical/helsinki_csv_traffic_source.hpp"
 #include "controller/MapController.h"
+#include "demo/DemoTrafficSource.h"
 #include "math/attribution/directional_kernel_config.hpp"
 #include "math/attribution/directional_kernel_mapper.hpp"
 #include "model/MapLayersModel.h"
@@ -55,6 +60,10 @@ namespace {
 constexpr std::size_t kHistoryCapacity = 576;        //estimates kept in memory (2 days of 5 min bins)
 constexpr std::chrono::minutes kBinLength{5};        //time resolution of the estimation engine
 constexpr std::chrono::hours kMaxCarryForward{4};    //how long a last-good flow may be reused
+// Search area for Helsinki parking-related traffic sensors:
+// {min longitude, min latitude, max longitude, max latitude}.
+constexpr std::array<double, 4> kTrafficSensorBbox{24.80, 60.10, 25.20, 60.30};
+constexpr double kSensorSearchRadiusKm = 10.0;
 
 /**
  * Composition root for the backend: the only place where concrete adapters are
@@ -65,13 +74,21 @@ constexpr std::chrono::hours kMaxCarryForward{4};    //how long a last-good flow
  */
 class HelsinkiBackendComposition {
 public:
-    HelsinkiBackendComposition()
+    explicit HelsinkiBackendComposition(bool demoTraffic)
         : polygons_(http_),
-          traffic_(http_),
+          sensors_(http_, kTrafficSensorBbox, kSensorSearchRadiusKm),
+          flows_(http_),
+          demoTraffic_(sensors_),
           dayContext_(http_),
+          historicalTraffic_(std::filesystem::path{"data"} / "hki_liikennemaarat.csv"),
           mapper_(parkere::math::attribution::DirectionalKernelConfig{}),
           history_(kHistoryCapacity),
-          estimationService_({polygons_, traffic_, traffic_, dayContext_, clock_},
+          estimationService_({polygons_,
+                              demoTraffic ? static_cast<parkere::backend::ISensorCatalog&>(demoTraffic_)
+                                          : sensors_,
+                              demoTraffic ? static_cast<parkere::backend::IFlowSource&>(demoTraffic_)
+                                          : flows_,
+                              dayContext_, clock_, historicalTraffic_},
                              parkere::backend::WeightsProvider{mapper_},
                              parkere::backend::StepInputAssembler{},
                              parkere::backend::EstimateProjector{},
@@ -92,8 +109,11 @@ private:
 
     // Data sources
     parkere::backend::HelsinkiPolygonSource polygons_;
-    parkere::backend::HelsinkiTrafficSource traffic_;
+    parkere::backend::DigitrafficSensorCatalog sensors_;
+    parkere::backend::DigitrafficFlowSource flows_;
+    DemoTrafficSource demoTraffic_;
     parkere::backend::HolidayDayContextProvider dayContext_;
+    parkere::backend::LazyHelsinkiCsvTrafficSource historicalTraffic_;
 
     // Estimation pipeline
     parkere::math::attribution::DirectionalKernelMapper mapper_;
@@ -172,7 +192,10 @@ int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
 
     // Backend wiring and UI models; both outlive the QML engine
-    HelsinkiBackendComposition helsinkiBackend;
+    const bool demoTraffic = app.arguments().contains("--demo-traffic");
+    if (demoTraffic)
+        qInfo() << "Synthetic demo traffic enabled";
+    HelsinkiBackendComposition helsinkiBackend(demoTraffic);
     TampereBackendComposition tampereBackend;
     parkere::backend::CityParkereAPI cityBackend(
         helsinkiBackend.api(), tampereBackend.api());
