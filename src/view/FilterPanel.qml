@@ -15,6 +15,7 @@ Column {
         height: 29
         placeholderText: "⌕  Search areas by name or address"
         font.pixelSize: 10
+        color: "black"
         leftPadding: 10
         enabled: filterPanel.controller.sourceMode !== "facilities"
         onTextChanged: filterPanel.areaModel.setSearchText(text)
