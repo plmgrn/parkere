@@ -29,6 +29,7 @@ How the estimate works at the moment:
 
 * Helsinki updates use Helsinki parking data, the HRI Helsinki traffic-count API and Nager.Date.
 * Tampere updates use Tampere parking polygons, Digitraffic road traffic and Nager.Date.
+* Hourly profiles combine area-attributed arrivals and departures with Nager.Date day context.
 * Hourly profile traffic is estimated from area-attributed arrivals and departures.
 * Precipitation is always zero until a weather source is integrated.
 * The traffic-light API is not part of the current estimation path.
@@ -335,8 +336,70 @@ python -m pip install -r requirements.txt
 | `scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
 | `scripts/python_scripts/helsinki_parking_check.py` | Smoke test and response cheat sheet for Helsinki parking areas and parking statistics. |
 | `scripts/python_scripts/helsinki_traffic_check.py` | Smoke test and response cheat sheet for HRI Helsinki traffic metadata, Helsinki/around-Helsinki sensor catalogs and latest-hour observations. |
+| `scripts/python_scripts/lidotiku_points_demo.py` | Creates an interactive OpenStreetMap of Helsinki's fixed LIDO-TIKU counters and samples their latest observations. The script uses only the Python standard library; the generated map requires internet access for Leaflet, map tiles and API refreshes. |
+| `scripts/python_scripts/export_helsinki_traffic_points.py` | Exports Helsinki-area traffic measurement locations from Digitraffic, Helsinki LAM, LIDO-TIKU and the historical Helsinki CSV as an interactive map, GeoJSON and CSV. |
 
-Run them with `python scripts/python_scripts/<script>.py`.
+Run them with `python scripts/python_scripts/<script>.py`. To create the LIDO-TIKU demo map with the
+default HEL LAM counters, run:
+
+```bash
+python scripts/python_scripts/lidotiku_points_demo.py
+```
+
+The output is `out/lidotiku_points_map.html`.
+
+To export the combined Helsinki measurement-point list and map, run from the repository root:
+
+```powershell
+python -m pip install -r scripts\python_scripts\requirements-traffic-map.txt
+python scripts\python_scripts\export_helsinki_traffic_points.py
+```
+
+The script needs internet access and may take a while: it retrieves LIDO-TIKU's
+catalog and then makes a separate observation request for each included counter,
+with four requests in parallel. It prints catalog and observation progress,
+including an update about every 10 seconds while waiting. Each HTTP connection/read
+uses a 60-second timeout, not a 60-second limit for the entire export. Failed
+per-point observation requests produce warnings and are marked in the output.
+
+After the script finishes, open
+`out\helsinki-traffic-points\helsinki_traffic_points.html` in a browser; the same
+directory contains `helsinki_traffic_points.csv` and `helsinki_traffic_points.geojson`.
+The map needs internet access for
+Leaflet and OpenStreetMap tiles. Search the list or toggle source layers; clicking a
+list entry opens its map marker. The optional availability filter applies to both the
+list and map: fresh (at most 15 minutes), recently updated (at most 2 hours), recent
+history (at most 30 days), historical, ultra stale (at least 2 years) and potentially
+broken (at least 10 years), plus no data reported, data of unknown age and unknown.
+Years are approximated as 365.2425 days. "Potentially broken" indicates age, not a
+confirmed hardware fault; historical CSV records remain historical because their
+source year is not a last-update time.
+
+Digitraffic observation periods, Helsinki LAM's latest-hour observations, and
+LIDO-TIKU's latest count observations are queried during export. An empty
+LAM hour or failed observation check does not prove that the point has no historical
+data: such points are unknown. LIDO-TIKU's explicit absence of a stored observation
+is shown as no data reported. Data reported without a usable timestamp is marked
+with an asterisk rather than treated as fresh. Observation times are a snapshot from
+export; the map does not fetch updates, although its age categories change with time.
+To avoid overwriting files, subsequent exports require
+an empty directory, e.g.:
+
+```powershell
+python scripts\python_scripts\export_helsinki_traffic_points.py --output-dir out\helsinki-traffic-points-new
+```
+
+The export uses a Helsinki-area bounding box (24.75–25.30 longitude, 60.10–60.35
+latitude) for live catalogs, not the municipality boundary. LIDO-TIKU is also
+filtered to Helsinki municipality 091 and excludes EcoCounter
+pedestrian/cycle counters. Other LIDO-TIKU sources include historical and virtual
+detectors, and its LIVA catalog does not cover every existing traffic-light loop.
+Catalog records can overlap between APIs; no cross-source deduplication is attempted.
+Locations do not guarantee current observations. The historical CSV is
+`data\hki_liikennemaarat.csv` by default; supply `--historical-csv <path>` if needed.
+Its EPSG:3879 locations are converted to WGS84 and kept separately when a station's
+coordinates differ. The CSV is Helsinki Region Infoshare data under CC BY 4.0
+([source](https://hri.fi/data/fi/dataset/liikennemaarat-helsingissa/resource/a652b375-548a-4ebe-a396-18500595244f)).
 
 Notes on `export_tms_map.py`: intersection markers use the published intersection coordinates, not the exact
 detector locations. Devices without a matching location are reported.
@@ -373,6 +436,109 @@ There is no `parking_check.py` or generated `report.md`/`samples/` tree in the r
 * Missing OpenGL/X11 headers: install the development packages listed in the Linux setup section.
 * Qt platform plugin errors mentioning `xcb`: install the X11/XCB packages in that section and
   verify that Qt is running with the matching Desktop GCC kit.
+
+
+
+
+## Historical traffic prototype
+
+The backend is wired to read `data/hki_liikennemaarat.csv` relative to the
+working directory on its first historical lookup. Run the application from the
+repository root to use that path. The file is not needed for live updates.
+The backend calculation path connects lookup, replay and projection when
+suitable sensor metadata is provided, but it is not yet connected to the map
+or the UI; the application does not display historical estimates yet. The CSV
+remains the persistent source; the module does not alter it or create a database.
+
+The backend supports same-year lookups and an explicit nearest-year policy per
+station and direction; ties use the earlier year. Records retain their source
+year and interval. A missing direction remains empty.
+
+The data describes a representative Monday-to-Thursday autumn traffic day,
+not measurements from a particular date or an annual average. The documented
+15-minute peak intervals and hourly intervals are converted from the CSV's
+`autot` column to a per-hour rate. Some source totals differ from the sum of
+the vehicle-class columns; the importer preserves `autot` as provided.
+Coordinates remain in EPSG:3879 and direction headings are not supplied,
+so these records are not yet ready for map or engine use. Direction 1 denotes
+towards the city centre, except for D1-D13 where it denotes west; this is not
+an exact road heading. The backend can adapt profiles when independently
+resolved, source- and year-matched WGS84 positions and headings are supplied,
+and can replay those inputs separately from live engine state. There is no
+such heading source wired in yet. Source: City of
+Helsinki / Helsinki Region Infoshare,
+[Helsinki traffic data](https://hri.fi/data/fi/dataset/liikennemaarat-helsingissa/resource/a652b375-548a-4ebe-a396-18500595244f),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+
+### Demo: synthetic traffic
+
+The demo tests the real estimation-to-UI path with hardcoded traffic readings. It is not a
+separate mock UI or a simulation of historical traffic. To enable it, build as above and run
+from the repository root:
+
+```bat
+build\basic-release\src\parkere.exe --demo-traffic
+```
+
+Without `--demo-traffic`, the application uses live traffic readings. The demo still fetches
+parking areas, Digitraffic station metadata, day context and map tiles from the normal sources,
+so it requires an internet connection.
+
+#### Changing traffic amounts
+
+In [`DemoTrafficSource.cpp`](src/demo/DemoTrafficSource.cpp), edit
+`kDirectionOneVehiclesPerHour` and `kDirectionTwoVehiclesPerHour`. The defaults are 1,200 and
+200 vehicles/hour, respectively, for **every** loaded station. The source supplies each value
+as a fresh reading for the requested five-minute bin; the engine converts the hourly rate to
+the bin's vehicle count.
+
+To give a particular station different amounts, replace the `const double rate` assignment
+inside `fetchBin()` with, for example:
+
+```cpp
+double rate = sensor.direction == 1
+    ? kDirectionOneVehiclesPerHour : kDirectionTwoVehiclesPerHour;
+if (sensor.id == "demo-central")
+    rate = sensor.direction == 1 ? 500.0 : 75.0;
+```
+
+Use the exact station ID and non-negative, finite rates in vehicles/hour. Rebuild and restart
+with `--demo-traffic` after changing the code; there is no UI or file input for these values.
+
+#### Adding points in different locations
+
+Currently the demo creates readings for the **existing Digitraffic stations**, not arbitrary
+locations. To add a synthetic station, add both directed sensor entries after
+`sensors_ = *result.value();` in `DemoTrafficSource::fetchSensors()`, before `return sensors_;`:
+
+```cpp
+sensors_.push_back({"demo-central", 1, {24.94, 60.17},
+                    parkere::math::common::Degrees{0.0}});
+sensors_.push_back({"demo-central", 2, {24.94, 60.17},
+                    parkere::math::common::Degrees{180.0}});
+```
+
+This example uses a Helsinki longitude and latitude in WGS84. Replace the ID and coordinates
+for each point; IDs must not collide with real station IDs or other demo points. Headings are
+degrees clockwise from north: 0 north, 90 east, 180 south and 270 west. Set the two headings to
+the intended opposite travel directions. Both entries share the same ID so the UI combines their
+volumes into one station. `fetchBin()` automatically supplies their rates, including any
+per-station override above. Rebuild and restart after adding points. The existing catalog fetch
+must still succeed and return at least one station.
+
+Pick points within 5 km of parking-area centroids: the default attribution kernel excludes more
+distant points. A finite heading and an area with positive capacity are also needed for the
+reading to contribute to a displayed score. An added point does not guarantee a visible score
+change: the estimator uses weighted arrivals and departures and starts with zero accumulated
+demand on each launch.
+
+Updates process the latest complete five-minute bin, at most once per bin; use Refresh after a
+new bin completes. History starts empty. To inspect traffic markers, enable the traffic layer;
+markers appear only when the selected hour falls inside a recorded bin, whereas occupancy may
+show the latest estimate. Areas without capacity have no occupancy score.
+
+
 
 ## Project status and TODO
 
