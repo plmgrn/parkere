@@ -1,4 +1,5 @@
 #include "backend/app/occupancy_estimation_service.hpp"
+#include "backend/app/estimation_engine_factory.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -21,6 +22,16 @@ OccupancyEstimationService::OccupancyEstimationService(EstimationPorts ports,
       engineConfig_(std::move(engineConfig)) {}
 
 OccupancyEstimationService::~OccupancyEstimationService() = default;
+
+Result<std::vector<HistoricalTrafficProfile>> OccupancyEstimationService::historicalTraffic(
+    int year, int localMinute, HistoricalYearPolicy policy) const {
+    return ports_.historicalTraffic.lookup(year, localMinute, policy);
+}
+
+Result<HistoricalTrafficBin> OccupancyEstimationService::historicalTrafficForBin(
+    TimeBin bin, HistoricalYearPolicy policy) const {
+    return lookupHistoricalTrafficBin(ports_.historicalTraffic, bin, policy);
+}
 
 /** Loads parking topology before optional traffic topology and builds the estimator. */
 Status OccupancyEstimationService::initialize() {
@@ -47,24 +58,8 @@ Status OccupancyEstimationService::initialize() {
     if (engineConfig_.binLength <= std::chrono::seconds::zero())
         return fail(Error{Error::Code::InvalidArgument, "Engine bin length must be positive"});
 
-    // No baseline dataset is wired yet; an empty table uses the model's zero-change fallback.
-    const BaselineTable baselineTable{std::vector<ResidentChange>{}};
-    const auto baselineResult = ProfileBaselineModel::create(
-        baselineTable,
-        std::chrono::hours{1},
-        engineConfig_.binLength,
-        BaselineInterpolation::Step);
-    if (!baselineResult.ok())
-        return fail(*baselineResult.error());
-
-    const auto engineResult = EstimationEngine::create(
-        std::make_shared<RateToCountNormalizer>(),
-        *baselineResult.value(),
-        std::make_shared<AccumulatingEstimator>(),
-        *weightsResult.value(),
-        *polygonResult.value(),
-        engineConfig_,
-        std::make_shared<InMemoryLastGoodFlowStore>());
+    const auto engineResult = createDefaultEstimationEngine(
+        *weightsResult.value(), *polygonResult.value(), engineConfig_);
     if (!engineResult.ok())
         return fail(*engineResult.error());
 
@@ -127,7 +122,8 @@ Status OccupancyEstimationService::onTick() {
     std::size_t areasUsingFreshTraffic = 0;
     for (const auto& estimate : result.value()->estimates) {
         // A non-imputed share with a contributing sensor means a current good flow reached this area.
-        if (estimate.provenance.sensorsUsed > 0 && estimate.provenance.imputedShare < 1.0)
+        if (estimate.provenance.sensorsUsed > 0
+            && estimate.provenance.imputedShare + estimate.provenance.profileShare < 1.0)
             ++areasUsingFreshTraffic;
     }
 

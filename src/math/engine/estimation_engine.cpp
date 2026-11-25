@@ -16,6 +16,7 @@ using FlowKey = ILastGoodFlowStore::FlowKey;
 
 enum class FlowClass {
     Good,
+    Profile,
     Faulty,
     Missing
 };
@@ -73,11 +74,11 @@ std::optional<traffic::FlowObservation> findObservation(
 }
 
 /**
- * Classifies an expected flow and attaches its normalized good observation.
+ * Classifies an expected flow and attaches its normalized usable observation.
  * @param expectedFlow Sensor identifier and direction.
  * @param rawObservations Current raw observations.
- * @param normalizedObservations Successfully normalized good observations.
- * @return The flow classification and its observation when it is good.
+ * @param normalizedObservations Successfully normalized observations and profiles.
+ * @return The flow classification and its observation when usable.
  */
 common::Result<ClassifiedFlow> classify(
     const FlowKey& expectedFlow,
@@ -94,19 +95,21 @@ common::Result<ClassifiedFlow> classify(
         return ClassifiedFlow{expectedFlow, FlowClass::Missing, std::nullopt};
     }
 
-    //Only Ok measurements are authoritative; prior imputation is not a new good source.
-    if (raw->quality != traffic::DataQuality::Ok) {
+    if (raw->quality != traffic::DataQuality::Ok
+        && raw->quality != traffic::DataQuality::Profile) {
         return ClassifiedFlow{expectedFlow, FlowClass::Faulty, std::nullopt};
     }
 
     const auto normalized = findObservation(expectedFlow, normalizedObservations);
-    if (!normalized || normalized->quality != traffic::DataQuality::Ok) {
+    if (!normalized || normalized->quality != raw->quality) {
         return common::Error{
             common::Error::Code::InvalidArgument,
-            "normalizer did not return the expected good observation"};
+            "normalizer did not return the expected observation with its quality"};
     }
 
-    return ClassifiedFlow{expectedFlow, FlowClass::Good, normalized};
+    const FlowClass classification = raw->quality == traffic::DataQuality::Ok
+        ? FlowClass::Good : FlowClass::Profile;
+    return ClassifiedFlow{expectedFlow, classification, normalized};
 }
 
 /**
@@ -124,7 +127,7 @@ common::Result<std::optional<traffic::FlowObservation>> resolveFlow(
     const ImputationPolicy& policy,
     std::chrono::sys_seconds now,
     std::chrono::seconds binLength) {
-    if (flow.classification == FlowClass::Good) {
+    if (flow.classification == FlowClass::Good || flow.classification == FlowClass::Profile) {
         return flow.observation;
     }
 
@@ -164,19 +167,24 @@ common::Result<std::optional<traffic::FlowObservation>> resolveFlow(
 }
 
 /**
- * Computes each polygon's carried-or-dropped share over expected flow weights.
+ * Computes each polygon's carried-or-dropped and profile shares over expected flow weights.
  * Arrival and departure attribution weights both contribute to each flow's total.
  * @param weights Sensor-to-polygon arrival and departure weights.
  * @param flows Classified expected flows.
  * @param polygonCount Number of ordered polygons in the engine.
- * @return Per-polygon imputed shares, or an error for invalid weight entries.
+ * @return Per-polygon shares, or an error for invalid weight entries.
  */
-common::Result<std::vector<double>> computeImputedShare(
+struct InputShares {
+    double imputed{0.0};
+    double profile{0.0};
+};
+
+common::Result<std::vector<InputShares>> computeInputShares(
     const attribution::SensorPolygonWeights& weights,
     const std::vector<ClassifiedFlow>& flows,
     std::size_t polygonCount) {
     std::vector<double> allWeights(polygonCount, 0.0);
-    std::vector<double> imputedWeights(polygonCount, 0.0);
+    std::vector<InputShares> shares(polygonCount);
 
     for (const auto& flow : flows) {
         const auto add = [&](const std::vector<attribution::WeightEntry>& entries)
@@ -191,8 +199,10 @@ common::Result<std::vector<double>> computeImputedShare(
                 }
 
                 allWeights[entry.polygonIndex] += entry.weight;
-                if (flow.classification != FlowClass::Good) {
-                    imputedWeights[entry.polygonIndex] += entry.weight;
+                if (flow.classification == FlowClass::Profile) {
+                    shares[entry.polygonIndex].profile += entry.weight;
+                } else if (flow.classification != FlowClass::Good) {
+                    shares[entry.polygonIndex].imputed += entry.weight;
                 }
             }
 
@@ -212,12 +222,14 @@ common::Result<std::vector<double>> computeImputedShare(
     //need to define a zero denominator as zero imputed share and keep rounding within [0, 1]
     for (std::size_t polygonIndex = 0; polygonIndex < polygonCount; ++polygonIndex) {
         if (allWeights[polygonIndex] > 0.0) {
-            imputedWeights[polygonIndex] =
-                std::clamp(imputedWeights[polygonIndex] / allWeights[polygonIndex], 0.0, 1.0);
+            shares[polygonIndex].imputed =
+                std::clamp(shares[polygonIndex].imputed / allWeights[polygonIndex], 0.0, 1.0);
+            shares[polygonIndex].profile =
+                std::clamp(shares[polygonIndex].profile / allWeights[polygonIndex], 0.0, 1.0);
         }
     }
 
-    return imputedWeights;
+    return shares;
 }
 
 /**
@@ -276,7 +288,7 @@ struct PolygonStep {
  * @param polygonIndex Polygon index in the ordered input vector.
  * @param weights Sensor-to-polygon arrival and departure weights.
  * @param flows Expected flows and their resolved observations.
- * @param imputedShare Weighted share of carried or dropped flows.
+ * @param shares Weighted shares of carried, dropped, and profile flows.
  * @param baselineModel Supplies the profile level for this polygon and bin.
  * @param stateEstimator Advances the cumulative state.
  * @return The next polygon state and estimate, or a baseline error.
@@ -290,7 +302,7 @@ common::Result<PolygonStep> computePolygonStep(
     std::size_t polygonIndex,
     const attribution::SensorPolygonWeights& weights,
     const std::vector<ClassifiedFlow>& flows,
-    double imputedShare,
+    InputShares shares,
     const baseline::IBaselineModel& baselineModel,
     const estimation::IStateEstimator& stateEstimator) {
     const PolygonFlows polygonFlows =
@@ -324,7 +336,7 @@ common::Result<PolygonStep> computePolygonStep(
             nextState.cumulativeNet,
             parkedDemand,
             freeSpaces,
-            {polygonFlows.sensorsUsed, imputedShare, "configured weights"}}};
+            {polygonFlows.sensorsUsed, shares.imputed, "configured weights", shares.profile}}};
 }
 
 /**
@@ -444,10 +456,10 @@ common::Result<StepResult> EstimationEngine::step(
     const auto expectedFlows = weights_.expectedFlows();
     const std::set<FlowKey> expectedSet(expectedFlows.begin(), expectedFlows.end());
     std::set<FlowKey> seenFlows;
-    std::vector<traffic::RawFlowObservation> goodInputs;
-    goodInputs.reserve(input.flows.size());
+    std::vector<traffic::RawFlowObservation> usableInputs;
+    usableInputs.reserve(input.flows.size());
 
-    //Only expected, quality-acceptable inputs are normalized; faulty rates cannot poison a valid bin.
+    //Profiles contribute to this step but are not recorded as fresh observations.
     for (const auto& flow : input.flows) {
         const FlowKey key{flow.sensorId, flow.direction};
         if (expectedSet.contains(key)) {
@@ -456,13 +468,14 @@ common::Result<StepResult> EstimationEngine::step(
                     common::Error::Code::InvalidArgument,
                     "multiple observations were provided for one expected flow"};
             }
-            if (flow.quality == traffic::DataQuality::Ok) {
-                goodInputs.push_back(flow);
+            if (flow.quality == traffic::DataQuality::Ok
+                || flow.quality == traffic::DataQuality::Profile) {
+                usableInputs.push_back(flow);
             }
         }
     }
 
-    const auto normalizedResult = normalizer_->normalize(goodInputs, input.bin);
+    const auto normalizedResult = normalizer_->normalize(usableInputs, input.bin);
     if (!normalizedResult.ok()) {
         return *normalizedResult.error();
     }
@@ -487,10 +500,9 @@ common::Result<StepResult> EstimationEngine::step(
         flow.observation = *resolved.value();
     }
 
-    const auto imputedShareResult =
-        computeImputedShare(weights_, flows, polygons_.size());
-    if (!imputedShareResult.ok()) {
-        return *imputedShareResult.error();
+    const auto sharesResult = computeInputShares(weights_, flows, polygons_.size());
+    if (!sharesResult.ok()) {
+        return *sharesResult.error();
     }
 
     StepResult result{EngineState{}, {}};
@@ -516,7 +528,7 @@ common::Result<StepResult> EstimationEngine::step(
             polygonIndex,
             weights_,
             flows,
-            (*imputedShareResult.value())[polygonIndex],
+            (*sharesResult.value())[polygonIndex],
             *baselineModel_,
             *stateEstimator_);
         if (!polygonStep.ok()) {

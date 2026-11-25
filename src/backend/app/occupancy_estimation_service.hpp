@@ -10,6 +10,7 @@
 #include "backend/app/step_input_assembler.hpp"
 #include "backend/app/weights_provider.hpp"
 #include "backend/history/i_estimate_history_store.hpp"
+#include "backend/historical/historical_traffic_bin.hpp"
 #include "backend/ports/i_clock.hpp"
 #include "backend/ports/i_day_context_provider.hpp"
 #include "backend/ports/i_flow_source.hpp"
@@ -39,6 +40,7 @@ struct EstimationPorts {
     IFlowSource& flows;
     IDayContextProvider& dayContext;
     IClock& clock;
+    IHistoricalTrafficSource& historicalTraffic;
 };
 
 /**
@@ -70,6 +72,13 @@ public:
      * Idempotent: calling it twice inside the same bin does nothing the second time.
      */
     Status onTick();
+
+    /** Retrieves source profiles; historical engine replay is not implemented yet. */
+    Result<std::vector<HistoricalTrafficProfile>> historicalTraffic(
+        int year, int localMinute, HistoricalYearPolicy policy) const;
+
+    Result<HistoricalTrafficBin> historicalTrafficForBin(
+        TimeBin bin, HistoricalYearPolicy policy) const;
 
     /** @return a copy of the current health information. */
     ServiceStatus status() const;

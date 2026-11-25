@@ -7,7 +7,8 @@ enum class DataQuality {
     Ok,
     Imputed,
     Faulty,
-    Missing
+    Missing,
+    Profile
 };
 
 }  // namespace parkere::math::traffic

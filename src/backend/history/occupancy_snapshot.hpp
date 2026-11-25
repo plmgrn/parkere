@@ -20,6 +20,7 @@ struct PolygonOccupancy {
     double demandVariance{0.0};            //variance of parked demand, kept for uncertainty display
     bool imputed{false};                   //true if inputs were carried or inflated by the engine
     double trafficVolume{0.0};             //estimated area-attributed arrivals and departures, vehicles per hour
+    double profileShare{0.0};              //share of input weight supplied by representative profiles
 };
 
 /** @brief Valid measured flow for one sensor direction and one bin. */

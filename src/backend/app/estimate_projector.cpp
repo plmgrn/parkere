@@ -56,7 +56,8 @@ BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estim
             estimate.parkedDemand.mean,
             estimate.parkedDemand.variance,
             estimate.provenance.imputedShare > 0.0,
-            trafficVolume});
+            trafficVolume,
+            estimate.provenance.profileShare});
     }
 
     return snapshot;

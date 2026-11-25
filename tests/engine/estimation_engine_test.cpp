@@ -150,6 +150,57 @@ TEST(EstimationEngineTest, UsesGoodObservationAndZeroImputedShare) {
     expectNear(result.value()->estimates[0].provenance.imputedShare, 0.0, 0.0, 0.0);
 }
 
+TEST(EstimationEngineTest, UsesProfilesWithoutRecordingThemAsFreshObservations) {
+    const auto store = std::make_shared<InMemoryLastGoodFlowStore>();
+    const auto created = createEngine(
+        weights({{{"sensor", 1}, {{0U, 1.0}}}}),
+        {polygon("p")},
+        store);
+    ASSERT_TRUE(created.ok());
+    const auto result = created.value()->step(
+        {testBin(), timebase::DayType::Weekday,
+         {flow(testBin(), 60.0, traffic::DataQuality::Profile)}},
+        EngineState::zeroFor({polygon("p")}));
+
+    ASSERT_TRUE(result.ok());
+    expectNear(result.value()->estimates[0].arrivals.mean, 5.0, 0.0, 1e-12);
+    expectNear(result.value()->estimates[0].provenance.profileShare, 1.0, 0.0, 0.0);
+    expectNear(result.value()->estimates[0].provenance.imputedShare, 0.0, 0.0, 0.0);
+    EXPECT_FALSE(store->lastGood({"sensor", 1}).has_value());
+
+    const auto next = created.value()->step(
+        {testBin(minutes{5}), timebase::DayType::Weekday, {}}, result.value()->state);
+    ASSERT_TRUE(next.ok());
+    expectNear(next.value()->estimates[0].arrivals.mean, 0.0, 0.0, 0.0);
+    expectNear(next.value()->estimates[0].provenance.profileShare, 0.0, 0.0, 0.0);
+    expectNear(next.value()->estimates[0].provenance.imputedShare, 1.0, 0.0, 0.0);
+}
+
+TEST(EstimationEngineTest, ReportsMixedProfileAndMeasuredSharesAndRejectsInvalidProfiles) {
+    const auto created = createEngine(
+        weights({{{"profile", 1}, {{0U, 0.25}}}, {{"measured", 1}, {{0U, 0.75}}}}),
+        {polygon("p")},
+        std::make_shared<InMemoryLastGoodFlowStore>());
+    ASSERT_TRUE(created.ok());
+    const auto initial = EngineState::zeroFor({polygon("p")});
+    const auto result = created.value()->step(
+        {testBin(), timebase::DayType::Weekday,
+         {flow(testBin(), 60.0, traffic::DataQuality::Profile, "profile"),
+          flow(testBin(), 60.0, traffic::DataQuality::Ok, "measured")}},
+        initial);
+    ASSERT_TRUE(result.ok());
+    expectNear(result.value()->estimates[0].arrivals.mean, 5.0, 0.0, 1e-12);
+    expectNear(result.value()->estimates[0].provenance.profileShare, 0.25, 0.0, 1e-12);
+    expectNear(result.value()->estimates[0].provenance.imputedShare, 0.0, 0.0, 0.0);
+
+    const auto invalid = created.value()->step(
+        {testBin(), timebase::DayType::Weekday,
+         {flow(testBin(), -1.0, traffic::DataQuality::Profile, "profile")}},
+        initial);
+    ASSERT_FALSE(invalid.ok());
+    EXPECT_EQ(invalid.error()->code, common::Error::Code::InvalidArgument);
+}
+
 TEST(EstimationEngineTest, CarriesFaultyFlowAndInflatesItsVariance) {
     const auto store = std::make_shared<InMemoryLastGoodFlowStore>();
     const auto created = createEngine(

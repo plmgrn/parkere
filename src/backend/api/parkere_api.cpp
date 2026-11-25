@@ -126,7 +126,9 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
                                                            ::TimePoint time) const {
     const TimePoint historyTime = std::chrono::time_point_cast<std::chrono::seconds>(time);
     auto snapshot = history_.at(historyTime);
-    if (!snapshot)
+    const auto currentHour = std::chrono::floor<std::chrono::hours>(
+        std::chrono::system_clock::now());
+    if (!snapshot && time >= currentHour)
         snapshot = history_.latest();
     if (!snapshot)
         return std::nullopt;
