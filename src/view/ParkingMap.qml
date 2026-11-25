@@ -18,10 +18,13 @@ Map {
     property string selectedAreaId: ""
     property double currentTimeMs: Date.now()
     property geoCoordinate mapCenter: QtPositioning.coordinate(60.1699, 24.9384)
-    signal areaClicked(string areaId)
-    signal facilityClicked(string facilityId)
+    property geoCoordinate focusedCenter: mapCenter
+    signal areaClicked(string areaId, var coordinate)
+    signal facilityClicked(string facilityId, var coordinate)
 
     property geoCoordinate dragCoordinate
+
+    onMapCenterChanged: focusedCenter = mapCenter
 
     Timer {
         interval: 60000
@@ -46,6 +49,11 @@ Map {
     function areaFillColor(level, selected) {
         var color = areaColor(level)
         return selected ? Qt.lighter(color, 1.15) : Qt.lighter(color, 1.7)
+    }
+
+    function focusOnCoordinate(coordinate) {
+        focusedCenter = coordinate
+        zoomLevel = Math.max(zoomLevel, 17)
     }
 
     function facilityLevel(spacesAvailable, capacity, recentReport) {
@@ -80,7 +88,7 @@ Map {
     // The last supported type is CustomMap, which uses the custom host above
     // and avoids the Thunderforest "API Key Required" watermark
     activeMapType: supportedMapTypes[supportedMapTypes.length - 1]
-    center: map.mapCenter
+    center: map.focusedCenter
     zoomLevel: 14
 
     function setZoomAt(newZoomLevel, position) {
@@ -129,12 +137,13 @@ Map {
 
             required property string areaId
             required property var polygonPath
+            required property var center
             required property int level
 
             path: areaPolygon.polygonPath
 
             TapHandler {
-                onTapped: map.areaClicked(areaPolygon.areaId)
+                onTapped: map.areaClicked(areaPolygon.areaId, areaPolygon.center)
             }
 
             color: map.areaFillColor(areaPolygon.level,
@@ -188,7 +197,8 @@ Map {
                     color: map.areaColor(facilityMarker.level)
                 }
                 TapHandler {
-                    onTapped: map.facilityClicked(facilityMarker.facilityId)
+                    onTapped: map.facilityClicked(facilityMarker.facilityId,
+                                                  facilityMarker.position)
                 }
             }
         }

@@ -34,8 +34,14 @@ ApplicationWindow {
         mapCenter: window.mapController.currentCity === "Tampere"
                    ? QtPositioning.coordinate(61.4978, 23.7609)
                    : QtPositioning.coordinate(60.1699, 24.9384)
-        onAreaClicked: (areaId) => window.mapController.selectArea(areaId)
-        onFacilityClicked: (facilityId) => window.mapController.selectFacility(facilityId)
+        onAreaClicked: function(areaId, coordinate) {
+            window.mapController.selectArea(areaId)
+            parkingMap.focusOnCoordinate(coordinate)
+        }
+        onFacilityClicked: function(facilityId, coordinate) {
+            window.mapController.selectFacility(facilityId)
+            parkingMap.focusOnCoordinate(coordinate)
+        }
     }
 
     Rectangle {
