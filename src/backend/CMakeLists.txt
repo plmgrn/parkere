@@ -12,6 +12,10 @@ add_library(parkere_backend STATIC
     adapters/helsinki_traffic_source.cpp
     adapters/holiday_day_context_provider.cpp
     api/parkere_api.cpp
+    api/city_parkere_api.cpp
+    adapters/tampere/tampere_polygon_source.cpp
+    adapters/tampere/digitraffic_sensor_catalog.cpp
+    adapters/tampere/digitraffic_flow_source.cpp
 )
 
 # src/ root as include dir so both "backend/..." and "domain/..." includes resolve

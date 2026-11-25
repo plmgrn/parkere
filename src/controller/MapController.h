@@ -5,6 +5,7 @@
 // never on a concrete backend class.
 
 #include "model/IParkereAPI.h"
+#include "model/ICitySelector.h"
 
 #include <QDateTime>
 #include <QObject>
@@ -21,6 +22,7 @@ class MapController : public QObject {
 
 public:
     MapController(IParkereAPI& api,
+                  ICitySelector& citySelector,
                   ParkingAreaListModel& areas,
                   SelectionModel& selection,
                   StatusModel& status,
@@ -36,6 +38,11 @@ public:
     Q_INVOKABLE void setSelectedTime(const QDateTime& time);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void setTrafficLayerVisible(bool visible);
+    Q_INVOKABLE void setCity(const QString& city);
+
+    Q_PROPERTY(QString currentCity READ currentCity NOTIFY currentCityChanged)
+    QString currentCity() const { return currentCity_; }
+    Q_SIGNAL void currentCityChanged();
 
 private:
     void onUpdateFinished(const DataStatus& status);
@@ -47,9 +54,11 @@ private:
     bool estimateAvailable(const QDateTime& time) const;
 
     IParkereAPI& api_;
+    ICitySelector& citySelector_;
     ParkingAreaListModel& areas_;
     SelectionModel& selection_;
     StatusModel& status_;
     TrafficStationListModel& trafficStations_;
     MapLayersModel& mapLayers_;
+    QString currentCity_{"Helsinki"};
 };

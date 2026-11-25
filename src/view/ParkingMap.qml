@@ -14,6 +14,7 @@ Map {
     property var trafficStationModel
     property bool trafficLayerVisible: true
     property string selectedAreaId: ""
+    property geoCoordinate mapCenter: QtPositioning.coordinate(60.1699, 24.9384)
     signal areaClicked(string areaId)
 
     property geoCoordinate dragCoordinate
@@ -56,7 +57,7 @@ Map {
     // The last supported type is CustomMap, which uses the custom host above
     // and avoids the Thunderforest "API Key Required" watermark
     activeMapType: supportedMapTypes[supportedMapTypes.length - 1]
-    center: QtPositioning.coordinate(60.1699, 24.9384)
+    center: map.mapCenter
     zoomLevel: 14
 
     function setZoomAt(newZoomLevel, position) {

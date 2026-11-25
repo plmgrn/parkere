@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtPositioning
 
 ApplicationWindow {
     id: window
@@ -27,6 +28,9 @@ ApplicationWindow {
         trafficStationModel: window.trafficStationModel
         trafficLayerVisible: window.mapLayersModel.trafficVisible
         selectedAreaId: window.selectionModel.selectedAreaId
+        mapCenter: window.mapController.currentCity === "Tampere"
+                   ? QtPositioning.coordinate(61.4978, 23.7609)
+                   : QtPositioning.coordinate(60.1699, 24.9384)
         onAreaClicked: (areaId) => window.mapController.selectArea(areaId)
     }
 
@@ -82,6 +86,17 @@ ApplicationWindow {
             font.pixelSize: 11
         }
 
+        ComboBox {
+            id: citySelector
+            anchors.right: parent.right
+            anchors.rightMargin: 18
+            anchors.verticalCenter: parent.verticalCenter
+            width: 150
+            model: ["Helsinki", "Tampere"]
+            currentIndex: window.mapController.currentCity === "Tampere" ? 1 : 0
+            onActivated: window.mapController.setCity(currentText)
+        }
+
     }
 
     Rectangle {
@@ -101,7 +116,9 @@ ApplicationWindow {
             spacing: 10
 
             Label {
-                text: "TAMPERE CITY CENTRE"
+                text: window.mapController.currentCity === "Tampere"
+                      ? "TAMPERE CITY CENTRE"
+                      : "HELSINKI"
                 color: "#81908c"
                 font.pixelSize: 8
                 font.letterSpacing: 1.2

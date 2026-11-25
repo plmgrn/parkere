@@ -14,6 +14,7 @@
 #include <vector>
 
 MapController::MapController(IParkereAPI& api,
+                             ICitySelector& citySelector,
                              ParkingAreaListModel& areas,
                              SelectionModel& selection,
                              StatusModel& status,
@@ -22,6 +23,7 @@ MapController::MapController(IParkereAPI& api,
                              QObject* parent)
     : QObject(parent)
     , api_(api)
+    , citySelector_(citySelector)
     , areas_(areas)
     , selection_(selection)
     , status_(status)
@@ -78,6 +80,24 @@ void MapController::setSelectedTime(const QDateTime& time)
 void MapController::setTrafficLayerVisible(bool visible)
 {
     mapLayers_.setTrafficVisible(visible);
+}
+
+void MapController::setCity(const QString& city)
+{
+    const QString normalized = city.trimmed();
+    if (normalized != "Helsinki" && normalized != "Tampere")
+        return;
+    if (normalized == currentCity_)
+        return;
+
+    citySelector_.setCity(normalized.toStdString());
+    currentCity_ = normalized;
+    emit currentCityChanged();
+
+    clearSelection();
+    trafficStations_.setStations({});
+    areas_.setAreas({});
+    refresh();
 }
 
 void MapController::refresh()

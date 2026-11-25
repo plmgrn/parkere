@@ -12,8 +12,11 @@
 #include "backend/adapters/holiday_day_context_provider.hpp"
 #include "backend/adapters/httplib_http_client.hpp"
 #include "backend/adapters/system_clock.hpp"
-//#include "backend/adapters/tampere_polygon_source.hpp"
 #include "backend/adapters/helsinki_polygon_source.hpp"
+#include "backend/adapters/tampere/tampere_polygon_source.hpp"
+#include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
+#include "backend/adapters/tampere/digitraffic_flow_source.hpp"
+#include "backend/api/city_parkere_api.hpp"
 #include "backend/api/parkere_api.hpp"
 #include "backend/app/estimate_projector.hpp"
 #include "backend/app/occupancy_estimation_service.hpp"
@@ -60,9 +63,9 @@ constexpr std::chrono::hours kMaxCarryForward{4};    //how long a last-good flow
  * Members are declared in dependency order because they hold references to
  * each other, so the object is neither copyable nor movable.
  */
-class BackendComposition {
+class HelsinkiBackendComposition {
 public:
-    BackendComposition()
+    HelsinkiBackendComposition()
         : polygons_(http_),
           traffic_(http_),
           dayContext_(http_),
@@ -76,8 +79,8 @@ public:
                              parkere::backend::EngineConfig{kBinLength, kMaxCarryForward}),
           api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}) {}
 
-    BackendComposition(const BackendComposition&) = delete;
-    BackendComposition& operator=(const BackendComposition&) = delete;
+    HelsinkiBackendComposition(const HelsinkiBackendComposition&) = delete;
+    HelsinkiBackendComposition& operator=(const HelsinkiBackendComposition&) = delete;
 
     /** @return the API the UI layer talks to */
     parkere::backend::ParkereAPI& api() { return api_; }
@@ -93,6 +96,43 @@ private:
     parkere::backend::HolidayDayContextProvider dayContext_;
 
     // Estimation pipeline
+    parkere::math::attribution::DirectionalKernelMapper mapper_;
+    parkere::backend::InMemoryEstimateHistory history_;
+    parkere::backend::OccupancyEstimationService estimationService_;
+    parkere::backend::ParkereAPI api_;
+};
+
+class TampereBackendComposition {
+public:
+    TampereBackendComposition()
+        : polygons_(http_),
+          sensors_(http_, {{23.68, 61.47, 23.86, 61.54}}, 30.0),
+          flows_(http_),
+          dayContext_(http_),
+          mapper_(parkere::math::attribution::DirectionalKernelConfig{}),
+          history_(kHistoryCapacity),
+          estimationService_({polygons_, sensors_, flows_, dayContext_, clock_},
+                             parkere::backend::WeightsProvider{mapper_},
+                             parkere::backend::StepInputAssembler{},
+                             parkere::backend::EstimateProjector{},
+                             history_,
+                             parkere::backend::EngineConfig{kBinLength, kMaxCarryForward}),
+          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}) {}
+
+    TampereBackendComposition(const TampereBackendComposition&) = delete;
+    TampereBackendComposition& operator=(const TampereBackendComposition&) = delete;
+
+    parkere::backend::ParkereAPI& api() { return api_; }
+
+private:
+    parkere::backend::HttplibHttpClient http_;
+    parkere::backend::SystemClock clock_;
+
+    parkere::backend::TamperePolygonSource polygons_;
+    parkere::backend::DigitrafficSensorCatalog sensors_;
+    parkere::backend::DigitrafficFlowSource flows_;
+    parkere::backend::HolidayDayContextProvider dayContext_;
+
     parkere::math::attribution::DirectionalKernelMapper mapper_;
     parkere::backend::InMemoryEstimateHistory history_;
     parkere::backend::OccupancyEstimationService estimationService_;
@@ -132,9 +172,13 @@ int main(int argc, char* argv[]) {
     QGuiApplication app(argc, argv);
 
     // Backend wiring and UI models; both outlive the QML engine
-    BackendComposition backend;
+    HelsinkiBackendComposition helsinkiBackend;
+    TampereBackendComposition tampereBackend;
+    parkere::backend::CityParkereAPI cityBackend(
+        helsinkiBackend.api(), tampereBackend.api());
     UiModels models;
-    MapController mapController(backend.api(),
+    MapController mapController(cityBackend,
+                                cityBackend,
                                 models.areas,
                                 models.selection,
                                 models.status,
