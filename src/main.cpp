@@ -65,6 +65,21 @@ constexpr std::chrono::hours kMaxCarryForward{4};    //how long a last-good flow
 constexpr std::array<double, 4> kTrafficSensorBbox{24.80, 60.10, 25.20, 60.30};
 constexpr double kSensorSearchRadiusKm = 10.0;
 
+class TampereHistoricalTrafficSource final
+    : public parkere::backend::IHistoricalTrafficSource {
+public:
+    std::string_view timeZone() const override {
+        return "Europe/Helsinki";
+    }
+
+    parkere::backend::Result<std::vector<parkere::backend::HistoricalTrafficProfile>>
+    lookup(int, int, parkere::backend::HistoricalYearPolicy) const override {
+        return parkere::backend::Error{
+            parkere::backend::Error::Code::MissingData,
+            "Historical traffic data is not configured for Tampere"};
+    }
+};
+
 /**
  * Composition root for the backend: the only place where concrete adapters are
  * chosen and wired to the ports they implement.
@@ -129,9 +144,10 @@ public:
           sensors_(http_, {{23.68, 61.47, 23.86, 61.54}}, 30.0),
           flows_(http_),
           dayContext_(http_),
+          historicalTraffic_(),
           mapper_(parkere::math::attribution::DirectionalKernelConfig{}),
           history_(kHistoryCapacity),
-          estimationService_({polygons_, sensors_, flows_, dayContext_, clock_},
+          estimationService_({polygons_, sensors_, flows_, dayContext_, clock_, historicalTraffic_},
                              parkere::backend::WeightsProvider{mapper_},
                              parkere::backend::StepInputAssembler{},
                              parkere::backend::EstimateProjector{},
@@ -152,6 +168,7 @@ private:
     parkere::backend::DigitrafficSensorCatalog sensors_;
     parkere::backend::DigitrafficFlowSource flows_;
     parkere::backend::HolidayDayContextProvider dayContext_;
+    TampereHistoricalTrafficSource historicalTraffic_;
 
     parkere::math::attribution::DirectionalKernelMapper mapper_;
     parkere::backend::InMemoryEstimateHistory history_;

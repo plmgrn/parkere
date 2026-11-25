@@ -3,8 +3,8 @@
 #include <chrono>
 
 namespace {
-constexpr double kDirectionOneVehiclesPerHour = 1200.0;
-constexpr double kDirectionTwoVehiclesPerHour = 200.0;
+constexpr double kDirectionOneVehiclesPerHour = 600000.0;
+constexpr double kDirectionTwoVehiclesPerHour = 100000.0;
 }
 
 DemoTrafficSource::DemoTrafficSource(parkere::backend::ISensorCatalog& catalog)
