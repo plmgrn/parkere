@@ -6,7 +6,7 @@ Item {
 
     property var model
     property string selectedAreaId: ""
-    signal areaSelected(string areaId)
+    signal areaSelected(string areaId, var coordinate)
 
     function paymentTypeName(paymentType) {
         if (paymentType === 1)
@@ -115,7 +115,7 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: areaList.areaSelected(model.areaId)
+                    onClicked: areaList.areaSelected(model.areaId, model.center)
                 }
             }
 

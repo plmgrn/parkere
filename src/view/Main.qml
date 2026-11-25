@@ -139,8 +139,9 @@ ApplicationWindow {
                 model: window.areaModel
                 selectedAreaId: window.selectionModel.selectedAreaId
                 visible: window.mapController.sourceMode !== "facilities"
-                onAreaSelected: function(areaId) {
+                onAreaSelected: function(areaId, coordinate) {
                     window.mapController.selectArea(areaId)
+                    parkingMap.focusOnCoordinate(coordinate)
                 }
             }
 
@@ -153,8 +154,9 @@ ApplicationWindow {
                 model: window.facilityModel
                 selectedFacilityId: window.selectionModel.selectedAreaId
                 visible: window.mapController.sourceMode !== "areas"
-                onFacilitySelected: function(facilityId) {
+                onFacilitySelected: function(facilityId, coordinate) {
                     window.mapController.selectFacility(facilityId)
+                    parkingMap.focusOnCoordinate(coordinate)
                 }
             }
         }
