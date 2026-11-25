@@ -6,6 +6,7 @@
 // Status: planned, not yet agreed with the group.
 
 #include "ParkingTypes.h"
+#include "ParkingFacility.h"
 
 #include <functional>
 #include <optional>
@@ -21,6 +22,9 @@ public:
 
     // All parking areas.
     virtual std::vector<ParkingArea> parkingAreas() const = 0;
+
+    // Parking facilities and their most recent reported availability.
+    virtual std::vector<ParkingFacility> parkingFacilities() const = 0;
 
     // Traffic measurement stations and their volumes at the given time.
     virtual std::vector<TrafficStation> trafficStations(TimePoint time) const = 0;
