@@ -1,7 +1,9 @@
 #include "backend/adapters/helsinki_polygon_source.hpp"
+#include "api/json.hpp"
 
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -10,23 +12,48 @@ namespace {
 
 class TestHttpClient final : public IHttpClient {
 public:
-    explicit TestHttpClient(std::string response)
-        : response_(std::move(response)) {}
+    explicit TestHttpClient(std::vector<std::string> responses)
+        : responses_(std::move(responses)) {}
 
-    Result<std::string> get(const std::string&, const HeaderMap&) override {
-        return response_;
+    Result<std::string> get(const std::string& url, const HeaderMap&) override {
+        urls.push_back(url);
+        if (urls.size() > responses_.size())
+            return Error{Error::Code::InvalidArgument, "Unexpected HTTP request"};
+        return responses_[urls.size() - 1];
     }
 
+    std::vector<std::string> urls;
+
 private:
-    std::string response_;
+    std::vector<std::string> responses_;
 };
+
+using json = nlohmann::json;
+
+json feature(int id, int parkingClass, const json& type, const json& capacity) {
+    return {
+        {"type", "Feature"},
+        {"id", "Pysakointipaikat_alue." + std::to_string(id)},
+        {"properties", {{"id", id}, {"luokka", parkingClass}, {"tyyppi", type},
+                        {"paikat_ala", capacity}}},
+        {"geometry", {{"type", "MultiPolygon"},
+                      {"coordinates", json::parse(R"([[[[24.9,60.1],[24.91,60.1],[24.91,60.11],[24.9,60.1]]]])")}}}
+    };
+}
+
+std::string page(std::size_t matched, const json& features) {
+    return json{{"type", "FeatureCollection"}, {"numberMatched", matched},
+                {"numberReturned", features.size()}, {"features", features}}.dump();
+}
 
 TEST(HelsinkiPolygonSource, skipsCollinearMultiPolygonComponent) {
     const std::string response = R"({
         "type": "FeatureCollection",
+        "numberMatched": 1,
+        "numberReturned": 1,
         "features": [{
             "id": "mixed-ring",
-            "properties": {"capacity_estimate": 12},
+            "properties": {"id": 1, "luokka": 1, "tyyppi": null, "paikat_ala": 12},
             "geometry": {
                 "type": "MultiPolygon",
                 "coordinates": [
@@ -46,7 +73,7 @@ TEST(HelsinkiPolygonSource, skipsCollinearMultiPolygonComponent) {
             }
         }]
     })";
-    TestHttpClient http{response};
+    TestHttpClient http{{response}};
     HelsinkiPolygonSource source{http};
 
     const Result<std::vector<ParkingPolygon>> result = source.fetchPolygons();
@@ -55,6 +82,70 @@ TEST(HelsinkiPolygonSource, skipsCollinearMultiPolygonComponent) {
     ASSERT_EQ(result.value()->size(), 1U);
     EXPECT_EQ(result.value()->front().id, "mixed-ring");
     EXPECT_EQ(result.value()->front().vertices.size(), 3U);
+}
+
+TEST(HelsinkiPolygonSource, loadsCarAreasAcrossPagesAndKeepsUnknownCapacity) {
+    TestHttpClient http{{
+        page(7, json::array({feature(1, 6, nullptr, 25), feature(2, 0, "Inva", nullptr),
+                             feature(3, 0, "Pysäköintikielto", 0)})),
+        page(7, json::array({feature(4, 8, "Sähköpotkulauta", 4),
+                             feature(5, 1, "", 0), feature(6, 0, "Taxi, lataus", 2),
+                             feature(7, 0, "Sähköauto", 1)}))
+    }};
+    HelsinkiPolygonSource source{http};
+
+    const auto result = source.fetchPolygons();
+
+    ASSERT_TRUE(result.ok()) << result.error()->message;
+    ASSERT_EQ(result.value()->size(), 5U);
+    EXPECT_EQ(result.value()->at(0).capacity, 25.0);
+    EXPECT_FALSE(result.value()->at(1).capacity);
+    EXPECT_NE(result.value()->at(1).displayName.find("Inva"), std::string::npos);
+    EXPECT_FALSE(result.value()->at(2).capacity);
+    EXPECT_EQ(result.value()->at(3).capacity, 2.0);
+    EXPECT_NE(result.value()->at(3).displayName.find("Taxi"), std::string::npos);
+    EXPECT_NE(result.value()->at(4).displayName.find("Sähköauto"), std::string::npos);
+    ASSERT_EQ(http.urls.size(), 2U);
+    EXPECT_NE(http.urls[0].find("srsName=EPSG%3A4326"), std::string::npos);
+    EXPECT_NE(http.urls[1].find("startIndex=3"), std::string::npos);
+}
+
+TEST(HelsinkiPolygonSource, excludesUnknownAndProhibitedTypesEvenWithCarClass) {
+    TestHttpClient http{{page(4, json::array({feature(1, 8, "Pysäköintikielto", 2),
+                                              feature(2, 0, "", nullptr),
+                                              feature(3, 6, "unrecognized", 5),
+                                              feature(4, 11, "", 3)}))}};
+    HelsinkiPolygonSource source{http};
+
+    const auto result = source.fetchPolygons();
+
+    ASSERT_TRUE(result.ok()) << result.error()->message;
+    ASSERT_EQ(result.value()->size(), 1U);
+    EXPECT_EQ(result.value()->front().id, "Pysakointipaikat_alue.4");
+}
+
+TEST(HelsinkiPolygonSource, rejectsInconsistentOrUnorderedPages) {
+    TestHttpClient inconsistent{{
+        page(2, json::array({feature(1, 1, nullptr, 1)})),
+        page(3, json::array({feature(2, 1, nullptr, 1)}))
+    }};
+    HelsinkiPolygonSource source{inconsistent};
+    EXPECT_FALSE(source.fetchPolygons().ok());
+
+    TestHttpClient unordered{{page(2, json::array({feature(2, 1, nullptr, 1),
+                                                    feature(1, 1, nullptr, 1)}))}};
+    HelsinkiPolygonSource unorderedSource{unordered};
+    EXPECT_FALSE(unorderedSource.fetchPolygons().ok());
+}
+
+TEST(HelsinkiPolygonSource, rejectsInvalidCapacityAndMalformedJson) {
+    TestHttpClient invalid{{page(1, json::array({feature(1, 1, nullptr, -1)}))}};
+    HelsinkiPolygonSource source{invalid};
+    EXPECT_FALSE(source.fetchPolygons().ok());
+
+    TestHttpClient malformed{{"not json"}};
+    HelsinkiPolygonSource malformedSource{malformed};
+    EXPECT_FALSE(malformedSource.fetchPolygons().ok());
 }
 
 } // namespace

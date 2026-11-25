@@ -15,6 +15,7 @@ public:
     MockParkereAPI();
 
     std::vector<ParkingArea> parkingAreas() const override;
+    std::vector<ParkingFacility> parkingFacilities() const override { return {}; }
     std::vector<TrafficStation> trafficStations(TimePoint time) const override;
     std::optional<OccupancyEstimate> estimateFor(const std::string& areaId,
                                                  TimePoint time) const override;

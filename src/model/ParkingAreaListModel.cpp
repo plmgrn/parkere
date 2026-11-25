@@ -293,6 +293,12 @@ QHash<int, QByteArray> ParkingAreaListModel::roleNames() const
         {SourceTimeRole, "sourceTime"},
         {PathRole, "polygonPath"},
         {CenterRole, "center"},
+        {HelsinkiParkingClassRole, "helsinkiParkingClass"},
+        {HelsinkiClassDescriptionRole, "helsinkiClassDescription"},
+        {HelsinkiTypeRole, "helsinkiParkingType"},
+        {HelsinkiValidHoursRole, "helsinkiValidHours"},
+        {HelsinkiDurationRole, "helsinkiDuration"},
+        {HelsinkiResidentPermitRole, "helsinkiResidentPermit"},
     };
 }
 
@@ -436,6 +442,29 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
     }
     case CenterRole:
         return QVariant::fromValue(toGeoCoordinate(area.polygon.centroid));
+    case HelsinkiParkingClassRole:
+        return area.polygon.helsinkiParkingInfo
+            ? static_cast<int>(area.polygon.helsinkiParkingInfo->classification)
+            : -1;
+    case HelsinkiClassDescriptionRole:
+    case HelsinkiTypeRole:
+    case HelsinkiValidHoursRole:
+    case HelsinkiDurationRole:
+    case HelsinkiResidentPermitRole: {
+        if (!area.polygon.helsinkiParkingInfo)
+            return QString();
+        const auto& info = *area.polygon.helsinkiParkingInfo;
+        const std::optional<std::string>* value = nullptr;
+        switch (role) {
+        case HelsinkiClassDescriptionRole: value = &info.classDescription; break;
+        case HelsinkiTypeRole: value = &info.type; break;
+        case HelsinkiValidHoursRole: value = &info.validHours; break;
+        case HelsinkiDurationRole: value = &info.duration; break;
+        case HelsinkiResidentPermitRole: value = &info.residentPermit; break;
+        default: break;
+        }
+        return value && *value ? QString::fromStdString(**value) : QString();
+    }
     default:
         return {};
     }

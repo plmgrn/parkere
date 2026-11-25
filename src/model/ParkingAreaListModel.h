@@ -31,7 +31,13 @@ public:
         ConfidenceRole,    // double 0-1, -1 if not computed
         SourceTimeRole,    // qint64 milliseconds since epoch, -1 if unknown
         PathRole,          // QVariantList of QGeoCoordinate, for MapPolygon
-        CenterRole         // QGeoCoordinate
+        CenterRole,        // QGeoCoordinate
+        HelsinkiParkingClassRole,
+        HelsinkiClassDescriptionRole,
+        HelsinkiTypeRole,
+        HelsinkiValidHoursRole,
+        HelsinkiDurationRole,
+        HelsinkiResidentPermitRole
     };
 
     explicit ParkingAreaListModel(QObject* parent = nullptr);

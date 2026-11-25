@@ -11,13 +11,24 @@ Map {
     id: map
 
     property var areaModel
+    property var facilityModel
+    property string sourceMode: "all"
     property var trafficStationModel
     property bool trafficLayerVisible: true
     property string selectedAreaId: ""
+    property double currentTimeMs: Date.now()
     property geoCoordinate mapCenter: QtPositioning.coordinate(60.1699, 24.9384)
     signal areaClicked(string areaId)
+    signal facilityClicked(string facilityId)
 
     property geoCoordinate dragCoordinate
+
+    Timer {
+        interval: 60000
+        repeat: true
+        running: true
+        onTriggered: map.currentTimeMs = Date.now()
+    }
 
     function areaColor(level) {
         switch (level) {
@@ -35,6 +46,18 @@ Map {
     function areaFillColor(level, selected) {
         var color = areaColor(level)
         return selected ? Qt.lighter(color, 1.15) : Qt.lighter(color, 1.7)
+    }
+
+    function facilityLevel(spacesAvailable, capacity, recentReport) {
+        if (!recentReport || capacity <= 0)
+            return 0
+
+        var occupancy = 100 * (capacity - spacesAvailable) / capacity
+        if (occupancy < 50)
+            return 1
+        if (occupancy < 80)
+            return 2
+        return 3
     }
 
     plugin: Plugin {
@@ -99,7 +122,7 @@ Map {
     }
 
     MapItemView {
-        model: map.areaModel
+        model: map.sourceMode === "facilities" ? null : map.areaModel
 
         delegate: MapPolygon {
             id: areaPolygon
@@ -119,6 +142,55 @@ Map {
             border.color: map.areaColor(areaPolygon.level)
             border.width: areaPolygon.areaId === map.selectedAreaId ? 3 : 2
             opacity: 0.9
+        }
+    }
+
+    MapItemView {
+        model: map.sourceMode === "areas" ? null : map.facilityModel
+
+        delegate: MapQuickItem {
+            id: facilityMarker
+
+            required property string facilityId
+            required property var position
+            required property int spacesAvailable
+            required property int reportedCapacity
+            required property var utilizationTime
+            readonly property bool recentReport: {
+                if (!utilizationTime || spacesAvailable < 0 || reportedCapacity <= 0)
+                    return false
+                const age = map.currentTimeMs - utilizationTime.getTime()
+                return !isNaN(age) && age >= -300000 && age <= 900000
+            }
+            readonly property int level: map.facilityLevel(
+                                             spacesAvailable, reportedCapacity, recentReport)
+            coordinate: position
+            anchorPoint.x: facilityBadge.width / 2
+            anchorPoint.y: facilityBadge.height / 2
+            z: 5
+
+            sourceItem: Rectangle {
+                id: facilityBadge
+                width: 26
+                height: 26
+                radius: 5
+                color: map.areaFillColor(facilityMarker.level,
+                                         facilityMarker.facilityId === map.selectedAreaId)
+                border.color: facilityMarker.facilityId === map.selectedAreaId
+                              ? "#d28a24" : map.areaColor(facilityMarker.level)
+                border.width: facilityMarker.facilityId === map.selectedAreaId ? 3 : 2
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "P"
+                    font.bold: true
+                    font.pixelSize: 14
+                    color: map.areaColor(facilityMarker.level)
+                }
+                TapHandler {
+                    onTapped: map.facilityClicked(facilityMarker.facilityId)
+                }
+            }
         }
     }
 

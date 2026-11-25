@@ -29,8 +29,14 @@ target_compile_features(parkere_backend_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_backend_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(parkere_backend_tests PRIVATE parkere_backend GTest::gtest_main)
 
+add_executable(parkere_fintraffic_tests backend/fintraffic_facility_source_test.cpp)
+target_compile_features(parkere_fintraffic_tests PRIVATE cxx_std_20)
+target_link_libraries(parkere_fintraffic_tests PRIVATE parkere_backend GTest::gtest_main)
+
 add_executable(parkere_ui_tests
     ui/payment_schedule_test.cpp
+    ui/parking_facility_model_test.cpp
+    ${PROJECT_SOURCE_DIR}/src/model/ParkingFacilityListModel.cpp
     ${PROJECT_SOURCE_DIR}/src/model/ParkingAreaListModel.cpp)
 target_compile_features(parkere_ui_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_ui_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
@@ -44,4 +50,5 @@ set_target_properties(parkere_ui_tests PROPERTIES AUTOMOC ON)
 include(GoogleTest)
 gtest_discover_tests(parkere_math_tests)
 gtest_discover_tests(parkere_backend_tests)
+gtest_discover_tests(parkere_fintraffic_tests)
 gtest_discover_tests(parkere_ui_tests)

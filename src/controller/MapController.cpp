@@ -1,6 +1,7 @@
 #include "controller/MapController.h"
 
 #include "model/ParkingAreaListModel.h"
+#include "model/ParkingFacilityListModel.h"
 #include "model/SelectionModel.h"
 #include "model/StatusModel.h"
 #include "model/TrafficStationListModel.h"
@@ -8,6 +9,7 @@
 
 #include <QMetaObject>
 #include <QPointer>
+#include <QDebug>
 #include <QTime>
 
 #include <chrono>
@@ -16,6 +18,7 @@
 MapController::MapController(IParkereAPI& api,
                              ICitySelector& citySelector,
                              ParkingAreaListModel& areas,
+                             ParkingFacilityListModel& facilities,
                              SelectionModel& selection,
                              StatusModel& status,
                              TrafficStationListModel& trafficStations,
@@ -25,6 +28,7 @@ MapController::MapController(IParkereAPI& api,
     , api_(api)
     , citySelector_(citySelector)
     , areas_(areas)
+    , facilities_(facilities)
     , selection_(selection)
     , status_(status)
     , trafficStations_(trafficStations)
@@ -66,6 +70,16 @@ void MapController::clearSelection()
     selection_.clearSelection();
 }
 
+void MapController::selectFacility(const QString& facilityId)
+{
+    const QVariantMap data = facilities_.facilityData(facilityId);
+    if (data.isEmpty()) {
+        selection_.clearSelection();
+        return;
+    }
+    selection_.setSelectedArea(facilityId, data);
+}
+
 void MapController::setSelectedTime(const QDateTime& time)
 {
     if (!time.isValid())
@@ -80,6 +94,17 @@ void MapController::setSelectedTime(const QDateTime& time)
 void MapController::setTrafficLayerVisible(bool visible)
 {
     mapLayers_.setTrafficVisible(visible);
+}
+
+void MapController::setSourceMode(const QString& mode)
+{
+    if (mode != "all" && mode != "areas" && mode != "facilities")
+        return;
+    if (mode == sourceMode_)
+        return;
+    sourceMode_ = mode;
+    clearSelection();
+    emit sourceModeChanged();
 }
 
 void MapController::setCity(const QString& city)
@@ -97,6 +122,7 @@ void MapController::setCity(const QString& city)
     clearSelection();
     trafficStations_.setStations({});
     areas_.setAreas({});
+    facilities_.setFacilities({});
     refresh();
 }
 
@@ -111,9 +137,13 @@ void MapController::refresh()
 void MapController::onUpdateFinished(const DataStatus& result)
 {
     status_.setResult(result.ok, QString::fromStdString(result.message));
-    if (!result.ok) {
+    const auto facilities = api_.parkingFacilities();
+    facilities_.setFacilities(facilities);
+    qInfo() << "Parking facilities available:" << facilities.size();
+    if (!result.ok && !result.parkingDataUpdated) {
         if (areas_.rowCount() == 0)
             areas_.setAreas(api_.parkingAreas());
+        updateSelection();
         return;   // Keep showing the previous data
     }
 
@@ -159,6 +189,10 @@ void MapController::updateSelection()
 {
     if (!selection_.hasSelection())
         return;
+    if (selection_.selectedArea().value(QStringLiteral("isFacility")).toBool()) {
+        selectFacility(selection_.selectedAreaId());
+        return;
+    }
     selectArea(selection_.selectedAreaId());
 }
 

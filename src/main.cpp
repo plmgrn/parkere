@@ -9,6 +9,7 @@
 #include <QVariant>
 
 #include "backend/adapters/helsinki_traffic_source.hpp"
+#include "backend/adapters/fintraffic_facility_source.hpp"
 #include "backend/adapters/holiday_day_context_provider.hpp"
 #include "backend/adapters/httplib_http_client.hpp"
 #include "backend/adapters/system_clock.hpp"
@@ -28,6 +29,7 @@
 #include "math/attribution/directional_kernel_mapper.hpp"
 #include "model/MapLayersModel.h"
 #include "model/ParkingAreaListModel.h"
+#include "model/ParkingFacilityListModel.h"
 #include "model/SelectionModel.h"
 #include "model/StatusModel.h"
 #include "model/TrafficStationListModel.h"
@@ -67,6 +69,7 @@ class HelsinkiBackendComposition {
 public:
     HelsinkiBackendComposition()
         : polygons_(http_),
+          facilities_(http_),
           traffic_(http_),
           dayContext_(http_),
           mapper_(parkere::math::attribution::DirectionalKernelConfig{}),
@@ -77,7 +80,7 @@ public:
                              parkere::backend::EstimateProjector{},
                              history_,
                              parkere::backend::EngineConfig{kBinLength, kMaxCarryForward}),
-          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}) {}
+          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}, &facilities_) {}
 
     HelsinkiBackendComposition(const HelsinkiBackendComposition&) = delete;
     HelsinkiBackendComposition& operator=(const HelsinkiBackendComposition&) = delete;
@@ -92,6 +95,7 @@ private:
 
     // Data sources
     parkere::backend::HelsinkiPolygonSource polygons_;
+    parkere::backend::FintrafficFacilitySource facilities_;
     parkere::backend::HelsinkiTrafficSource traffic_;
     parkere::backend::HolidayDayContextProvider dayContext_;
 
@@ -106,6 +110,7 @@ class TampereBackendComposition {
 public:
     TampereBackendComposition()
         : polygons_(http_),
+          facilities_(http_, parkere::backend::FintrafficFacilitySource::City::Tampere),
           sensors_(http_, {{23.68, 61.47, 23.86, 61.54}}, 30.0),
           flows_(http_),
           dayContext_(http_),
@@ -117,7 +122,7 @@ public:
                              parkere::backend::EstimateProjector{},
                              history_,
                              parkere::backend::EngineConfig{kBinLength, kMaxCarryForward}),
-          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}) {}
+          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}, &facilities_) {}
 
     TampereBackendComposition(const TampereBackendComposition&) = delete;
     TampereBackendComposition& operator=(const TampereBackendComposition&) = delete;
@@ -129,6 +134,7 @@ private:
     parkere::backend::SystemClock clock_;
 
     parkere::backend::TamperePolygonSource polygons_;
+    parkere::backend::FintrafficFacilitySource facilities_;
     parkere::backend::DigitrafficSensorCatalog sensors_;
     parkere::backend::DigitrafficFlowSource flows_;
     parkere::backend::HolidayDayContextProvider dayContext_;
@@ -142,6 +148,7 @@ private:
 /** The QML-facing models; grouped so they can be exposed to QML in one place. */
 struct UiModels {
     ParkingAreaListModel areas;
+    ParkingFacilityListModel facilities;
     TrafficStationListModel trafficStations;
     MapLayersModel mapLayers;
     SelectionModel selection;
@@ -156,6 +163,7 @@ void exposeToQml(QQmlApplicationEngine& engine, MapController& controller, UiMod
     engine.setInitialProperties({
         {"mapController", QVariant::fromValue(&controller)},
         {"areaModel", QVariant::fromValue(&models.areas)},
+        {"facilityModel", QVariant::fromValue(&models.facilities)},
         {"trafficStationModel", QVariant::fromValue(&models.trafficStations)},
         {"mapLayersModel", QVariant::fromValue(&models.mapLayers)},
         {"selectionModel", QVariant::fromValue(&models.selection)},
@@ -180,6 +188,7 @@ int main(int argc, char* argv[]) {
     MapController mapController(cityBackend,
                                 cityBackend,
                                 models.areas,
+                                models.facilities,
                                 models.selection,
                                 models.status,
                                 models.trafficStations,

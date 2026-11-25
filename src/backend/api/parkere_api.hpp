@@ -8,10 +8,11 @@
 #include <thread>
 #include <vector>
 
-//existing UI-facing contract, DO NOT modify it in this task
 #include "model/IParkereAPI.h"
 
 namespace parkere::backend {
+
+class FintrafficFacilitySource;
 
 /**
  * @brief Real implementation of the UI-facing IParkereAPI.
@@ -23,10 +24,12 @@ class ParkereAPI final : public IParkereAPI {
 public:
     ParkereAPI(IEstimateHistoryStore& history,
                OccupancyEstimationService& estimationService,
-               ScoreLevelPolicy levels);
+               ScoreLevelPolicy levels,
+               FintrafficFacilitySource* facilities = nullptr);
     ~ParkereAPI() override;
 
     std::vector<::ParkingArea> parkingAreas() const override;
+    std::vector<::ParkingFacility> parkingFacilities() const override;
     std::vector<::TrafficStation> trafficStations(::TimePoint time) const override;
     std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
                                                    ::TimePoint time) const override;
@@ -42,6 +45,8 @@ private:
     ScoreLevelPolicy levels_;          //score to level conversion
     mutable std::mutex areasMutex_;
     std::vector<ParkingPolygon> loadedPolygons_;
+    FintrafficFacilitySource* facilitySource_;
+    std::vector<::ParkingFacility> loadedFacilities_;
     std::mutex listenersMutex_;
     std::vector<UpdateListener> listeners_;
     std::mutex updateMutex_;

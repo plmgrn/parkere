@@ -20,7 +20,11 @@ import requests
 
 
 PARKING_AREA_URL = (
-    "https://pubapi.parkkiopas.fi/public/v1/parking_area/?format=json"
+    "https://kartta.hel.fi/ws/geoserver/avoindata/wfs"
+    "?service=WFS&version=2.0.0&request=GetFeature"
+    "&typeNames=avoindata%3APysakointipaikat_alue"
+    "&outputFormat=application%2Fjson&srsName=EPSG%3A4326"
+    "&sortBy=id&count=100&startIndex=0"
 )
 PARKING_STATISTICS_URL = (
     "https://pubapi.parkkiopas.fi/public/v1/parking_area_statistics/?format=json"
@@ -107,12 +111,12 @@ def validate_parking_collection(payload: Any) -> tuple[int, int, list[str]]:
         if not isinstance(properties, dict):
             errors.append(f"feature {index}: properties is not an object")
         else:
-            capacity = properties.get("capacity_estimate")
+            capacity = properties.get("paikat_ala")
             if capacity is not None:
                 if isinstance(capacity, (int, float)) and isfinite(capacity):
                     capacity_count += 1
                 else:
-                    errors.append(f"feature {index}: capacity_estimate is not numeric")
+                    errors.append(f"feature {index}: paikat_ala is not numeric")
 
         geometry = feature.get("geometry")
         if not isinstance(geometry, dict):
@@ -164,11 +168,14 @@ def main() -> int:
         print(f"Content-Type: {headers.get('Content-Type', '(missing)')}")
 
         count, capacity_count, errors = validate_parking_collection(payload)
-        page_count = payload.get("count")
-        next_url = payload.get("next")
+        page_count = payload.get("numberMatched")
+        next_url = next(
+            (link.get("href") for link in payload.get("links", []) if link.get("rel") == "next"),
+            None,
+        )
         print(f"FeatureCollection count: {page_count}")
         print(f"Page features: {count}")
-        print(f"Features with capacity_estimate: {capacity_count}/{count}")
+        print(f"Features with paikat_ala: {capacity_count}/{count}")
         print(f"Next page: {next_url or '(none)'}")
         print("Geometry: Feature -> MultiPolygon -> Polygon[] -> outer-ring coordinates")
         print("Return shape:")

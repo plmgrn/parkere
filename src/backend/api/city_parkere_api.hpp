@@ -16,6 +16,7 @@ public:
     void setCity(const std::string& city) override;
 
     std::vector<::ParkingArea> parkingAreas() const override;
+    std::vector<::ParkingFacility> parkingFacilities() const override;
     std::vector<::TrafficStation> trafficStations(::TimePoint time) const override;
     std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
                                                    ::TimePoint time) const override;

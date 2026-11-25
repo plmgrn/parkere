@@ -57,6 +57,19 @@ Parking polygons use these occupancy colors:
 The traffic overlay shows Digitraffic measurement stations when enabled. Selecting a parking
 polygon opens its details and occupancy estimate; the sidebar list and map use the same area model.
 
+In Helsinki and Tampere, **P** markers show Fintraffic car parking facilities linked to local hubs.
+Helsinki hubs are selected by city; Tampere hubs are selected by city or, if city is missing,
+by the Finnish hub name "Tampere" or a name beginning with "Tampere, ". Select one to see its
+facility status, capacity and, where available, reported park-and-ride spaces and observation time.
+Blue markers have a recent report with positive
+reported capacity; outlined markers do not. Readings older than 15 minutes (or more than five
+minutes in the future) are marked outdated or invalid; freshness is rechecked once per minute.
+Facilities without a reading remain visible.
+These reports are separate from the selected date and time and do not replace street-area estimates.
+The map uses the center of the facility's bounding box, which may not be its entrance.
+Data is refreshed with the normal update button. Provider license and attribution terms must be
+verified before release.
+
 ## Requirements
 
 Required on all platforms:
@@ -378,16 +391,18 @@ There is no `parking_check.py` or generated `report.md`/`samples/` tree in the r
 
 ### Open items
 
-- [x] Decide on the map base and add it to the app (OpenStreetMap tiles)
-- [x] Check API functionality with live and test coverage
+- [ ] Find an API source for the **parking**-parking spaces
+  - Meaning areas marked P in the **map** are not retrieved from API as they might be privately owned
 - [ ] Ensure the API sources cite correct parking space locations (make sure the data is up-to-date)
-- [x] Decide what to use for HTTP requests (header-only `cpp-httplib` is used through
-      `src/backend/adapters/httplib_http_client.*`)
-- [x] Choose the project license (GNU Affero General Public License v3)
 - [ ] Integrate a weather source (precipitation is currently always zero)
 
 ### Done
 
+- [x] Decide on the map base and add it to the app (OpenStreetMap tiles)
+- [x] Check API functionality with live and test coverage
+- [x] Decide what to use for HTTP requests (header-only `cpp-httplib` is used through
+      `src/backend/adapters/httplib_http_client.*`)
+- [x] Choose the project license (GNU Affero General Public License v3)
 - [x] Decide the UI framework (Qt Quick)
 - [x] Decide how to form the estimation of available parking spaces
     - [x] How to determine a baseline availability to compare against (there are always some cars parked,
@@ -415,6 +430,12 @@ build directory.
 * The estimate lacks reliable street-parking occupancy ground truth.
 * Public population or residence data may be coarse and does not describe every visitor.
 * The current model does not map traffic flows to individual streets.
+* Helsinki parking capacities are area-based estimates, not live availability. The dataset mainly
+  covers central Helsinki and resident-parking zones, and includes restricted car spaces such as
+  accessible and taxi parking. Area details show the source's parking class, hours, duration and
+  resident permit when available. Check the signs on site; unclassified areas are excluded.
+* Helsinki parking IDs changed with the WFS source; estimates associated with old IDs do not apply
+  to the new areas. Payment schedules are not inferred from the Helsinki data.
 * Precipitation is always zero until a weather source is integrated.
 * Traffic-light data is not guaranteed to cover all parking areas or time periods.
 
@@ -424,9 +445,15 @@ build directory.
 |---|---|---|
 | Digitraffic TMS | Road traffic measurement stations (vehicle counts, speeds) | https://www.digitraffic.fi/en/road-traffic/lam/ |
 | Tampere parking WFS | Parking area locations and capacities | https://data.tampere.fi/data/fi/dataset/tampereen-keskustan-maksulliset-pysakointialueet |
+| Helsinki parking WFS | Parking area locations and estimated capacities | https://hri.fi/data/fi/dataset/helsingin-kantakaupungin-ja-asukaspysakointivyohykkeiden-pysakointipaikat |
 | Nager.Date | Public holidays | https://date.nager.at/Api |
 | OpenStreetMap | Map tiles (and parking data in the Python checks) | https://www.openstreetmap.org/copyright |
 | Tampere traffic-light API | Detector data, used only in the Python scripts for now | https://data.tampere.fi/data/fi/dataset/tampereen-liikennevalorajapinta |
+
+Helsinki parking data: City of Helsinki, Urban Environment Division / City Survey Services,
+original creator City of Helsinki, Urban Environment Division / Built Assets Management,
+via Helsinki Region Infoshare, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The data has been adapted for Parkere.
 
 More links:
 

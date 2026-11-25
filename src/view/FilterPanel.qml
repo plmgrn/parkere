@@ -5,6 +5,7 @@ Column {
     id: filterPanel
 
     required property var areaModel
+    required property var controller
     spacing: 7
 
     TextField {
@@ -12,9 +13,10 @@ Column {
 
         width: parent.width
         height: 29
-        placeholderText: "⌕  Search by name or address"
+        placeholderText: "⌕  Search areas by name or address"
         font.pixelSize: 10
         leftPadding: 10
+        enabled: filterPanel.controller.sourceMode !== "facilities"
         onTextChanged: filterPanel.areaModel.setSearchText(text)
         background: Rectangle {
             radius: 4
@@ -28,13 +30,13 @@ Column {
         spacing: 6
 
         Label {
-            text: "Zone"
+            text: "Data source"
             color: "#687b77"
             font.pixelSize: 8
             width: (parent.width - 6) / 2
         }
         Label {
-            text: "Type"
+            text: "Payment"
             color: "#687b77"
             font.pixelSize: 8
             width: (parent.width - 6) / 2
@@ -46,12 +48,17 @@ Column {
         spacing: 6
 
         ComboBox {
-            id: zoneCombo
+            id: sourceCombo
             width: (parent.width - 6) / 2
             height: 27
-            model: filterPanel.areaModel.zoneOptions
+            model: ["All", "API parking polygons", "Fintraffic facilities"]
+            currentIndex: filterPanel.controller.sourceMode === "areas" ? 1
+                          : filterPanel.controller.sourceMode === "facilities" ? 2 : 0
             font.pixelSize: 9
-            onActivated: filterPanel.areaModel.setZoneFilter(currentText)
+            onActivated: function(index) {
+                filterPanel.controller.setSourceMode(
+                    index === 1 ? "areas" : index === 2 ? "facilities" : "all")
+            }
         }
         ComboBox {
             id: typeCombo
@@ -59,6 +66,7 @@ Column {
             height: 27
             model: ["All parking", "Paid", "Parking disc", "Free"]
             font.pixelSize: 9
+            enabled: filterPanel.controller.sourceMode !== "facilities"
             onActivated: {
                 if (currentText === "Paid")
                     filterPanel.areaModel.setPaymentTypeFilter(0)

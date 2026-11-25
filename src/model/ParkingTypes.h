@@ -67,4 +67,5 @@ struct DailyProfile {
 struct DataStatus {
     bool ok = false;
     std::string message;
+    bool parkingDataUpdated = false; // Area update succeeded despite an optional-source failure.
 };
