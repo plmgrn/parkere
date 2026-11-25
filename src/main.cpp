@@ -1,4 +1,3 @@
-#include <array>
 #include <chrono>
 
 #include <QCoreApplication>
@@ -9,12 +8,12 @@
 #include <QUrl>
 #include <QVariant>
 
-#include "backend/adapters/digitraffic_flow_source.hpp"
-#include "backend/adapters/digitraffic_sensor_catalog.hpp"
+#include "backend/adapters/helsinki_traffic_source.hpp"
 #include "backend/adapters/holiday_day_context_provider.hpp"
 #include "backend/adapters/httplib_http_client.hpp"
 #include "backend/adapters/system_clock.hpp"
-#include "backend/adapters/tampere_polygon_source.hpp"
+//#include "backend/adapters/tampere_polygon_source.hpp"
+#include "backend/adapters/helsinki_polygon_source.hpp"
 #include "backend/api/parkere_api.hpp"
 #include "backend/app/estimate_projector.hpp"
 #include "backend/app/occupancy_estimation_service.hpp"
@@ -50,9 +49,6 @@ namespace {
 
 namespace {
 
-// Search area for traffic sensors (min lon, min lat, max lon, max lat), Tampere region
-constexpr std::array<double, 4> kTrafficSensorBbox{23.70, 61.45, 23.83, 61.55};
-constexpr double kSensorSearchRadiusKm = 10.0;       //max distance of a sensor from a parking area
 constexpr std::size_t kHistoryCapacity = 576;        //estimates kept in memory (2 days of 5 min bins)
 constexpr std::chrono::minutes kBinLength{5};        //time resolution of the estimation engine
 constexpr std::chrono::hours kMaxCarryForward{4};    //how long a last-good flow may be reused
@@ -68,12 +64,11 @@ class BackendComposition {
 public:
     BackendComposition()
         : polygons_(http_),
-          sensors_(http_, kTrafficSensorBbox, kSensorSearchRadiusKm),
-          flows_(http_),
+          traffic_(http_),
           dayContext_(http_),
           mapper_(parkere::math::attribution::DirectionalKernelConfig{}),
           history_(kHistoryCapacity),
-          estimationService_({polygons_, sensors_, flows_, dayContext_, clock_},
+          estimationService_({polygons_, traffic_, traffic_, dayContext_, clock_},
                              parkere::backend::WeightsProvider{mapper_},
                              parkere::backend::StepInputAssembler{},
                              parkere::backend::EstimateProjector{},
@@ -93,9 +88,8 @@ private:
     parkere::backend::SystemClock clock_;
 
     // Data sources
-    parkere::backend::TamperePolygonSource polygons_;
-    parkere::backend::DigitrafficSensorCatalog sensors_;
-    parkere::backend::DigitrafficFlowSource flows_;
+    parkere::backend::HelsinkiPolygonSource polygons_;
+    parkere::backend::HelsinkiTrafficSource traffic_;
     parkere::backend::HolidayDayContextProvider dayContext_;
 
     // Estimation pipeline

@@ -1,4 +1,4 @@
-#include "backend/adapters/tampere_polygon_source.hpp"
+#include "backend/adapters/tampere/tampere_polygon_source.hpp"
 
 #include "api/json.hpp"
 
@@ -203,6 +203,7 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
                 return *parsedRing.error();
             const auto areaAndCentroid = ringAreaAndCentroid(*parsedRing.value());
             if (!areaAndCentroid)
+                // Polygon has zero area, skip it
                 return Error{Error::Code::InvalidArgument, "Parking WFS polygon has zero area"};
             if (areaAndCentroid->first > largestArea) {
                 largestArea = areaAndCentroid->first;

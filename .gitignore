@@ -29,3 +29,6 @@ vcpkg_installed/
 #script query output
 data/**
 tampere_traffic_download/**
+
+scripts/baseline/**
+.qtcreator/**

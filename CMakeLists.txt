@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # imported targets carry include dirs and link flags on every OS
-find_package(OpenSSL REQUIRED)
+#find_package(OpenSSL REQUIRED)
 #find_package(cpr CONFIG REQUIRED)
 
 option(PARKERE_BUILD_MATH

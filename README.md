@@ -20,12 +20,12 @@ The name comes from **Park + Tampere** and **"Park 'ere"**.
 
 ## Overview
 
-Parkere is a Qt 6 Qt Quick (QML) desktop application written in C++20. It shows an OpenStreetMap map of
-Tampere and estimates how many public parking spaces are free in each area.
+Parkere is a Qt 6 Qt Quick (QML) desktop application written in C++20. It shows an OpenStreetMap map and
+estimates how many public parking spaces are free in each area. The current prototype is wired to Helsinki.
 
 How the estimate works at the moment:
 
-* Occupancy updates use the Tampere parking WFS, Digitraffic TMS and Nager.Date.
+* Occupancy updates use Helsinki parking data, the HRI Helsinki traffic-count API and Nager.Date.
 * Hourly profile traffic is estimated from area-attributed arrivals and departures.
 * Precipitation is always zero until a weather source is integrated.
 * The traffic-light API is not part of the current estimation path.
@@ -328,8 +328,10 @@ python -m pip install -r requirements.txt
 
 | Script | Purpose |
 |---|---|
-| `scripts/python_scripts/check_apis.py` | Live checks of the Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Validates the JSON structure. Live readings can be empty for some measurement types or time windows. |
-| `scripts/python_scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
+| `scripts/check_apis.py` | Live checks of the Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Validates the JSON structure. Live readings can be empty for some measurement types or time windows. |
+| `scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
+| `scripts/python_scripts/helsinki_parking_check.py` | Smoke test and response cheat sheet for Helsinki parking areas and parking statistics. |
+| `scripts/python_scripts/helsinki_traffic_check.py` | Smoke test and response cheat sheet for HRI Helsinki traffic metadata, Helsinki/around-Helsinki sensor catalogs and latest-hour observations. |
 
 Run them with `python scripts/python_scripts/<script>.py`.
 
