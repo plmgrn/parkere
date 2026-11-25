@@ -72,24 +72,6 @@ ApplicationWindow {
             font.pixelSize: 13
         }
 
-        Label {
-            anchors.left: parent.left
-            anchors.leftMargin: 190
-            anchors.verticalCenter: parent.verticalCenter
-            text: "⌖  Find parking"
-            color: "#126f76"
-            font.pixelSize: 11
-        }
-
-        Label {
-            anchors.left: parent.left
-            anchors.leftMargin: 275
-            anchors.verticalCenter: parent.verticalCenter
-            text: "♡  Saved places"
-            color: "#71807d"
-            font.pixelSize: 11
-        }
-
         ComboBox {
             id: citySelector
             anchors.right: parent.right

@@ -7,7 +7,6 @@ Item {
     property var area: null
     property var selectedTime: null
     signal closeRequested()
-    signal saveRequested(string areaId)
 
     function areaValue(key, fallback) {
         if (detailsPanel.area && detailsPanel.area[key] !== undefined
@@ -267,16 +266,6 @@ Item {
                 Item {
                     width: parent.width
                     height: 1
-                }
-
-                Button {
-                    width: parent.width
-                    height: 34
-                    text: "Save place"
-                    palette.buttonText: "black"
-                    enabled: detailsPanel.area !== null
-                    onClicked: detailsPanel.saveRequested(
-                                   detailsPanel.areaValue("areaId", ""))
                 }
             }
         }
