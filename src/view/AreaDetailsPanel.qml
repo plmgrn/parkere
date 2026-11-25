@@ -119,7 +119,7 @@ Item {
                     Label {
                         id: occupancyValue
                         anchors.verticalCenter: parent.verticalCenter
-                        text: detailsPanel.areaValue("score", "--") === -1
+                        text: detailsPanel.areaValue("score", -1) < 0
                               ? "--" : detailsPanel.areaValue("score", "--") + "%"
                         color: "#173d40"
                         font.bold: true
@@ -134,7 +134,10 @@ Item {
 
                 Label {
                     width: (parent.width - 8) / 2
-                    text: "Capacity\n" + detailsPanel.areaValue("capacity", "--")
+                    text: "Capacity\n"
+                          + (detailsPanel.areaValue("capacity", -1) < 0
+                             ? "--"
+                             : detailsPanel.areaValue("capacity", "--"))
                     color: "#526764"
                     font.pixelSize: 9
                 }
