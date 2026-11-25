@@ -307,12 +307,19 @@ common::Result<PolygonStep> computePolygonStep(
         return *baselineResult.error();
     }
 
-    const stats::Gaussian parkedDemand =
+    const stats::Gaussian rawParkedDemand =
         nextState.cumulativeNet.subtract(*baselineResult.value());
+    const double rawCapacity = polygon.capacity.value_or(
+        std::numeric_limits<double>::quiet_NaN());
+    const double capacity = std::isfinite(rawCapacity) && rawCapacity >= 0.0
+        ? rawCapacity
+        : std::numeric_limits<double>::quiet_NaN();
+    double parkedDemandMean = std::max(rawParkedDemand.mean, 0.0);
+    if (std::isfinite(capacity) && capacity >= 0.0)
+        parkedDemandMean = std::min(parkedDemandMean, capacity);
+    const stats::Gaussian parkedDemand{parkedDemandMean, rawParkedDemand.variance};
     const stats::Gaussian freeSpaces =
-        stats::Gaussian{
-            polygon.capacity.value_or(std::numeric_limits<double>::quiet_NaN()), 0.0}
-            .subtract(parkedDemand);
+        stats::Gaussian{capacity, 0.0}.subtract(parkedDemand);
 
     return PolygonStep{
         nextState,

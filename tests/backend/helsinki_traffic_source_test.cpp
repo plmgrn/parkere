@@ -35,7 +35,7 @@ constexpr std::string_view kHourUrl =
     "https://lamapi.azurewebsites.net/api/Public/getHourById/62?api-version=1.0";
 
 TEST(HelsinkiTrafficSource, buildsOneSensorForEachCardinalDirection) {
-    TestHttpClient http{{std::string{kPointUrl}, R"([
+    TestHttpClient http{Responses{{std::string{kPointUrl}, R"([
         {
             "id": 62,
             "name": "HEL508 - Hakaniemen silta",
@@ -43,7 +43,7 @@ TEST(HelsinkiTrafficSource, buildsOneSensorForEachCardinalDirection) {
             "longitude": "24.958575",
             "latitude": "60.178834"
         }
-    ])"}};
+    ])"}}};
     HelsinkiTrafficSource source{http};
 
     const Result<std::vector<DirectedSensor>> result = source.fetchSensors();
@@ -62,7 +62,7 @@ TEST(HelsinkiTrafficSource, buildsOneSensorForEachCardinalDirection) {
 }
 
 TEST(HelsinkiTrafficSource, convertsFiveMinuteCountAndSummerLocalTime) {
-    TestHttpClient http{
+    TestHttpClient http{Responses{
         {std::string{kPointUrl}, R"([
             {
                 "id": 62,
@@ -79,7 +79,7 @@ TEST(HelsinkiTrafficSource, convertsFiveMinuteCountAndSummerLocalTime) {
                     {"count": 12, "speed": 31, "time": "2026-07-15T14:05:00"}
                 ]
             }
-        ])"}};
+        ])"}}};
     HelsinkiTrafficSource source{http};
     const TimePoint binStart =
         std::chrono::sys_days{std::chrono::July / 15 / 2026}
@@ -97,7 +97,7 @@ TEST(HelsinkiTrafficSource, convertsFiveMinuteCountAndSummerLocalTime) {
 }
 
 TEST(HelsinkiTrafficSource, skipsObservationsOutsideRequestedBin) {
-    TestHttpClient http{
+    TestHttpClient http{Responses{
         {std::string{kPointUrl}, R"([
             {
                 "id": 62,
@@ -112,7 +112,7 @@ TEST(HelsinkiTrafficSource, skipsObservationsOutsideRequestedBin) {
                     {"count": 8, "speed": 0, "time": "2026-01-15T14:00:00"}
                 ]
             }
-        ])"}};
+        ])"}}};
     HelsinkiTrafficSource source{http};
     const TimeBin bin{
         std::chrono::sys_days{std::chrono::January / 15 / 2026}

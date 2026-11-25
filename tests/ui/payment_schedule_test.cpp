@@ -116,3 +116,30 @@ TEST(ParkingAreaPayment, FilterUsesPaymentTypeAtSelectedTime)
     model.setPaymentTypeFilter(-1);
     EXPECT_EQ(model.rowCount(), 1);
 }
+
+TEST(ParkingAreaValues, InvalidCapacityAndOccupancyAreReportedAsUnknown)
+{
+    ParkingArea area;
+    area.name = "Invalid data";
+    area.polygon.id = "invalid-data";
+    area.polygon.capacity = -5.0;
+    ParkingAreaListModel model;
+    model.setAreas({area});
+    model.setEstimates({{"invalid-data", -1, OccupancyLevel::Unknown, {}}});
+
+    EXPECT_EQ(model.data(model.index(0, 0), ParkingAreaListModel::CapacityRole).toInt(), -1);
+    EXPECT_EQ(model.data(model.index(0, 0), ParkingAreaListModel::ScoreRole).toInt(), -1);
+}
+
+TEST(ParkingAreaValues, OccupancyScoreIsBoundedToContractRange)
+{
+    ParkingArea area;
+    area.name = "Out of range";
+    area.polygon.id = "out-of-range";
+    area.polygon.capacity = 25.0;
+    ParkingAreaListModel model;
+    model.setAreas({area});
+    model.setEstimates({{"out-of-range", 150, OccupancyLevel::LikelyFull, {}}});
+
+    EXPECT_EQ(model.data(model.index(0, 0), ParkingAreaListModel::ScoreRole).toInt(), 100);
+}

@@ -6,10 +6,12 @@
 #include <QStringList>
 #include <QVariantList>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <limits>
 #include <optional>
 #include <unordered_map>
-#include <algorithm>
 
 namespace {
 
@@ -405,10 +407,21 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
         return area.polygon.restrictions
             ? scheduleSummary(*area.polygon.restrictions)
             : QStringLiteral("No schedule provided");
-    case CapacityRole:
-        return area.polygon.capacity ? static_cast<int>(*area.polygon.capacity) : -1;
+    case CapacityRole: {
+        if (!area.polygon.capacity || !std::isfinite(*area.polygon.capacity)
+            || *area.polygon.capacity < 0.0) {
+            return -1;
+        }
+        return static_cast<int>(std::min(
+            *area.polygon.capacity,
+            static_cast<double>(std::numeric_limits<int>::max())));
+    }
     case ScoreRole:
-        return row.estimate ? row.estimate->score : -1;
+        return row.estimate
+            ? (row.estimate->score < 0
+                   ? -1
+                   : std::clamp(row.estimate->score, 0, 100))
+            : -1;
     case LevelRole:
         return static_cast<int>(row.estimate ? row.estimate->level : OccupancyLevel::Unknown);
     case ConfidenceRole:
