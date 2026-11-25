@@ -15,6 +15,7 @@ ApplicationWindow {
     // Set from main.cpp
     required property var mapController
     required property var areaModel
+    required property var facilityModel
     required property var trafficStationModel
     required property var mapLayersModel
     required property var selectionModel
@@ -25,6 +26,8 @@ ApplicationWindow {
 
         anchors.fill: parent
         areaModel: window.areaModel
+        facilityModel: window.facilityModel
+        sourceMode: window.mapController.sourceMode
         trafficStationModel: window.trafficStationModel
         trafficLayerVisible: window.mapLayersModel.trafficVisible
         selectedAreaId: window.selectionModel.selectedAreaId
@@ -32,6 +35,7 @@ ApplicationWindow {
                    ? QtPositioning.coordinate(61.4978, 23.7609)
                    : QtPositioning.coordinate(60.1699, 24.9384)
         onAreaClicked: (areaId) => window.mapController.selectArea(areaId)
+        onFacilityClicked: (facilityId) => window.mapController.selectFacility(facilityId)
     }
 
     Rectangle {
@@ -135,16 +139,34 @@ ApplicationWindow {
                 width: parent.width
                 height: 70
                 areaModel: window.areaModel
+                controller: window.mapController
             }
 
             ParkingAreaList {
                 width: parent.width
                 anchors.topMargin: 2
-                height: parent.height - 155
+                height: window.mapController.sourceMode === "all"
+                        ? (parent.height - (window.mapController.currentCity === "Helsinki" ? 189 : 161)) / 2
+                        : parent.height - (window.mapController.currentCity === "Helsinki" ? 189 : 161)
                 model: window.areaModel
                 selectedAreaId: window.selectionModel.selectedAreaId
+                visible: window.mapController.sourceMode !== "facilities"
                 onAreaSelected: function(areaId) {
                     window.mapController.selectArea(areaId)
+                }
+            }
+
+            ParkingFacilityList {
+                width: parent.width
+                anchors.topMargin: 2
+                height: window.mapController.sourceMode === "all"
+                        ? (parent.height - (window.mapController.currentCity === "Helsinki" ? 189 : 161)) / 2
+                        : parent.height - (window.mapController.currentCity === "Helsinki" ? 189 : 161)
+                model: window.facilityModel
+                selectedFacilityId: window.selectionModel.selectedAreaId
+                visible: window.mapController.sourceMode !== "areas"
+                onFacilitySelected: function(facilityId) {
+                    window.mapController.selectFacility(facilityId)
                 }
             }
         }
@@ -185,8 +207,24 @@ ApplicationWindow {
         width: 294
         height: 560
         visible: window.selectionModel.hasSelection
+                 && !window.selectionModel.selectedArea.isFacility
         area: window.selectionModel.selectedArea
         selectedTime: window.selectionModel.selectedTime
+        onCloseRequested: window.mapController.clearSelection()
+    }
+
+    FacilityDetailsPanel {
+        anchors {
+            top: topBar.bottom
+            right: parent.right
+            topMargin: 38
+            rightMargin: 28
+        }
+        width: 294
+        height: 300
+        visible: window.selectionModel.hasSelection
+                 && window.selectionModel.selectedArea.isFacility === true
+        facility: window.selectionModel.selectedArea
         onCloseRequested: window.mapController.clearSelection()
     }
 

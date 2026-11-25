@@ -1,4 +1,5 @@
 #include "backend/api/parkere_api.hpp"
+#include "backend/adapters/fintraffic_facility_source.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -54,10 +55,12 @@ std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
 
 ParkereAPI::ParkereAPI(IEstimateHistoryStore& history,
                        OccupancyEstimationService& estimationService,
-                       ScoreLevelPolicy levels)
+                       ScoreLevelPolicy levels,
+                       FintrafficFacilitySource* facilities)
     : history_(history),
       estimationService_(estimationService),
-      levels_(levels) {}
+      levels_(levels),
+      facilitySource_(facilities) {}
 
 ParkereAPI::~ParkereAPI() {
     if (updateThread_.joinable())
@@ -78,6 +81,11 @@ std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
         areas.push_back(area);
     }
     return areas;
+}
+
+std::vector<::ParkingFacility> ParkereAPI::parkingFacilities() const {
+    std::lock_guard<std::mutex> lock(areasMutex_);
+    return loadedFacilities_;
 }
 
 std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) const {
@@ -220,6 +228,7 @@ void ParkereAPI::requestUpdate() {
                     } else {
                         const ServiceStatus serviceStatus = estimationService_.status();
                         result.ok = true;
+                        result.parkingDataUpdated = true;
                         result.message =
                             "TMS: " + std::to_string(serviceStatus.localFreshTrafficReadings)
                             + " local fresh; used by "
@@ -232,7 +241,19 @@ void ParkereAPI::requestUpdate() {
                             result.message += "; limited: " + *serviceStatus.lastError;
                     }
                 }
+                if (facilitySource_) {
+                    const auto facilities = facilitySource_->fetchFacilities();
+                    if (facilities.ok()) {
+                        std::lock_guard<std::mutex> lock(areasMutex_);
+                        loadedFacilities_ = *facilities.value();
+                    } else {
+                        result.ok = false;
+                        result.message = "Fintraffic: " + facilities.error()->message
+                            + "; " + result.message;
+                    }
+                }
             } catch (const std::exception& error) {
+                result.ok = false;
                 result.message = error.what();
             }
 

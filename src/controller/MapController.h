@@ -12,6 +12,7 @@
 #include <QString>
 
 class ParkingAreaListModel;
+class ParkingFacilityListModel;
 class SelectionModel;
 class StatusModel;
 class TrafficStationListModel;
@@ -24,6 +25,7 @@ public:
     MapController(IParkereAPI& api,
                   ICitySelector& citySelector,
                   ParkingAreaListModel& areas,
+                  ParkingFacilityListModel& facilities,
                   SelectionModel& selection,
                   StatusModel& status,
                   TrafficStationListModel& trafficStations,
@@ -34,15 +36,21 @@ public:
     void start();
 
     Q_INVOKABLE void selectArea(const QString& areaId);
+    Q_INVOKABLE void selectFacility(const QString& facilityId);
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void setSelectedTime(const QDateTime& time);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void setTrafficLayerVisible(bool visible);
+    Q_INVOKABLE void setSourceMode(const QString& mode);
     Q_INVOKABLE void setCity(const QString& city);
 
     Q_PROPERTY(QString currentCity READ currentCity NOTIFY currentCityChanged)
     QString currentCity() const { return currentCity_; }
     Q_SIGNAL void currentCityChanged();
+
+    Q_PROPERTY(QString sourceMode READ sourceMode NOTIFY sourceModeChanged)
+    QString sourceMode() const { return sourceMode_; }
+    Q_SIGNAL void sourceModeChanged();
 
 private:
     void onUpdateFinished(const DataStatus& status);
@@ -56,9 +64,11 @@ private:
     IParkereAPI& api_;
     ICitySelector& citySelector_;
     ParkingAreaListModel& areas_;
+    ParkingFacilityListModel& facilities_;
     SelectionModel& selection_;
     StatusModel& status_;
     TrafficStationListModel& trafficStations_;
     MapLayersModel& mapLayers_;
     QString currentCity_{"Helsinki"};
+    QString sourceMode_{"all"};
 };

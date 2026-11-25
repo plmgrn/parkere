@@ -28,12 +28,15 @@ add_subdirectory(backend)
 qt_add_executable(parkere
     main.cpp
     model/ParkingTypes.h
+    model/ParkingFacility.h
     model/IParkereAPI.h
     model/ICitySelector.h
     model/MockParkereAPI.h
     model/MockParkereAPI.cpp
     model/ParkingAreaListModel.h
     model/ParkingAreaListModel.cpp
+    model/ParkingFacilityListModel.h
+    model/ParkingFacilityListModel.cpp
     model/TrafficStationListModel.h
     model/TrafficStationListModel.cpp
     model/MapLayersModel.h
@@ -59,9 +62,11 @@ qt_add_qml_module(parkere
         view/Main.qml
         view/ParkingMap.qml
         view/ParkingAreaList.qml
+        view/ParkingFacilityList.qml
         view/FilterPanel.qml
         view/ControlBar.qml
         view/AreaDetailsPanel.qml
+        view/FacilityDetailsPanel.qml
         view/StatusBanner.qml
 )
 

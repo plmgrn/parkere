@@ -10,6 +10,7 @@ add_library(parkere_backend STATIC
     app/occupancy_estimation_service.cpp
     adapters/helsinki_polygon_source.cpp
     adapters/helsinki_traffic_source.cpp
+    adapters/fintraffic_facility_source.cpp
     adapters/holiday_day_context_provider.cpp
     api/parkere_api.cpp
     api/city_parkere_api.cpp

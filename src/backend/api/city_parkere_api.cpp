@@ -22,6 +22,10 @@ std::vector<::ParkingArea> CityParkereAPI::parkingAreas() const {
     return active().parkingAreas();
 }
 
+std::vector<::ParkingFacility> CityParkereAPI::parkingFacilities() const {
+    return active().parkingFacilities();
+}
+
 std::vector<::TrafficStation> CityParkereAPI::trafficStations(::TimePoint time) const {
     return active().trafficStations(time);
 }
