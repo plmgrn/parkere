@@ -21,7 +21,7 @@ public:
     virtual ~IClock() = default;
 
     /** @brief Gets the current time. @return Current time with second resolution. */
-    virtual TimePoint now() const = 0;
+    [[nodiscard]] virtual TimePoint now() const = 0;
 };
 
 } // namespace parkere::backend

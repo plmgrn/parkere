@@ -25,7 +25,7 @@ public:
      * @brief Checks whether the traffic layer is visible.
      * @return True when the traffic layer is visible.
      */
-    bool trafficVisible() const;
+    [[nodiscard]] bool trafficVisible() const;
 
     /**
      * @brief Sets traffic-layer visibility.

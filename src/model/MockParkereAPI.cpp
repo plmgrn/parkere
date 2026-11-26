@@ -8,6 +8,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <ctime>
@@ -32,7 +33,7 @@ struct AreaSpec {
 };
 
 // Rough locations of parking areas in Tampere city centre.
-const AreaSpec kAreas[] = {
+const auto kAreas = std::to_array<AreaSpec>({
     {"hameenkatu", "Hämeenkatu", "Zone 1", PaymentType::Paid, 60,
      61.4983, 23.7655, 0.00018, 0.0022, 15, true},
     {"kauppahalli", "Kauppahalli", "Zone 1", PaymentType::Paid, 45,
@@ -50,7 +51,7 @@ const AreaSpec kAreas[] = {
     // No estimate, so that the Unknown level can be tested
     {"nasilinna", "Näsilinna", "Zone 3", PaymentType::ParkingDisc, 25,
      61.5052, 23.7570, 0.00030, 0.0010, -20, false},
-};
+});
 
 /**
  * @brief Configures one mock traffic station.
@@ -64,21 +65,21 @@ struct StationSpec {
 };
 
 // Traffic measurement stations on the main roads leading to the centre.
-const StationSpec kStations[] = {
+const auto kStations = std::to_array<StationSpec>({
     {"tms-hatanpaa", "Hatanpään valtatie", 61.4875, 23.7705, 1.2},
     {"tms-paasikiventie", "Paasikiventie", 61.5065, 23.7480, 1.0},
     {"tms-teiskontie", "Teiskontie", 61.5005, 23.7920, 0.9},
     {"tms-pispala", "Pispalan valtatie", 61.5020, 23.7310, 0.8},
-};
+});
 
 // Typical demand by hour: weekdays are busy during working hours,
 // Saturdays in the afternoon and Sundays are quiet.
-const int kWeekdayProfile[24] = {15, 12, 10, 10, 10, 15, 25, 45, 62, 70, 74, 76,
-                                 76, 75, 72, 70, 66, 60, 52, 45, 38, 30, 24, 18};
-const int kSaturdayProfile[24] = {22, 18, 15, 12, 10, 10, 12, 18, 28, 40, 52, 64,
-                                  72, 76, 76, 72, 64, 55, 48, 44, 40, 36, 32, 26};
-const int kSundayProfile[24] = {22, 18, 15, 12, 10, 10, 10, 12, 18, 26, 36, 44,
-                                48, 50, 50, 46, 40, 34, 30, 26, 22, 18, 15, 12};
+const std::array<int, 24> kWeekdayProfile = {15, 12, 10, 10, 10, 15, 25, 45, 62, 70, 74, 76,
+                                             76, 75, 72, 70, 66, 60, 52, 45, 38, 30, 24, 18};
+const std::array<int, 24> kSaturdayProfile = {22, 18, 15, 12, 10, 10, 12, 18, 28, 40, 52, 64,
+                                              72, 76, 76, 72, 64, 55, 48, 44, 40, 36, 32, 26};
+const std::array<int, 24> kSundayProfile = {22, 18, 15, 12, 10, 10, 10, 12, 18, 26, 36, 44,
+                                            48, 50, 50, 46, 40, 34, 30, 26, 22, 18, 15, 12};
 
 const int kRainBonus = 8;
 

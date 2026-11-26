@@ -30,25 +30,25 @@ public:
      * @brief Checks whether an update is in progress.
      * @return True while loading.
      */
-    bool loading() const;
+    [[nodiscard]] bool loading() const;
 
     /**
      * @brief Checks whether the last update failed.
      * @return True when the last result was an error.
      */
-    bool hasError() const;
+    [[nodiscard]] bool hasError() const;
 
     /**
      * @brief Gets the latest status message.
      * @return The message.
      */
-    QString message() const;
+    [[nodiscard]] QString message() const;
 
     /**
      * @brief Gets the time of the last successful update.
      * @return The local date and time, or an invalid value if none succeeded.
      */
-    QDateTime lastUpdated() const;   // Time of the last successful update
+    [[nodiscard]] QDateTime lastUpdated() const;   // Time of the last successful update
 
     /**
      * @brief Marks the Model as loading.

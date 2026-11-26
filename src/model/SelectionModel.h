@@ -31,25 +31,25 @@ public:
      * @brief Gets the selected area's identifier.
      * @return The identifier, or an empty string when nothing is selected.
      */
-    QString selectedAreaId() const;
+    [[nodiscard]] QString selectedAreaId() const;
 
     /**
      * @brief Gets the selected area's QML role map.
      * @return The area or facility values.
      */
-    QVariantMap selectedArea() const;   // Same fields as ParkingAreaListModel roles
+    [[nodiscard]] QVariantMap selectedArea() const;   // Same fields as ParkingAreaListModel roles
 
     /**
      * @brief Checks whether an area or facility is selected.
      * @return True when the selection identifier is nonempty.
      */
-    bool hasSelection() const;
+    [[nodiscard]] bool hasSelection() const;
 
     /**
      * @brief Gets the selected time.
      * @return The selected date and time.
      */
-    QDateTime selectedTime() const;
+    [[nodiscard]] QDateTime selectedTime() const;
 
     /**
      * @brief Updates the selected area and its QML values.

@@ -27,7 +27,7 @@ public:
      * @param polygons Polygons providing the capacity used for the score.
      * @return Snapshot whose polygons with missing or zero capacity have no score.
      */
-    BinSnapshot project(
+    [[nodiscard]] BinSnapshot project(
         const std::vector<::parkere::math::estimation::PolygonEstimate>& estimates,
         const std::vector<ParkingPolygon>& polygons) const;
 };

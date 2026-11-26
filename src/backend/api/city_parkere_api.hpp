@@ -36,20 +36,20 @@ public:
      * @brief Gets all parking areas for the selected city.
      * @return The selected city's parking areas.
      */
-    std::vector<::ParkingArea> parkingAreas() const override;
+    [[nodiscard]] std::vector<::ParkingArea> parkingAreas() const override;
 
     /**
      * @brief Gets parking facilities for the selected city.
      * @return The selected city's parking facilities.
      */
-    std::vector<::ParkingFacility> parkingFacilities() const override;
+    [[nodiscard]] std::vector<::ParkingFacility> parkingFacilities() const override;
 
     /**
      * @brief Gets traffic stations for the selected city at a time.
      * @param time Requested time.
      * @return The selected city's traffic stations.
      */
-    std::vector<::TrafficStation> trafficStations(::TimePoint time) const override;
+    [[nodiscard]] std::vector<::TrafficStation> trafficStations(::TimePoint time) const override;
 
     /**
      * @brief Gets an occupancy estimate for the selected city.
@@ -57,8 +57,8 @@ public:
      * @param time Requested time.
      * @return The estimate, or empty when unavailable.
      */
-    std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
-                                                   ::TimePoint time) const override;
+    [[nodiscard]] std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
+                                                                 ::TimePoint time) const override;
 
     /**
      * @brief Gets an area's daily profile for the selected city.
@@ -66,7 +66,7 @@ public:
      * @param date A moment in the requested day.
      * @return The profile, or an empty profile when unavailable.
      */
-    ::DailyProfile dailyProfile(const std::string& areaId, ::TimePoint date) const override;
+    [[nodiscard]] ::DailyProfile dailyProfile(const std::string& areaId, ::TimePoint date) const override;
 
     /**
      * @brief Requests an update from the selected city API.
@@ -89,7 +89,7 @@ private:
      * @brief Gets the API selected at the time of this call.
      * @return The selected API by reference.
      */
-    IParkereAPI& active() const;
+    [[nodiscard]] IParkereAPI& active() const;
 
     /**
      * @brief Forwards a selected city's update to a snapshot of registered listeners.

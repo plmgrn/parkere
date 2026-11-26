@@ -130,7 +130,7 @@ Result<std::vector<ParkingFacilityData>> FintrafficFacilitySource::fetchFaciliti
             if (!item.is_object() || !item.contains("id") || !item["id"].is_number_integer())
                 return Error{Error::Code::InvalidArgument, "Fintraffic facility ID is invalid"};
             const int id = item["id"].get<int>();
-            if (!selectedIds.count(id) || item.value("type", std::string{}) != "CAR")
+            if (!selectedIds.contains(id) || item.value("type", std::string{}) != "CAR")
                 continue;
             const auto& geometry = item.at("location");
             const auto& box = geometry.at("bbox");

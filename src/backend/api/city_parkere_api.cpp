@@ -38,12 +38,12 @@ void CityParkereAPI::setCity(const std::string& city) {
     if (city != "Helsinki" && city != "Tampere")
         return;
 
-    std::lock_guard<std::mutex> lock(listenerState_->mutex);
+    const std::lock_guard<std::mutex> lock(listenerState_->mutex);
     listenerState_->city = city;
 }
 
 IParkereAPI& CityParkereAPI::active() const {
-    std::lock_guard<std::mutex> lock(listenerState_->mutex);
+    const std::lock_guard<std::mutex> lock(listenerState_->mutex);
     return listenerState_->city == "Tampere" ? tampere_ : helsinki_;
 }
 
@@ -78,7 +78,7 @@ void CityParkereAPI::addUpdateListener(UpdateListener listener) {
         return;
     }
 
-    std::lock_guard<std::mutex> lock(listenerState_->mutex);
+    const std::lock_guard<std::mutex> lock(listenerState_->mutex);
     listenerState_->listeners.push_back(std::move(listener));
 }
 
@@ -91,7 +91,7 @@ void CityParkereAPI::dispatchListenerCallbacks(const std::weak_ptr<ListenerState
 
     std::vector<UpdateListener> listeners;
     {
-        std::lock_guard<std::mutex> lock(state->mutex);
+        const std::lock_guard<std::mutex> lock(state->mutex);
         if (state->city != city)
             return;
         listeners = state->listeners;

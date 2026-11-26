@@ -107,7 +107,7 @@ std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
         return std::nullopt;
 
     const int score = static_cast<int>(std::lround(*polygon.score));
-    const auto level = levels.levelFor(*polygon.score);
+    const auto level = levels.levelFor(polygon.score);
     const double confidence = confidenceFor(sourceTime, std::chrono::system_clock::now());
     return ::OccupancyEstimate{areaId, score, toUiLevel(level), time, sourceTime, confidence};
 }
@@ -129,7 +129,7 @@ ParkereAPI::~ParkereAPI() {
 }
 
 std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
-    std::lock_guard<std::mutex> lock(areasMutex_);
+    const std::lock_guard<std::mutex> lock(areasMutex_);
 
     std::vector<::ParkingArea> areas;
     areas.reserve(loadedAreas_.size());
@@ -144,7 +144,7 @@ std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
 }
 
 std::vector<::ParkingFacility> ParkereAPI::parkingFacilities() const {
-    std::lock_guard<std::mutex> lock(areasMutex_);
+    const std::lock_guard<std::mutex> lock(areasMutex_);
     return loadedFacilities_;
 }
 
@@ -302,7 +302,7 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
 void ParkereAPI::requestUpdate() {
     std::thread completedThread;
     {
-        std::lock_guard<std::mutex> lock(updateMutex_);
+        const std::lock_guard<std::mutex> lock(updateMutex_);
         if (updateInProgress_)
             return;
         if (updateThread_.joinable())
@@ -313,14 +313,14 @@ void ParkereAPI::requestUpdate() {
         completedThread.join();
 
     {
-        std::lock_guard<std::mutex> lock(updateMutex_);
+        const std::lock_guard<std::mutex> lock(updateMutex_);
         updateThread_ = std::thread([this]() {
             DataStatus result{false, "Estimation update failed"};
             try {
                 if (!initialized_) {
                     const Status initialization = estimationService_.initialize();
                     {
-                        std::lock_guard<std::mutex> lock(areasMutex_);
+                        const std::lock_guard<std::mutex> lock(areasMutex_);
                         loadedAreas_ = estimationService_.areas();
                     }
                     if (!initialization.ok()) {
@@ -353,7 +353,7 @@ void ParkereAPI::requestUpdate() {
                 if (facilitySource_) {
                     const auto facilities = facilitySource_->fetchFacilities();
                     if (facilities.ok()) {
-                        std::lock_guard<std::mutex> lock(areasMutex_);
+                        const std::lock_guard<std::mutex> lock(areasMutex_);
                         loadedFacilities_ = *facilities.value();
                     } else {
                         result.ok = false;
@@ -367,7 +367,7 @@ void ParkereAPI::requestUpdate() {
             }
 
             notifyListeners(result);
-            std::lock_guard<std::mutex> lock(updateMutex_);
+            const std::lock_guard<std::mutex> lock(updateMutex_);
             updateInProgress_ = false;
         });
     }
@@ -379,14 +379,14 @@ void ParkereAPI::addUpdateListener(UpdateListener listener) {
         return;
     }
 
-    std::lock_guard<std::mutex> lock(listenersMutex_);
+    const std::lock_guard<std::mutex> lock(listenersMutex_);
     listeners_.push_back(std::move(listener));
 }
 
 void ParkereAPI::notifyListeners(const DataStatus& status) {
     std::vector<UpdateListener> listeners;
     {
-        std::lock_guard<std::mutex> lock(listenersMutex_);
+        const std::lock_guard<std::mutex> lock(listenersMutex_);
         listeners = listeners_;
     }
     for (const auto& listener : listeners) {

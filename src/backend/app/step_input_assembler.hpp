@@ -25,9 +25,9 @@ public:
      * @param dayType local day type of the bin
      * @return The assembled engine input.
      */
-    StepInput assemble(std::vector<RawFlowObservation> observations,
-                       const TimeBin& bin,
-                       DayType dayType) const;
+    [[nodiscard]] StepInput assemble(std::vector<RawFlowObservation> observations,
+                                     const TimeBin& bin,
+                                     DayType dayType) const;
 };
 
 } // namespace parkere::backend

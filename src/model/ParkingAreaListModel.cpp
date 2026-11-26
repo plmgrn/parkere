@@ -547,7 +547,7 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
         case HelsinkiResidentPermitRole: value = &info.residentPermit; break;
         default: break;
         }
-        return value && *value ? QString::fromStdString(**value) : QString();
+        return value != nullptr && *value ? QString::fromStdString(**value) : QString();
     }
     default:
         return {};

@@ -2,11 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace parkere::math::geo {
 namespace {
 
-constexpr double pi = 3.14159265358979323846;
 constexpr double earthRadiusMeters = 6371000.0;
 
 /**
@@ -15,7 +15,7 @@ constexpr double earthRadiusMeters = 6371000.0;
  * @return The angle in radians.
  */
 [[nodiscard]] double toRadians(double degrees) {
-    return degrees * pi / 180.0;
+    return degrees * std::numbers::pi / 180.0;
 }
 
 }  // namespace
@@ -47,7 +47,7 @@ common::Degrees bearingDegrees(
     const double y = std::sin(deltaLon) * std::cos(latB);
     const double x = std::cos(latA) * std::sin(latB)
         - std::sin(latA) * std::cos(latB) * std::cos(deltaLon);
-    const double bearing = std::atan2(y, x) * 180.0 / pi;
+    const double bearing = std::atan2(y, x) * 180.0 / std::numbers::pi;
     const double normalized = std::fmod(bearing + 360.0, 360.0);
 
     return common::Degrees(normalized);

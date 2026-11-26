@@ -27,20 +27,20 @@ public:
      * @brief Gets the mock parking areas.
      * @return The configured areas.
      */
-    std::vector<ParkingArea> parkingAreas() const override;
+    [[nodiscard]] std::vector<ParkingArea> parkingAreas() const override;
 
     /**
      * @brief Gets mock parking facilities.
      * @return An empty vector; this mock has no facility data.
      */
-    std::vector<ParkingFacility> parkingFacilities() const override { return {}; }
+    [[nodiscard]] std::vector<ParkingFacility> parkingFacilities() const override { return {}; }
 
     /**
      * @brief Gets mock traffic stations at a time.
      * @param time The requested time.
      * @return The stations with generated volumes.
      */
-    std::vector<TrafficStation> trafficStations(TimePoint time) const override;
+    [[nodiscard]] std::vector<TrafficStation> trafficStations(TimePoint time) const override;
 
     /**
      * @brief Gets an area's mock occupancy estimate.
@@ -48,8 +48,8 @@ public:
      * @param time The requested time.
      * @return The estimate, or an empty optional if unavailable.
      */
-    std::optional<OccupancyEstimate> estimateFor(const std::string& areaId,
-                                                 TimePoint time) const override;
+    [[nodiscard]] std::optional<OccupancyEstimate> estimateFor(const std::string& areaId,
+                                                               TimePoint time) const override;
 
     /**
      * @brief Gets the mock hourly profile for a local calendar day.
@@ -57,7 +57,7 @@ public:
      * @param date Any moment in the requested day.
      * @return The profile, or one with no hours if unavailable.
      */
-    DailyProfile dailyProfile(const std::string& areaId, TimePoint date) const override;
+    [[nodiscard]] DailyProfile dailyProfile(const std::string& areaId, TimePoint date) const override;
 
     /**
      * @brief Schedules an asynchronous mock update.
@@ -97,7 +97,7 @@ private:
      * @param areaId The parking-area identifier.
      * @return Its index, or -1 if it is unknown.
      */
-    int areaIndex(const std::string& areaId) const;
+    [[nodiscard]] int areaIndex(const std::string& areaId) const;
 
     /**
      * @brief Calculates a station's mock traffic volume.
@@ -107,7 +107,7 @@ private:
      * @param hour The local hour, from 0 to 23.
      * @return The volume in vehicles per hour.
      */
-    int stationVolume(int stationIndex, int weekday, int dayKey, int hour) const;
+    [[nodiscard]] int stationVolume(int stationIndex, int weekday, int dayKey, int hour) const;
 
     /**
      * @brief Calculates an area's mock occupancy score.
@@ -117,7 +117,7 @@ private:
      * @param hour The local hour, from 0 to 23.
      * @return The score in the range 0 to 100.
      */
-    int areaScore(int index, int weekday, int dayKey, int hour) const;
+    [[nodiscard]] int areaScore(int index, int weekday, int dayKey, int hour) const;
 
     std::vector<ParkingArea> areas_;
     std::vector<AreaProfile> profiles_;

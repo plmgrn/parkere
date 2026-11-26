@@ -97,12 +97,7 @@ namespace parkere::math::traffic {
          * the mean; whether this fits the source data remains unverified.
          */
         stats::Gaussian countDistribution(double meanCount) {
-            stats::Gaussian g;
-
-            g.mean     = meanCount; //expected vehicles in the bin
-            g.variance = meanCount; //Poisson assumption: variance equals the mean
-
-            return g;
+            return {meanCount, meanCount};
         }
 
         /**
@@ -113,20 +108,8 @@ namespace parkere::math::traffic {
          */
         FlowObservation toCount(const RawFlowObservation& obs,
                                 const timebase::TimeBin& bin) {
-            FlowObservation out;
-
-            //identity of the measurement point is carried over unchanged
-            out.sensorId  = obs.sensorId;
-            out.direction = obs.direction;
-            out.bin       = bin;
-
-            //the only real math here: rate per hour scaled by the bin length in hours
-            out.vehicles = countDistribution(rateOf(obs) * binLengthHours(bin));
-
-            //quality is not judged here, downstream weighting decides what to do with it
-            out.quality = obs.quality;
-
-            return out;
+            return {obs.sensorId, obs.direction, bin,
+                    countDistribution(rateOf(obs) * binLengthHours(bin)), obs.quality};
         }
 
     }  // namespace

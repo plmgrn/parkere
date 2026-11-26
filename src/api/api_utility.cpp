@@ -14,7 +14,7 @@ HTTPClientParams::HTTPClientParams(std::string base_url, httplib::Headers defaul
 httplib::Client create_http_client(HTTPClientParams params)
 {
     httplib::Client client(params.base_url);
-    client.set_default_headers(params.default_headers);
+    client.set_default_headers(std::move(params.default_headers));
     return client;
 }
 

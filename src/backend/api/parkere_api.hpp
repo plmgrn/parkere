@@ -46,20 +46,20 @@ public:
      * @brief Gets all loaded parking areas.
      * @return A copy of the loaded areas.
      */
-    std::vector<::ParkingArea> parkingAreas() const override;
+    [[nodiscard]] std::vector<::ParkingArea> parkingAreas() const override;
 
     /**
      * @brief Gets the latest loaded parking facilities.
      * @return A copy of the loaded facilities.
      */
-    std::vector<::ParkingFacility> parkingFacilities() const override;
+    [[nodiscard]] std::vector<::ParkingFacility> parkingFacilities() const override;
 
     /**
      * @brief Gets traffic stations and their volumes at a time.
      * @param time Requested time.
      * @return The matching traffic stations.
      */
-    std::vector<::TrafficStation> trafficStations(::TimePoint time) const override;
+    [[nodiscard]] std::vector<::TrafficStation> trafficStations(::TimePoint time) const override;
 
     /**
      * @brief Gets an area's occupancy estimate at a time.
@@ -67,8 +67,8 @@ public:
      * @param time Requested time.
      * @return The estimate, or empty when unavailable.
      */
-    std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
-                                                   ::TimePoint time) const override;
+    [[nodiscard]] std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
+                                                                 ::TimePoint time) const override;
 
     /**
      * @brief Gets hourly profile data for a local calendar day.
@@ -79,7 +79,7 @@ public:
      * Repeated daylight-saving hours share one hour value; precipitation is zero
      * until a weather source is connected.
      */
-    ::DailyProfile dailyProfile(const std::string& areaId, ::TimePoint date) const override;
+    [[nodiscard]] ::DailyProfile dailyProfile(const std::string& areaId, ::TimePoint date) const override;
 
     /**
      * @brief Starts an asynchronous update unless one is already in progress.

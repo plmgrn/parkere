@@ -32,13 +32,13 @@ public:
      * @brief Gets the number of visible parking areas.
      * @return The visible row count.
      */
-    int count() const;
+    [[nodiscard]] int count() const;
 
     /**
      * @brief Gets the available parking-zone options.
      * @return The sorted zone labels, including "All zones".
      */
-    QStringList zoneOptions() const;
+    [[nodiscard]] QStringList zoneOptions() const;
 
     /**
      * @brief Sets the text filter.
@@ -72,7 +72,7 @@ protected:
      * @param sourceParent The source row's parent index.
      * @return True when the row matches every active filter.
      */
-    bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
+    [[nodiscard]] bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
 
 private:
     /** @brief Rebuilds the zone options after the source model changes. */
