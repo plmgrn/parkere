@@ -26,6 +26,7 @@ public:
         PaymentTypeRole,   // int: 0 = Paid, 1 = ParkingDisc, 2 = Free, 3 = Unknown
         PaymentScheduleRole,
         CapacityRole,      // int, -1 if unknown
+        MaximumStayRole,
         ScoreRole,         // int 0-100, -1 if there is no estimate
         LevelRole,         // int in OccupancyLevel order: 0 = Unknown ... 3 = LikelyFull
         ConfidenceRole,    // double 0-1, -1 if not computed

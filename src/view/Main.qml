@@ -204,7 +204,6 @@ ApplicationWindow {
         visible: window.selectionModel.hasSelection
                  && !window.selectionModel.selectedArea.isFacility
         area: window.selectionModel.selectedArea
-        selectedTime: window.selectionModel.selectedTime
         onCloseRequested: window.mapController.clearSelection()
     }
 
