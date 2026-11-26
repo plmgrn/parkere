@@ -1,21 +1,31 @@
+/**
+ * @file time_bin.hpp
+ * @brief Defines fixed time intervals.
+ */
+
 #pragma once
 
 #include <chrono>
 
 namespace parkere::math::timebase {
 
-/** Represents a fixed time interval with a start and duration. */
+/**
+ * @brief Represents a fixed time interval with a start and duration.
+ */
 struct TimeBin {
     std::chrono::sys_seconds start;
     std::chrono::seconds length;
 
-    /** @return The exclusive end of the interval. */
+    /**
+     * @brief Returns the exclusive end of the interval.
+     * @return The timestamp immediately after the interval.
+     */
     [[nodiscard]] std::chrono::sys_seconds end() const {
         return start + length;
     }
 
     /**
-     * Reports whether t is in the half-open interval [start, end).
+     * @brief Reports whether a timestamp is in the half-open interval [start, end).
      * @param t The timestamp to check.
      * @return True if t is in [start, end).
      */
