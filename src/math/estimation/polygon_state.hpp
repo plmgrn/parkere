@@ -1,3 +1,8 @@
+/**
+ * @file polygon_state.hpp
+ * @brief Declares the cumulative state of one parking polygon.
+ */
+
 #pragma once
 
 #include "stats/gaussian.hpp"
@@ -6,9 +11,13 @@
 
 namespace parkere::math::estimation {
 
-/** Stores the cumulative net vehicle change for one polygon. */
+/**
+ * @brief Stores cumulative net vehicle change for one polygon.
+ */
 struct PolygonState {
+    /** @brief Identifier of the parking polygon. */
     std::string polygonId;
+    /** @brief Cumulative net vehicle change represented as a Gaussian. */
     stats::Gaussian cumulativeNet;
 };
 
