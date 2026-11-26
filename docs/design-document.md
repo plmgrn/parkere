@@ -226,7 +226,7 @@ When the UI calls `requestUpdate()`, `ParkereAPI` starts a background thread. On
 
 `ScoreLevelPolicy` turns a score into a backend occupancy level (`Low`, `Medium`, `High`, `Full`, with thresholds 40, 70 and 92). `ParkereAPI` converts these into the UI levels (`LikelyFree`, `FillingUp`, `LikelyFull`).
 
-The adapters implement the ports, and all of them except `SystemClock` fetch their data through `IHttpClient`. `HelsinkiTrafficSource` implements two ports (`ISensorCatalog` and `IFlowSource`). `HelsinkiFlowSource` also implements `IFlowSource` but is not wired in `main.cpp`. `FintrafficFacilitySource` has no port, and `ParkereAPI` uses it directly.
+The adapters implement the ports, and all of them except `SystemClock` fetch their data through `IHttpClient`. `HelsinkiTrafficSource` implements two ports (`ISensorCatalog` and `IFlowSource`). `FintrafficFacilitySource` has no port, and `ParkereAPI` uses it directly.
 
 #### 5.3.3 Class diagram of Math library
 The math library consists of multiple interfaces and solutions, forming a comprehensive library for all necessary calculations.
@@ -357,7 +357,7 @@ The table lists each interface, where it is defined, which component requires it
 | `IEstimateHistoryStore` | `backend/history/` | `OccupancyEstimationService` (writes), `ParkereAPI` (reads) | `InMemoryEstimateHistory` | `BinSnapshot` |
 | `IPolygonSource` | `backend/ports/` | `OccupancyEstimationService` | `TamperePolygonSource`, `HelsinkiPolygonSource` | `ParkingPolygon` |
 | `ISensorCatalog` | `backend/ports/` | `OccupancyEstimationService` | `DigitrafficSensorCatalog`, `HelsinkiTrafficSource` | `DirectedSensor` |
-| `IFlowSource` | `backend/ports/` | `OccupancyEstimationService` | `DigitrafficFlowSource`, `HelsinkiTrafficSource`, (`HelsinkiFlowSource`) | `RawFlowObservation` |
+| `IFlowSource` | `backend/ports/` | `OccupancyEstimationService` | `DigitrafficFlowSource`, `HelsinkiTrafficSource` | `RawFlowObservation` |
 | `IDayContextProvider` | `backend/ports/` | `OccupancyEstimationService` | `HolidayDayContextProvider` | `DayType` |
 | `IClock` | `backend/ports/` | `OccupancyEstimationService` | `SystemClock` | Current time |
 | `IHttpClient` | `backend/ports/` | Adapters | `HttplibHttpClient` | HTTP response body as text |
@@ -524,14 +524,17 @@ sequenceDiagram
 ## 8. Self-evaluation
 | Feature | Status  |
 |---|---|
-| OSM map of Tampere city centre | Done |
-| Data types, `IParkereAPI` and `MockParkereAPI` | Done |
-| `ParkingAreaListModel` and parking areas as polygons on the map | Done |
-| `SelectionModel`, `MapController` and `AreaDetailsPanel` | Done |
-| `StatusModel` and `StatusBanner` | Model done, banner missing |
-| `ControlBar` and changing the date and time | Done (but date picker currently not working) |
-| Filtering, traffic layer and occupancy chart | Designed, not started |
-| Math library | Initial logic and wiring done. Improvement and using actual API data missing |
+| OSM map of Helsinki and Tampere, city selection | Done |
+| Parking areas as polygons on the map | Done |
+| Area details: payment type, paid hours, maximum parking time, permit | Done |
+| Parking facilities and their free spaces | Done |
+| Filtering by name, zone and payment type | Done |
+| Traffic layer | Done |
+| Loading and error status | Done |
+| Occupancy estimate | Done, but not fully reliable |
+| Changing the date and time | Done, but if there is no estimate for the selected time, the latest estimate is shown |
+| Weather data | Not done |
+| Daily occupancy chart | Not done |
 
 ### 8.1 Sticking to the original design
 The UI was implemented according to the MVC design described in section 5. The classes were named as planned, and the dependency rules hold in the code. 
@@ -551,8 +554,11 @@ In addition there was unit testing created for the library.
 
 For the math library the feature implementation has proceeded incrementally, starting from basic formulations and classes to creating more of the necessary logic components and formulas needed for the estimations.
 
-### 8.3 Anticipated changes for the remaining features
+### 8.3 Changes to the original design
 
-The traffic light API is currently not providing data, with a return code of 200, but without any data from the measurement points. If this is still the case in the future, a new solution is going to be necessary.
-
-For the math library, there might be changes to come depending on multiple factors. Different factors include, status of APIs, possibilities of using a database, along with any observed issues with the estimations when using real data.
+- **Helsinki.** The Tampere traffic-light API returned no measurement data, so Tampere has no working live data on vehicle counts. Helsinki has such data, so Helsinki was added as a second city.
+- **Backend structure.** The single `DataSource` interface (Strategy pattern) was split into several smaller port interfaces, one for each kind of data (section 5.1).
+- **Weather data and daily chart.** Not implemented, because there was not enough time.
+- **Occupancy estimate.** There was not enough time to make the estimate fully reliable. It is still shown, but it became a smaller part of the application. The UI focuses on other information about the areas, such as payment type, paid hours and maximum parking time.
+- **Filtering.** There is no separate `ParkingAreaFilterModel`. Filtering is done in `ParkingAreaListModel`.
+- **MockParkereAPI.** It only provided test data and was used to build the UI at the start. It is no longer used, because the UI now uses the real backend.
