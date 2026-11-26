@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file parkere_api.hpp
+ * @brief Declares the real UI-facing parking API implementation.
+ */
+
 #include "backend/app/score_level_policy.hpp"
 #include "backend/app/occupancy_estimation_service.hpp"
 #include "backend/history/i_estimate_history_store.hpp"
@@ -15,29 +20,86 @@ namespace parkere::backend {
 class FintrafficFacilitySource;
 
 /**
- * @brief Real implementation of the UI-facing IParkereAPI.
- *
- * Serves the UI from the history store and topology initialized by the service.
- * It never touches the engine, so UI queries cannot disturb the estimation state.
+ * @brief Serves the UI from estimate history and initialized topology.
+ * @note The history store and estimation service must outlive this API.
+ * The API's update worker is joined during destruction.
  */
 class ParkereAPI final : public IParkereAPI {
 public:
+    /**
+     * @brief Creates the API with its data providers.
+     * @param history Read-only estimate history.
+     * @param estimationService Service that initializes and advances estimates.
+     * @param levels Policy mapping backend scores to UI occupancy levels.
+     * @param facilities Optional facility source, which must outlive this API.
+     */
     ParkereAPI(IEstimateHistoryStore& history,
                OccupancyEstimationService& estimationService,
                ScoreLevelPolicy levels,
                FintrafficFacilitySource* facilities = nullptr);
+
+    /**
+     * @brief Joins the update worker before destroying the API.
+     */
     ~ParkereAPI() override;
 
+    /**
+     * @brief Gets all loaded parking areas.
+     * @return A copy of the loaded areas.
+     */
     std::vector<::ParkingArea> parkingAreas() const override;
+
+    /**
+     * @brief Gets the latest loaded parking facilities.
+     * @return A copy of the loaded facilities.
+     */
     std::vector<::ParkingFacility> parkingFacilities() const override;
+
+    /**
+     * @brief Gets traffic stations and their volumes at a time.
+     * @param time Requested time.
+     * @return The matching traffic stations.
+     */
     std::vector<::TrafficStation> trafficStations(::TimePoint time) const override;
+
+    /**
+     * @brief Gets an area's occupancy estimate at a time.
+     * @param areaId Parking-area identifier.
+     * @param time Requested time.
+     * @return The estimate, or empty when unavailable.
+     */
     std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
                                                    ::TimePoint time) const override;
+
+    /**
+     * @brief Gets hourly profile data for a local calendar day.
+     * @param areaId Parking-area identifier.
+     * @param date A moment in the requested local day.
+     * @return Available hourly points for the area.
+     * @note Snapshot values are duration-weighted by their local-time midpoint.
+     * Repeated daylight-saving hours share one hour value; precipitation is zero
+     * until a weather source is connected.
+     */
     ::DailyProfile dailyProfile(const std::string& areaId, ::TimePoint date) const override;
+
+    /**
+     * @brief Starts an asynchronous update unless one is already in progress.
+     */
     void requestUpdate() override;
+
+    /**
+     * @brief Registers for update results.
+     * @param listener Callback invoked on the update-completion thread; empty
+     * callbacks are ignored.
+     */
     void addUpdateListener(UpdateListener listener) override;
 
 private:
+    /**
+     * @brief Notifies a snapshot of registered listeners.
+     * @param status Result of the update.
+     * @note Callback exceptions are logged and do not prevent other callbacks.
+     */
     void notifyListeners(const DataStatus& status);
 
     IEstimateHistoryStore& history_;   //read-only use

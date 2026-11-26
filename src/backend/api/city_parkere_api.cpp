@@ -1,21 +1,50 @@
+/**
+ * @file city_parkere_api.cpp
+ * @brief Implements city selection and update-listener forwarding.
+ */
+
 #include "backend/api/city_parkere_api.hpp"
 
+#include <exception>
+#include <iostream>
+#include <mutex>
 #include <utility>
+#include <vector>
 
 namespace parkere::backend {
 
+/**
+ * @brief Holds callback state independently of the CityParkereAPI lifetime.
+ */
+struct CityParkereAPI::ListenerState {
+    std::mutex mutex;
+    std::string city{"Helsinki"};
+    std::vector<UpdateListener> listeners;
+};
+
 CityParkereAPI::CityParkereAPI(IParkereAPI& helsinki, IParkereAPI& tampere)
-    : helsinki_(helsinki), tampere_(tampere) {}
+    : helsinki_(helsinki), tampere_(tampere),
+      listenerState_(std::make_shared<ListenerState>()) {
+    const std::weak_ptr<ListenerState> weakState = listenerState_;
+    helsinki_.addUpdateListener([weakState](const DataStatus& status) {
+        dispatchListenerCallbacks(weakState, "Helsinki", status);
+    });
+    tampere_.addUpdateListener([weakState](const DataStatus& status) {
+        dispatchListenerCallbacks(weakState, "Tampere", status);
+    });
+}
 
 void CityParkereAPI::setCity(const std::string& city) {
-    std::lock_guard<std::mutex> lock(cityMutex_);
-    if (city == "Helsinki" || city == "Tampere")
-        city_ = city;
+    if (city != "Helsinki" && city != "Tampere")
+        return;
+
+    std::lock_guard<std::mutex> lock(listenerState_->mutex);
+    listenerState_->city = city;
 }
 
 IParkereAPI& CityParkereAPI::active() const {
-    std::lock_guard<std::mutex> lock(cityMutex_);
-    return city_ == "Tampere" ? tampere_ : helsinki_;
+    std::lock_guard<std::mutex> lock(listenerState_->mutex);
+    return listenerState_->city == "Tampere" ? tampere_ : helsinki_;
 }
 
 std::vector<::ParkingArea> CityParkereAPI::parkingAreas() const {
@@ -44,26 +73,39 @@ void CityParkereAPI::requestUpdate() {
 }
 
 void CityParkereAPI::addUpdateListener(UpdateListener listener) {
-    std::lock_guard<std::mutex> lock(listenersMutex_);
-    listeners_.push_back(std::move(listener));
+    if (!listener) {
+        std::cerr << "CityParkereAPI: ignored an empty update listener\n";
+        return;
+    }
 
-    helsinki_.addUpdateListener([this](const DataStatus& status) {
-        std::lock_guard<std::mutex> cityLock(cityMutex_);
-        if (city_ != "Helsinki")
-            return;
-        std::lock_guard<std::mutex> listenerLock(listenersMutex_);
-        for (const auto& listener : listeners_)
-            listener(status);
-    });
+    std::lock_guard<std::mutex> lock(listenerState_->mutex);
+    listenerState_->listeners.push_back(std::move(listener));
+}
 
-    tampere_.addUpdateListener([this](const DataStatus& status) {
-        std::lock_guard<std::mutex> cityLock(cityMutex_);
-        if (city_ != "Tampere")
+void CityParkereAPI::dispatchListenerCallbacks(const std::weak_ptr<ListenerState>& weakState,
+                                               const char* city,
+                                               const DataStatus& status) {
+    const std::shared_ptr<ListenerState> state = weakState.lock();
+    if (!state)
+        return;
+
+    std::vector<UpdateListener> listeners;
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        if (state->city != city)
             return;
-        std::lock_guard<std::mutex> listenerLock(listenersMutex_);
-        for (const auto& listener : listeners_)
+        listeners = state->listeners;
+    }
+
+    for (const UpdateListener& listener : listeners) {
+        try {
             listener(status);
-    });
+        } catch (const std::exception& error) {
+            std::cerr << "CityParkereAPI update listener threw: " << error.what() << '\n';
+        } catch (...) {
+            std::cerr << "CityParkereAPI update listener threw a non-standard exception\n";
+        }
+    }
 }
 
 } // namespace parkere::backend
