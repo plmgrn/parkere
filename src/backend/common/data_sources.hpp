@@ -1,5 +1,12 @@
 #pragma once
 
+/**
+ * @file data_sources.hpp
+ * @brief Defines fixed source URLs used by backend adapters.
+ */
+
+#include <string>
+
 namespace parkere::backend {
     const std::string TRAFFIC_DATA_ROUTE = "demo";
     const std::string HEL_PARKING_DATA_SOURCE =

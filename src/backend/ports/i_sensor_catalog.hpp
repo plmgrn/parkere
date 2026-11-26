@@ -1,8 +1,14 @@
 #pragma once
 
+/**
+ * @file i_sensor_catalog.hpp
+ * @brief Declares the backend traffic-sensor catalog interface.
+ */
+
 #include <vector>
 
-#include "backend/common/existing_types.hpp"
+#include "backend/common/result.hpp"
+#include "backend/common/traffic_types.hpp"
 
 namespace parkere::backend {
 
@@ -14,9 +20,11 @@ namespace parkere::backend {
  */
 class ISensorCatalog {
 public:
+    /** @brief Destroys the sensor-catalog interface. */
     virtual ~ISensorCatalog() = default;
 
     /**
+     * @brief Fetches the directed traffic sensors.
      * @return one DirectedSensor per sensor and direction. Sensors whose compass heading
      *         is unknown are still returned, the mapper decides how to treat them.
      */

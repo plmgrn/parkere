@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file result.hpp
+ * @brief Defines success-or-error result types shared by library components.
+ */
+
 #include "common/error.hpp"
 
 #include <optional>
@@ -8,33 +13,36 @@
 
 namespace parkere::math::common {
 
-/** Holds either a successful value or an Error without throwing across interfaces. */
+/**
+ * @brief Holds either a successful value or an Error.
+ * @tparam T Type of the successful value.
+ */
 template <typename T>
 class Result {
 public:
     /**
-     * Creates a successful result from a value.
+     * @brief Creates a successful result from a value.
      * @param value The value to store.
      */
     Result(T value) : data_(std::move(value)) {}
 
     /**
-     * Creates a failed result from an error.
+     * @brief Creates a failed result from an error.
      * @param error The failure to store.
      */
     Result(Error error) : data_(std::move(error)) {}
 
-    /** @return True when the result contains a value. */
+    /** @brief Checks whether the result contains a value. @return True on success. */
     [[nodiscard]] bool ok() const noexcept {
         return std::holds_alternative<T>(data_);
     }
 
-    /** @return A pointer to the value, or nullptr when the result contains an error. */
+    /** @brief Gets the successful value. @return A pointer to the value, or nullptr on failure. */
     [[nodiscard]] const T* value() const noexcept {
         return std::get_if<T>(&data_);
     }
 
-    /** @return A pointer to the error, or nullptr when the result contains a value. */
+    /** @brief Gets the failure. @return A pointer to the error, or nullptr on success. */
     [[nodiscard]] const Error* error() const noexcept {
         return std::get_if<Error>(&data_);
     }
@@ -43,28 +51,34 @@ private:
     std::variant<T, Error> data_;
 };
 
-/** Holds success or an Error for operations that do not return a value. */
+
+/**
+ * @brief Holds success or an Error for an operation without a value.
+ */
 template <>
 class Result<void> {
 public:
-    /** Creates a successful result. */
+    /** @brief Creates a successful result. */
     Result() = default;
 
     /**
-     * Creates a failed result from an error.
+     * @brief Creates a failed result from an error.
      * @param error The failure to store.
      */
     Result(Error error) : error_(std::move(error)) {}
 
-    /** @return True when the result represents success. */
+    /** @brief Checks whether the result represents success. @return True on success. */
     [[nodiscard]] bool ok() const noexcept {
         return !error_.has_value();
     }
 
-    /** Completes successful access after the caller has checked ok(). */
+    /**
+     * @brief Completes successful access.
+     * @note Call only after checking @c ok().
+     */
     void value() const noexcept {}
 
-    /** @return A pointer to the error, or nullptr on success. */
+    /** @brief Gets the failure. @return A pointer to the error, or nullptr on success. */
     [[nodiscard]] const Error* error() const noexcept {
         return error_ ? &*error_ : nullptr;
     }

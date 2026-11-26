@@ -1,12 +1,18 @@
 #pragma once
 
+/**
+ * @file i_http_client.hpp
+ * @brief Declares the backend HTTP transport interface.
+ */
+
 #include <map>
 #include <string>
 
-#include "backend/common/existing_types.hpp"
+#include "backend/common/result.hpp"
 
 namespace parkere::backend {
 
+/** @brief Map of HTTP header names to values. */
 using HeaderMap = std::map<std::string, std::string>;
 
 /**
@@ -17,6 +23,7 @@ using HeaderMap = std::map<std::string, std::string>;
  */
 class IHttpClient {
 public:
+    /** @brief Destroys the HTTP client interface. */
     virtual ~IHttpClient() = default;
 
     /**

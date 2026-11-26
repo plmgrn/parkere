@@ -1,6 +1,12 @@
 #pragma once
 
-#include "backend/common/existing_types.hpp"
+/**
+ * @file i_day_context_provider.hpp
+ * @brief Declares the backend day-context interface.
+ */
+
+#include "backend/common/result.hpp"
+#include "backend/common/time_types.hpp"
 
 namespace parkere::backend {
 
@@ -11,9 +17,14 @@ namespace parkere::backend {
  */
 class IDayContextProvider {
 public:
+    /** @brief Destroys the day-context provider interface. */
     virtual ~IDayContextProvider() = default;
 
-    /** @return the DayType that applies to the given bin. */
+    /**
+     * @brief Gets the day classification for a time bin.
+     * @param bin The time bin to classify.
+     * @return The day type that applies to the bin.
+     */
     virtual Result<DayType> dayTypeFor(const TimeBin& bin) = 0;
 };
 

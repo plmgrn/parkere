@@ -1,8 +1,14 @@
 #pragma once
 
+/**
+ * @file i_polygon_source.hpp
+ * @brief Declares the backend parking-polygon source interface.
+ */
+
 #include <vector>
 
-#include "backend/common/existing_types.hpp"
+#include "backend/common/parking_types.hpp"
+#include "backend/common/result.hpp"
 
 namespace parkere::backend {
 
@@ -13,9 +19,13 @@ namespace parkere::backend {
  */
 class IPolygonSource {
 public:
+    /** @brief Destroys the polygon-source interface. */
     virtual ~IPolygonSource() = default;
 
-    /** @return all usable parking polygons of the area of interest, already normalized to lon/lat. */
+    /**
+     * @brief Fetches the usable parking polygons.
+     * @return Polygons in the area of interest, normalized to longitude and latitude.
+     */
     virtual Result<std::vector<ParkingPolygon>> fetchPolygons() = 0;
 };
 
