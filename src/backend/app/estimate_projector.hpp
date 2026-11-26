@@ -1,8 +1,15 @@
 #pragma once
 
+/**
+ * @file estimate_projector.hpp
+ * @brief Declares conversion from math estimates to backend snapshots.
+ */
+
 #include <vector>
 
+#include "backend/common/parking_types.hpp"
 #include "backend/history/occupancy_snapshot.hpp"
+#include "math/estimation/polygon_estimate.hpp"
 
 namespace parkere::backend {
 
@@ -15,12 +22,14 @@ namespace parkere::backend {
 class EstimateProjector {
 public:
     /**
-     * @param estimates per-polygon engine output of one step
-     * @param polygons polygons providing the capacity used for the score
-     * @return snapshot with predicted=false. Polygons with missing or zero capacity get an empty score.
+     * @brief Projects one step of math estimates into a backend snapshot.
+     * @param estimates Per-polygon engine output of one step.
+     * @param polygons Polygons providing the capacity used for the score.
+     * @return Snapshot whose polygons with missing or zero capacity have no score.
      */
-    BinSnapshot project(const std::vector<PolygonEstimate>& estimates,
-                        const std::vector<ParkingPolygon>& polygons) const;
+    BinSnapshot project(
+        const std::vector<::parkere::math::estimation::PolygonEstimate>& estimates,
+        const std::vector<ParkingPolygon>& polygons) const;
 };
 
 } // namespace parkere::backend
