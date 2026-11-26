@@ -24,7 +24,7 @@ class TamperePolygonSource final : public IPolygonSource {
 public:
     explicit TamperePolygonSource(IHttpClient& http);
 
-    Result<std::vector<ParkingPolygon>> fetchPolygons() override;
+    Result<std::vector<ParkingAreaData>> fetchAreas() override;
 
 private:
     /**

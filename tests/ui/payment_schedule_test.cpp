@@ -11,10 +11,10 @@ namespace {
 ParkingArea areaWithRestrictions(const parkere::parking::ParkingRestrictions& restrictions)
 {
     ParkingArea area;
-    area.name = "Test area";
+    area.data.name = "Test area";
     area.paymentType = PaymentType::Unknown;
-    area.polygon.id = "test-area";
-    area.polygon.restrictions = restrictions;
+    area.data.polygon.id = "test-area";
+    area.data.restrictions = restrictions;
     return area;
 }
 
@@ -120,9 +120,9 @@ TEST(ParkingAreaPayment, FilterUsesPaymentTypeAtSelectedTime)
 TEST(ParkingAreaValues, InvalidCapacityAndOccupancyAreReportedAsUnknown)
 {
     ParkingArea area;
-    area.name = "Invalid data";
-    area.polygon.id = "invalid-data";
-    area.polygon.capacity = -5.0;
+    area.data.name = "Invalid data";
+    area.data.polygon.id = "invalid-data";
+    area.data.polygon.capacity = -5.0;
     ParkingAreaListModel model;
     model.setAreas({area});
     model.setEstimates({{"invalid-data", -1, OccupancyLevel::Unknown, {}}});
@@ -134,9 +134,9 @@ TEST(ParkingAreaValues, InvalidCapacityAndOccupancyAreReportedAsUnknown)
 TEST(ParkingAreaValues, OccupancyScoreIsBoundedToContractRange)
 {
     ParkingArea area;
-    area.name = "Out of range";
-    area.polygon.id = "out-of-range";
-    area.polygon.capacity = 25.0;
+    area.data.name = "Out of range";
+    area.data.polygon.id = "out-of-range";
+    area.data.polygon.capacity = 25.0;
     ParkingAreaListModel model;
     model.setAreas({area});
     model.setEstimates({{"out-of-range", 150, OccupancyLevel::LikelyFull, {}}});

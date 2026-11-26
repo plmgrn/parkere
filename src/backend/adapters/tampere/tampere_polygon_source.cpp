@@ -14,8 +14,8 @@ namespace parkere::backend {
 TamperePolygonSource::TamperePolygonSource(IHttpClient& http)
     : http_(http) {}
 
-/** Fetches the WFS GeoJSON and converts general parking features to domain polygons. */
-Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
+/** Fetches the WFS GeoJSON and converts general parking features to domain area data. */
+Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
     const std::string url =
         "https://geodata.tampere.fi/geoserver/ows?service=WFS&version=1.0.0"
         "&request=GetFeature&typeName=liikennealueet%3Apysakointi_pysakointipaikat_polygon_gk24"
@@ -93,7 +93,7 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
         return std::pair{std::abs(twiceArea), centroid};
     };
 
-    std::vector<ParkingPolygon> polygons;
+    std::vector<ParkingAreaData> areas;
     std::set<std::string> polygonIds;
     for (const nlohmann::json& feature : payload["features"]) {
         if (!feature.is_object() || !feature.contains("properties")
@@ -151,11 +151,11 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
         if (id.empty() || !polygonIds.insert(id).second)
             return Error{Error::Code::InvalidArgument, "Parking WFS feature has an empty or duplicate id"};
 
-        std::string displayName;
+        std::string name;
         if (properties.contains("osoite") && !properties["osoite"].is_null()) {
             if (!properties["osoite"].is_string())
                 return Error{Error::Code::InvalidArgument, "Parking WFS address is not a string"};
-            displayName = properties["osoite"].get<std::string>();
+            name = properties["osoite"].get<std::string>();
         }
 
         std::optional<double> capacity;
@@ -212,10 +212,13 @@ Result<std::vector<ParkingPolygon>> TamperePolygonSource::fetchPolygons() {
             }
         }
 
-        polygons.push_back({id, centroid, capacity, {}, std::move(largestRing),
-                            std::move(displayName), std::move(restrictions)});
+        ParkingAreaData area;
+        area.name = std::move(name);
+        area.polygon = {id, centroid, capacity, {}, std::move(largestRing)};
+        area.restrictions = std::move(restrictions);
+        areas.push_back(std::move(area));
     }
-    return polygons;
+    return areas;
 }
 
 /** Returns whether the WFS category is one of the agreed general parking types. */

@@ -77,6 +77,9 @@ public:
     /** @return the topology loaded by initialize(). */
     const std::vector<ParkingPolygon>& polygons() const;
 
+    /** @return the source metadata loaded alongside the topology. */
+    const std::vector<ParkingAreaData>& areas() const;
+
     /** @return the directed sensors loaded by initialize(). */
     const std::vector<DirectedSensor>& sensors() const;
 
@@ -91,6 +94,7 @@ private:
     IEstimateHistoryStore& history_;
     EngineConfig engineConfig_;
 
+    std::vector<ParkingAreaData> areas_;
     std::vector<ParkingPolygon> polygons_;        //topology kept for capacity lookup during projection
     std::vector<DirectedSensor> sensors_;         //station metadata for history/API reads
     std::unique_ptr<EstimationEngine> engine_;    //built in initialize(), empty before that

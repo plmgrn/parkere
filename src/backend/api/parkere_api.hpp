@@ -44,7 +44,7 @@ private:
     OccupancyEstimationService& estimationService_;
     ScoreLevelPolicy levels_;          //score to level conversion
     mutable std::mutex areasMutex_;
-    std::vector<ParkingPolygon> loadedPolygons_;
+    std::vector<ParkingAreaData> loadedAreas_;
     FintrafficFacilitySource* facilitySource_;
     std::vector<::ParkingFacility> loadedFacilities_;
     std::mutex listenersMutex_;

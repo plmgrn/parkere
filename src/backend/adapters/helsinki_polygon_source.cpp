@@ -51,9 +51,9 @@ HelsinkiPolygonSource::HelsinkiPolygonSource(IHttpClient& http,
                                              const AreaNameTable& names)
     : http_(http), names_(names) {}
 
-Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
+Result<std::vector<ParkingAreaData>> HelsinkiPolygonSource::fetchAreas()
 {
-    std::vector<ParkingPolygon> polygons;
+    std::vector<ParkingAreaData> areas;
     std::set<std::string> polygonIds;
     std::set<std::string> unknownCategories;
     std::optional<std::size_t> totalFeatures;
@@ -428,13 +428,9 @@ Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
                 };
             }
 
-            ParkingPolygon parkingPolygon;
-            parkingPolygon.id = id;
-            parkingPolygon.centroid = centroid;
-            parkingPolygon.capacity = capacity;
-            parkingPolygon.vertices = std::move(largestRing);
+            ParkingAreaData area;
             const auto name = names_.find(id);
-            parkingPolygon.displayName = name != names_.end()
+            area.name = name != names_.end()
                 ? name->second
                 : id;
             if (category == ParkingCategory::SpecialCar) {
@@ -442,10 +438,11 @@ Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
                 if (label.empty() && parkingInfo.classDescription)
                     label = *parkingInfo.classDescription;
                 if (!label.empty())
-                    parkingPolygon.displayName += " (" + label + ")";
+                    area.name += " (" + label + ")";
             }
-            parkingPolygon.helsinkiParkingInfo = std::move(parkingInfo);
-            polygons.push_back(std::move(parkingPolygon));
+            area.polygon = {id, centroid, capacity, {}, std::move(largestRing)};
+            area.helsinkiParkingInfo = std::move(parkingInfo);
+            areas.push_back(std::move(area));
         }
 
         offset += returned;
@@ -454,7 +451,7 @@ Result<std::vector<ParkingPolygon>> HelsinkiPolygonSource::fetchPolygons()
     for (const auto& category : unknownCategories)
         std::clog << "Helsinki WFS skipped unrecognized parking category: " << category << '\n';
 
-    return polygons;
+    return areas;
 }
 
 } // namespace parkere::backend

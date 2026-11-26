@@ -1,10 +1,9 @@
 #pragma once
 
-#include "domain/parking/parking_polygon.hpp"
+#include "domain/parking/parking_area_data.hpp"
 
 // Data types shared between the UI and the backend (ParkereAPI).
 // Kept free of Qt so that the backend can use them without depending on Qt.
-// Status: planned, the final fields are still to be agreed with the backend.
 
 #include <chrono>
 #include <optional>
@@ -21,11 +20,9 @@ enum class PaymentType {
 };
 
 struct ParkingArea {
-    std::string name;
     std::string zone;                  // Payment zone
     PaymentType paymentType = PaymentType::Unknown;
-    // Shared by the UI and math library; owns identity, capacity and geometry.
-    parkere::parking::ParkingPolygon polygon;
+    parkere::parking::ParkingAreaData data;
 };
 
 struct TrafficStation {
