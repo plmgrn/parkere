@@ -123,7 +123,13 @@ void MapController::setCity(const QString& city)
     trafficStations_.setStations({});
     areas_.setAreas({});
     facilities_.setFacilities({});
-    refresh();
+    if (status_.loading()) {
+        // The newly selected city has its own backend update; the previous city's
+        // loading state must not suppress that request.
+        api_.requestUpdate();
+    } else {
+        refresh();
+    }
 }
 
 void MapController::refresh()
