@@ -24,7 +24,12 @@ ApplicationWindow {
     ParkingMap {
         id: parkingMap
 
-        anchors.fill: parent
+        anchors {
+            top: topBar.bottom
+            left: sidebar.right
+            right: parent.right
+            bottom: parent.bottom
+        }
         areaModel: window.areaModel
         facilityModel: window.facilityModel
         sourceMode: window.mapController.sourceMode
@@ -34,8 +39,14 @@ ApplicationWindow {
         mapCenter: window.mapController.currentCity === "Tampere"
                    ? QtPositioning.coordinate(61.4978, 23.7609)
                    : QtPositioning.coordinate(60.1699, 24.9384)
-        onAreaClicked: (areaId) => window.mapController.selectArea(areaId)
-        onFacilityClicked: (facilityId) => window.mapController.selectFacility(facilityId)
+        onAreaClicked: function(areaId, coordinate) {
+            window.mapController.selectArea(areaId)
+            parkingMap.focusOnCoordinate(coordinate)
+        }
+        onFacilityClicked: function(facilityId, coordinate) {
+            window.mapController.selectFacility(facilityId)
+            parkingMap.focusOnCoordinate(coordinate)
+        }
     }
 
     Rectangle {
@@ -70,24 +81,6 @@ ApplicationWindow {
             color: "#145b61"
             font.bold: true
             font.pixelSize: 13
-        }
-
-        Label {
-            anchors.left: parent.left
-            anchors.leftMargin: 190
-            anchors.verticalCenter: parent.verticalCenter
-            text: "⌖  Find parking"
-            color: "#126f76"
-            font.pixelSize: 11
-        }
-
-        Label {
-            anchors.left: parent.left
-            anchors.leftMargin: 275
-            anchors.verticalCenter: parent.verticalCenter
-            text: "♡  Saved places"
-            color: "#71807d"
-            font.pixelSize: 11
         }
 
         ComboBox {
@@ -139,6 +132,7 @@ ApplicationWindow {
                 width: parent.width
                 height: 70
                 areaModel: window.areaModel
+                facilityModel: window.facilityModel
                 controller: window.mapController
             }
 
@@ -151,8 +145,9 @@ ApplicationWindow {
                 model: window.areaModel
                 selectedAreaId: window.selectionModel.selectedAreaId
                 visible: window.mapController.sourceMode !== "facilities"
-                onAreaSelected: function(areaId) {
+                onAreaSelected: function(areaId, coordinate) {
                     window.mapController.selectArea(areaId)
+                    parkingMap.focusOnCoordinate(coordinate)
                 }
             }
 
@@ -165,8 +160,9 @@ ApplicationWindow {
                 model: window.facilityModel
                 selectedFacilityId: window.selectionModel.selectedAreaId
                 visible: window.mapController.sourceMode !== "areas"
-                onFacilitySelected: function(facilityId) {
+                onFacilitySelected: function(facilityId, coordinate) {
                     window.mapController.selectFacility(facilityId)
+                    parkingMap.focusOnCoordinate(coordinate)
                 }
             }
         }
@@ -205,11 +201,10 @@ ApplicationWindow {
             rightMargin: 28
         }
         width: 294
-        height: 560
+        height: 460
         visible: window.selectionModel.hasSelection
                  && !window.selectionModel.selectedArea.isFacility
         area: window.selectionModel.selectedArea
-        selectedTime: window.selectionModel.selectedTime
         onCloseRequested: window.mapController.clearSelection()
     }
 

@@ -6,7 +6,7 @@ Item {
 
     property var model
     property string selectedFacilityId: ""
-    signal facilitySelected(string facilityId)
+    signal facilitySelected(string facilityId, var coordinate)
 
     Column {
         anchors.fill: parent
@@ -57,6 +57,7 @@ Item {
                 required property int spacesAvailable
                 required property int reportedCapacity
                 required property var utilizationTime
+                required property var position
 
                 readonly property bool recentReport: {
                     if (!utilizationTime || spacesAvailable < 0 || reportedCapacity <= 0)
@@ -112,7 +113,7 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: facilityList.facilitySelected(facilityId)
+                    onClicked: facilityList.facilitySelected(facilityId, position)
                 }
             }
         }

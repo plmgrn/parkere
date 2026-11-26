@@ -27,8 +27,13 @@ public:
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
     void setFacilities(const std::vector<ParkingFacility>& facilities);
+    Q_INVOKABLE void setSearchText(const QString& text);
     QVariantMap facilityData(const QString& id) const;
 
 private:
+    void refreshVisibleRows();
+
     std::vector<ParkingFacility> facilities_;
+    std::vector<std::size_t> visibleRows_;
+    QString searchText_;
 };
