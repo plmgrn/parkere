@@ -9,8 +9,6 @@
  *
  */
 
-#include <string>
-
 //domain types shared by the math library and the UI
 #include "domain/geo/geo_point.hpp"
 
@@ -54,7 +52,5 @@ using BaselineTable = ::parkere::math::baseline::BaselineTable;
 using ProfileBaselineModel = ::parkere::math::baseline::ProfileBaselineModel;
 using BaselineInterpolation = ::parkere::math::baseline::Interpolation;
 using ResidentChange = ::parkere::math::baseline::ResidentChange;
-
-using PolygonId = std::string;
 
 } // namespace parkere::backend
