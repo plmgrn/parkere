@@ -27,6 +27,7 @@
 #include "controller/MapController.h"
 #include "math/attribution/directional_kernel_config.hpp"
 #include "math/attribution/directional_kernel_mapper.hpp"
+#include "math/engine/engine_config.hpp"
 #include "model/MapLayersModel.h"
 #include "model/ParkingAreaListModel.h"
 #include "model/ParkingAreaFilterModel.h"
@@ -80,7 +81,7 @@ public:
                              parkere::backend::StepInputAssembler{},
                              parkere::backend::EstimateProjector{},
                              history_,
-                             parkere::backend::EngineConfig{kBinLength, kMaxCarryForward}),
+                             parkere::math::engine::EngineConfig{kBinLength, kMaxCarryForward}),
           api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}, &facilities_) {}
 
     HelsinkiBackendComposition(const HelsinkiBackendComposition&) = delete;
@@ -125,7 +126,7 @@ public:
                              parkere::backend::StepInputAssembler{},
                              parkere::backend::EstimateProjector{},
                              history_,
-                             parkere::backend::EngineConfig{kBinLength, kMaxCarryForward}),
+                             parkere::math::engine::EngineConfig{kBinLength, kMaxCarryForward}),
           api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}, &facilities_) {}
 
     TampereBackendComposition(const TampereBackendComposition&) = delete;

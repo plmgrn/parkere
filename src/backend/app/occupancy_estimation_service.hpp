@@ -12,17 +12,28 @@
 #include <string>
 #include <vector>
 
+#include "backend/common/parking_types.hpp"
+#include "backend/common/result.hpp"
+#include "backend/common/time_types.hpp"
+#include "backend/common/traffic_types.hpp"
 #include "backend/app/estimate_projector.hpp"
 #include "backend/app/step_input_assembler.hpp"
 #include "backend/app/weights_provider.hpp"
-#include "backend/history/i_estimate_history_store.hpp"
-#include "backend/ports/i_clock.hpp"
-#include "backend/ports/i_day_context_provider.hpp"
-#include "backend/ports/i_flow_source.hpp"
-#include "backend/ports/i_polygon_source.hpp"
-#include "backend/ports/i_sensor_catalog.hpp"
+#include "math/engine/engine_config.hpp"
+#include "math/engine/engine_state.hpp"
+
+namespace parkere::math::engine {
+class EstimationEngine;
+}
 
 namespace parkere::backend {
+
+class IEstimateHistoryStore;
+class IClock;
+class IDayContextProvider;
+class IFlowSource;
+class IPolygonSource;
+class ISensorCatalog;
 
 /** @brief Success is represented by a value-less Result; failures carry an Error. */
 using Status = Result<void>;
@@ -71,7 +82,7 @@ public:
                                StepInputAssembler assembler,
                                EstimateProjector projector,
                                IEstimateHistoryStore& history,
-                               EngineConfig engineConfig);
+                               ::parkere::math::engine::EngineConfig engineConfig);
 
     /** @brief Destroys the service and its owned engine. */
     ~OccupancyEstimationService();
@@ -133,13 +144,13 @@ private:
     StepInputAssembler assembler_;
     EstimateProjector projector_;
     IEstimateHistoryStore& history_;
-    EngineConfig engineConfig_;
+    ::parkere::math::engine::EngineConfig engineConfig_;
 
     std::vector<ParkingAreaData> areas_;
     std::vector<ParkingPolygon> polygons_;        //topology kept for capacity lookup during projection
     std::vector<DirectedSensor> sensors_;         //station metadata for history/API reads
-    std::unique_ptr<EstimationEngine> engine_;    //built in initialize(), empty before that
-    std::optional<EngineState> state_;            //carried from step to step, owned by this class only
+    std::unique_ptr<::parkere::math::engine::EstimationEngine> engine_; //built in initialize(), empty before that
+    std::optional<::parkere::math::engine::EngineState> state_; //carried from step to step, owned by this class only
     ServiceStatus status_;
     mutable std::mutex mutex_;                    //guards service state and topology snapshots
 };

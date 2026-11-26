@@ -4,6 +4,22 @@
  */
 
 #include "backend/app/occupancy_estimation_service.hpp"
+#include "backend/history/i_estimate_history_store.hpp"
+#include "backend/history/occupancy_snapshot.hpp"
+#include "backend/ports/i_clock.hpp"
+#include "backend/ports/i_day_context_provider.hpp"
+#include "backend/ports/i_flow_source.hpp"
+#include "backend/ports/i_polygon_source.hpp"
+#include "backend/ports/i_sensor_catalog.hpp"
+#include "math/attribution/sensor_polygon_weights.hpp"
+#include "math/baseline/baseline_table.hpp"
+#include "math/baseline/profile_baseline_model.hpp"
+#include "math/baseline/resident_change.hpp"
+#include "math/engine/estimation_engine.hpp"
+#include "math/engine/last_good_flow_store.hpp"
+#include "math/engine/step_result.hpp"
+#include "math/estimation/accumulating_estimator.hpp"
+#include "math/traffic/rate_to_count_normalizer.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -12,12 +28,23 @@
 
 namespace parkere::backend {
 
+using ::parkere::math::attribution::SensorPolygonWeights;
+using ::parkere::math::baseline::BaselineTable;
+using ::parkere::math::baseline::Interpolation;
+using ::parkere::math::baseline::ProfileBaselineModel;
+using ::parkere::math::baseline::ResidentChange;
+using ::parkere::math::engine::EstimationEngine;
+using ::parkere::math::engine::InMemoryLastGoodFlowStore;
+using ::parkere::math::engine::StepResult;
+using ::parkere::math::estimation::AccumulatingEstimator;
+using ::parkere::math::traffic::RateToCountNormalizer;
+
 OccupancyEstimationService::OccupancyEstimationService(EstimationPorts ports,
                                                        WeightsProvider weights,
                                                        StepInputAssembler assembler,
                                                        EstimateProjector projector,
                                                        IEstimateHistoryStore& history,
-                                                       EngineConfig engineConfig)
+                                                       ::parkere::math::engine::EngineConfig engineConfig)
     : ports_(ports),
       weights_(std::move(weights)),
       assembler_(assembler),
@@ -67,7 +94,7 @@ Status OccupancyEstimationService::initialize() {
         baselineTable,
         ::parkere::math::baseline::ProfileSlotWidth{std::chrono::hours{1}},
         ::parkere::math::baseline::ProfileBinLength{engineConfig_.binLength},
-        BaselineInterpolation::Step);
+        Interpolation::Step);
     if (!baselineResult.ok())
         return fail(*baselineResult.error());
 
@@ -83,7 +110,8 @@ Status OccupancyEstimationService::initialize() {
         return fail(*engineResult.error());
 
     auto nextEngine = std::make_unique<EstimationEngine>(*engineResult.value());
-    EngineState nextState = EngineState::zeroFor(nextPolygons);
+    ::parkere::math::engine::EngineState nextState =
+        ::parkere::math::engine::EngineState::zeroFor(nextPolygons);
     areas_ = std::move(nextAreas);
     polygons_ = std::move(nextPolygons);
     sensors_ = std::move(nextSensors);
