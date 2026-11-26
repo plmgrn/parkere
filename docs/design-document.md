@@ -6,7 +6,7 @@ Group: TAOP
 
 Members: Pietari Vähäkuopus, Otto Palmgren, Tatu Paukkeri, Atte Toivanen
 
-Version: Prototype 23.10.2026
+Version: Final 27.11.2026
 
 ---
 
@@ -18,16 +18,16 @@ Version: Prototype 23.10.2026
 |2|Prototype|
 |3|Use case and data sources|
 |4|Technologies|
-|5|Architecture & Design|
+|5|Architecture|
 |6|Division of labour|
-|7|AI usage|
-|8|Self evaluation|
+|7|Use of AI tools|
+|8|Self-evaluation|
 
 ## 1. Overview
 
-Parkere a map-based desktop application that helps a driver decide where to park in Tampere city centre. It shows the city's parking areas on a map and gives each area an occypancy estimate, for example "LIKELY FREE", "FILLIGN UP", "LIKELY FULL" for a chosen date and time. The estimate is calculated by combining the parking area data with traffic volumes from Digitraffic and, optionally, weather data from the Finnish Meteorological Institute FMI. 
+Parkere is a map-based desktop application that helps a driver decide where to park in Helsinki or Tampere. It shows the city's parking areas on a map and gives each area an occupancy estimate, "LIKELY FREE", "FILLING UP" or "LIKELY FULL", for a chosen date and time. The estimate is calculated by combining the parking area data with traffic volumes from Digitraffic (Tampere) and the City of Helsinki's traffic counters (Helsinki). The map also shows parking facilities and their free spaces from Fintraffic.
 
-No open real-time occupancy data exist for most street parking in Tampere, so the occupancy estimate is the value the application adds. It is derived from indirect signals (traffic towards the centre, time of day, weather) rather than read from single source. 
+No open real-time occupancy data exist for most street parking, so the occupancy estimate is the value the application adds. It is derived from indirect signals (traffic near the area, time of day, day type) rather than read from a single source.
 
 ### 1.1 Existing solutions
 
@@ -77,32 +77,36 @@ Note that this is not a view that will be in the final product, as this shows tr
 
 ### 3.1 Use case
 
-1. The user opens the application. The map shows the parking areas of Tampere city centre, coloured by the occupancy estimate for the current time. 
+1. The user opens the application. The map shows the parking areas of Helsinki, coloured by the occupancy estimate for the current time. The user can switch the city to Tampere.
 2. The user changes the date and time, for example to Saturday at 14:00. The occupancy estimates update. 
 3. The user turns on the traffic layer to see the measurement stations and their current traffic volumes. 
-4. The user clicks a parking area. The detail panel shows the area's information and a chart of the occupancy estimate over the day, next to the traffic volume and precipitation. 
+4. The user clicks a parking area. The detail panel shows the area's information and occupancy estimate.
 5. The user filters the map, for example to show only areas in a certain payment zone, and picks a parking area. 
 
 ### 3.2 Data sources
 
 | Data source | Data used | Format | Authentication | Notes |
 |---|---|---|---|---|
-| Tampere: paid parking areas in the city centre (City of Tampere, GeoServer WFS) | Parking area polygons and attributes | GeoJSON via WFS | None | Static data, last updated 2019. Native coordinates ETRS-GK24 (EPSG:3878). License CC BY 4.0 |
-| Digitraffic road traffic, TMS (LAM) (Fintraffic) | Station locations; vehicle counts and average speeds per direction | JSON / GeoJSON; history as CSV | None (Digitraffic-User header recommended) | Real-time data plus daily raw CSV files for history |
-| FMI open data (optional) | Temperature, precipitation; observations and forecast | XML (WFS) | None | Third data source if time allows |
-| Tampere traffic-light API | Traffic / vehicle counts in traffic light junctions | JSON | None | Main source of data for pinpoint accuracy on traffic amounts. Some data values / points vary in what data is available. |
+| Tampere parking areas (City of Tampere, GeoServer WFS) | Parking area polygons and attributes | GeoJSON via WFS | None | Static data, last updated 2019. Requested in WGS84 (EPSG:4326). License CC BY 4.0 |
+| Helsinki parking areas (City of Helsinki, kartta.hel.fi WFS) | Parking area polygons and attributes | GeoJSON via WFS | None | Requested in WGS84, in pages of 1000 features |
+| Digitraffic TMS (Fintraffic) | Tampere: sensor stations, directions and 5-minute vehicle counts | JSON | None (`Digitraffic-User` header sent) | Real-time data |
+| Helsinki traffic counters (HRI LAM API) | Helsinki: counting points, directions and hourly vehicle counts | JSON | None | Latest hours only |
+| Fintraffic parking API | Parking facilities: location, capacity, free spaces | JSON | None | Both cities |
+| Nager.Date | Public holidays in Finland | JSON | None | Used to pick the day type (weekday, Saturday, Sunday or holiday) |
+
+The midterm plan also had FMI weather data and the Tampere traffic-light API. They are not used. The traffic-light API returned no measurement data, and there was not enough time to add the weather data.
 
 ### 3.3 Combining the data
 
-The data is linkey by location and time: 
-* Location: each parking area is assigned the nearest TMS station on the main roads leading to the city centre. 
-* Time: the user's selected date and time determines which traffic and weather values are used. 
+The data is combined by location and time.
 
-The occupancy estimate is calculated as a score from 0 to 100, from three parts: 
+**Location.** Each traffic sensor has a position and a driving direction. A vehicle heading towards a parking area is a possible arrival, and a vehicle heading away from it is a possible departure. The weight of a sensor for an area is larger when the area is close to the sensor, lies in the driving direction and has a large capacity. Each area gets traffic from several sensors, not only the nearest one.
 
-1. Base profile by time: typical demand by weekday and hour. Higher on weekday working hours and saturday afternoons.
-2. Traffic factor: traffic volume at the assigned stations. More traffic towards the centre than usual raises the estimate. 
-3. Weather factor (optional): rain, snow or cold raises the estimate, since more people drie instead of walking or cycling. 
+**Time.** Traffic is handled in 5-minute time bins. For each bin, the backend sums the weighted arrivals and departures of each area. The running total is reduced by a typical resident profile that depends on the day type and time of day.
+
+**Score.** The result is the estimated number of parked cars. The score is this number as a share of the area's capacity (0–100). The score is turned into a level: likely free, filling up or likely full. An area without a known capacity gets no score.
+
+The details of the calculation are in `docs/parkere-math-design.md`.
 
 
 ### 3.4 API testing
@@ -190,7 +194,9 @@ The midterm design described this as a `DataSource` interface using the Strategy
 
 An interaction where the user sets the date and time in the user interface, which results in the occupancy estimates updating.
 
-![Sequence diagram](../media/screenshots/sequence.png)
+![Sequence diagram](../media/screenshots/sequence_set_time.png)
+
+Changing the time does not call the external APIs. The estimates are read from the in-memory history. If there is no estimate for the selected time, the latest estimate is returned.
 
 ### 5.3 Class diagrams
 
@@ -200,7 +206,29 @@ An interaction where the user sets the date and time in the user interface, whic
 
 `MapController` is the only class in the UI that uses the backend, and it uses it only through the `IParkereAPI` and `ICitySelector` interfaces. It handles the user actions coming from QML and updates the six Models. The Models do not know about the Controller or the backend. They only hold data and state, and QML binds to their properties and signals. `MockParkereAPI` implements `IParkereAPI` with generated test data, so the UI could be developed before the real backend was ready. `IParkereAPI` notifies its listeners with a `DataStatus` value when a data update finishes (Observer pattern). The diagram shows only the public methods that matter for the architecture.
 
-#### 5.3.2 Class diagram of Math library
+#### 5.3.2 Class diagram of the backend
+
+![Backend class diagram](../media/screenshots/backend_class_diagram.png)
+
+`ParkereAPI` implements `IParkereAPI` for one city. `CityParkereAPI` implements both `IParkereAPI` and `ICitySelector` and forwards each call to the `ParkereAPI` of the selected city.
+
+When the UI calls `requestUpdate()`, `ParkereAPI` starts a background thread. On the first update the thread calls `OccupancyEstimationService::initialize()`, which loads the parking polygons and sensors and builds the estimation engine. After that each update calls `onTick()`. When the update finishes, `ParkereAPI` notifies its listeners with a `DataStatus` value (Observer pattern).
+
+`OccupancyEstimationService` reads the data only through the ports in `EstimationPorts`. For each 5-minute time bin it:
+
+1. fetches the traffic flows and the day type,
+2. builds the engine input with `StepInputAssembler`, using the sensor-to-polygon weights from `WeightsProvider`,
+3. runs the math library's `EstimationEngine`,
+4. converts the result into a `BinSnapshot` with `EstimateProjector`,
+5. stores the snapshot in `IEstimateHistoryStore`.
+
+`ParkereAPI` answers the UI's queries (`estimateFor`, `trafficStations`, `dailyProfile`) by reading the history and does not calculate anything itself. Writing and reading are therefore separated through the history store.
+
+`ScoreLevelPolicy` turns a score into a backend occupancy level (`Low`, `Medium`, `High`, `Full`, with thresholds 40, 70 and 92). `ParkereAPI` converts these into the UI levels (`LikelyFree`, `FillingUp`, `LikelyFull`).
+
+The adapters implement the ports, and all of them except `SystemClock` fetch their data through `IHttpClient`. `HelsinkiTrafficSource` implements two ports (`ISensorCatalog` and `IFlowSource`). `HelsinkiFlowSource` also implements `IFlowSource` but is not wired in `main.cpp`. `FintrafficFacilitySource` has no port, and `ParkereAPI` uses it directly.
+
+#### 5.3.3 Class diagram of Math library
 The math library consists of multiple interfaces and solutions, forming a comprehensive library for all necessary calculations.
 
 ```mermaid
@@ -283,8 +311,10 @@ classDiagram
 ```
 
 
-### 5.4 Information flow of the software
-The software uses API components to retrieve data from APIs which is then utilized along with database information to form calculations for the parking space availability estimates
+### 5.4 Information flow and internal interfaces
+
+#### 5.4.1 Information flow of the software
+The backend fetches parking and traffic data from external APIs and uses it to calculate occupancy estimates for the parking areas. The application has no database. The calculated estimates are stored in memory (`InMemoryEstimateHistory`), and the Parkere API reads them from there when the UI asks for them.
 
 ```mermaid
 flowchart LR
@@ -302,26 +332,82 @@ flowchart LR
     Baseline[Resident baseline] --> Engine
     PreviousState[Previous estimate state] --> Engine
     Engine --> Estimates[Per-polygon estimates]
-    Estimates --> BackendAPI[Parkere API]
+    Estimates --> History[In-memory estimate history]
+    History --> BackendAPI[Parkere API]
     BackendAPI --> UI[Map and parking UI]
 ```
 
+#### 5.4.2 Internal interfaces
+
+The diagram shows the internal interfaces of the application and which components provide and require them. A component that provides an interface is connected to it with a solid line. A component that requires an interface points to it with a dashed arrow, and the arrow's label tells what information flows through the interface.
+
+![Internal interfaces](../media/screenshots/internal_interfaces.png)
+
+Most interfaces follow the dependency direction from the UI towards the external services. `UpdateListener` is the exception: `MapController` registers a callback, and `ParkereAPI` calls it with a `DataStatus` value when an update finishes (Observer pattern).
+
+The table lists each interface, where it is defined, which component requires it, which component provides it and what information flows through it. Implementations in parentheses exist but are not wired in `main.cpp`.
+
+| Interface | Defined in | Required by | Provided by | Information |
+|---|---|---|---|---|
+| `Q_INVOKABLE` methods | `controller/MapController.h` | QML (View) | `MapController` | User actions: area selection, time, city, layers, refresh |
+| `Q_PROPERTY`, signals, roles | `model/*.h` | QML (View) | The six Models | Areas, estimates, selection, status, layer visibility |
+| `IParkereAPI` | `model/IParkereAPI.h` | `MapController`, `CityParkereAPI` | `CityParkereAPI`, `ParkereAPI`, (`MockParkereAPI`) | `ParkingArea`, `OccupancyEstimate`, `TrafficStation`, `ParkingFacility`, `DailyProfile` |
+| `ICitySelector` | `model/ICitySelector.h` | `MapController` | `CityParkereAPI` | City name |
+| `UpdateListener` | `model/IParkereAPI.h` (`std::function`) | `ParkereAPI` (calls it) | `MapController` (registers it) | `DataStatus` |
+| `IEstimateHistoryStore` | `backend/history/` | `OccupancyEstimationService` (writes), `ParkereAPI` (reads) | `InMemoryEstimateHistory` | `BinSnapshot` |
+| `IPolygonSource` | `backend/ports/` | `OccupancyEstimationService` | `TamperePolygonSource`, `HelsinkiPolygonSource` | `ParkingPolygon` |
+| `ISensorCatalog` | `backend/ports/` | `OccupancyEstimationService` | `DigitrafficSensorCatalog`, `HelsinkiTrafficSource` | `DirectedSensor` |
+| `IFlowSource` | `backend/ports/` | `OccupancyEstimationService` | `DigitrafficFlowSource`, `HelsinkiTrafficSource`, (`HelsinkiFlowSource`) | `RawFlowObservation` |
+| `IDayContextProvider` | `backend/ports/` | `OccupancyEstimationService` | `HolidayDayContextProvider` | `DayType` |
+| `IClock` | `backend/ports/` | `OccupancyEstimationService` | `SystemClock` | Current time |
+| `IHttpClient` | `backend/ports/` | Adapters | `HttplibHttpClient` | HTTP response body as text |
+| `ISensorPolygonMapper` | `math/attribution/` | `WeightsProvider` | `DirectionalKernelMapper` | `SensorPolygonWeights` |
+| `IFlowNormalizer`, `IBaselineModel`, `IStateEstimator`, `ILastGoodFlowStore` | `math/` | `EstimationEngine` | `RateToCountNormalizer`, `ProfileBaselineModel`, `AccumulatingEstimator`, `InMemoryLastGoodFlowStore` | Flow observations, baseline, polygon state, last good observation |
+
 ### 5.5 Components and responsibilities
 
-* UI Components
-    * Responsible for the UI creation and handling
-* Math library
-    * Handle the data gathered from APIs
-    * Process the data<->parkingpolygon relation
-    * Calculate the estimation for parking space availability
+| Component | Responsibility |
+|---|---|
+| View (QML) | Shows the map, lists, panels and controls. Passes user actions to the Controller. |
+| Controller (`MapController`) | Handles user actions, gets data from `IParkereAPI` and updates the Models. |
+| Models | Hold the data and state that the View shows: areas, facilities, traffic stations, selection, status, layers. |
+| Backend `api` | Implements `IParkereAPI`. Starts updates and answers the UI's queries. Selects the city. |
+| Backend `app` | Runs the estimation for each time bin: collects the data, runs the math library, stores the result. |
+| Backend `history` | Stores the calculated estimates in memory. |
+| Backend `ports` | Interfaces for data the backend needs from outside. |
+| Backend `adapters` | Fetch data from the external services and convert it to the backend's types. |
+| Math library | Calculates the occupancy estimates from traffic data and parking areas. |
+| Domain | Data types shared by the UI and the math library. |
+| `parkere_api` | HTTP requests and JSON parsing. |
+| `main.cpp` | Creates all objects and connects them. |
 
 ### 5.6 Internal structure of the components
 
-Internal structure of components is still under work.
+**View.** `Main.qml` builds the window from the other QML files, passes the Controller and the Models to them and has the city selector. `ParkingMap.qml` draws the areas as polygons coloured by occupancy, and also the parking facilities and traffic stations. `ControlBar.qml` has the time selection, the traffic layer toggle and the refresh button. `FilterPanel.qml` has the search, filters and the choice between areas and facilities. `ParkingAreaList.qml` and `ParkingFacilityList.qml` show the filters and lists. `AreaDetailsPanel.qml` and `FacilityDetailsPanel.qml` show the selected item. `StatusBanner.qml` shows loading and errors.
+
+**Controller.** `MapController::start()` sets the selected time to the current hour and calls `refresh()`. `refresh()` sets `StatusModel` to loading and calls `requestUpdate()`. When the backend reports the result, the Controller moves it to the UI thread, updates the status and reloads areas, facilities, estimates and traffic stations. If the update failed, the previous data stays on screen. When the user changes the time, the Controller asks new estimates and traffic stations for that time. When the user changes the city, the Controller clears the Models and starts a new update.
+
+**Models.** `ParkingAreaListModel` combines areas and their estimates into rows and also handles filtering by search text, zone and payment type. `ParkingFacilityListModel` and `TrafficStationListModel` are simple lists. `SelectionModel`, `StatusModel` and `MapLayersModel` hold single values that QML binds to.
+
+**Backend.** `requestUpdate()` runs the update in a background thread, so the UI does not freeze. The first update loads the areas and sensors. Every update then fetches the traffic data, runs the estimation and stores the result in the history (section 5.3.2). After that it fetches the parking facilities and notifies the listeners. The UI's queries only read the history.
+
+**Math library.** `EstimationEngine::step()` takes the traffic observations of one time bin and the previous state, and returns the new state and an estimate for each area (section 5.9.1).
 
 ### 5.7 Third-party libraries and where they are used
 
-No third party libraries were used for this part.
+| Library / service | Used in | Purpose |
+|---|---|---|
+| Qt Quick, Qt Qml | View, Models, Controller | UI and data binding |
+| Qt Location, Qt Positioning | `ParkingMap.qml` | Map, polygons and coordinates |
+| OpenStreetMap tiles | `ParkingMap.qml` | Map background |
+| cpp-httplib | `HttplibHttpClient` | HTTP requests |
+| nlohmann/json | Adapters | JSON parsing |
+| OpenSSL, zlib | cpp-httplib | HTTPS and compressed responses |
+| GoogleTest | `tests/` | Unit tests |
+| Tampere GeoServer, Helsinki WFS | Polygon adapters | Parking areas |
+| Digitraffic TMS, Helsinki traffic API | Traffic adapters | Traffic sensors and volumes |
+| Fintraffic parking API | `FintrafficFacilitySource` | Parking facilities |
+| Nager.Date | `HolidayDayContextProvider` | Public holidays |
 
 ### 5.8 Design decisions and rationale
 This chapter covers design choices and provides insight to the rationale behind the design.
@@ -347,13 +433,11 @@ To keep the structure intact, we follow these dependency rules:
 #### 5.8.2 UI technology: Qt Quick
 For the UI development we decided to use Qt Quick. It works well with C++ applications and is widely considered the "industry standard". Qt Quick uses QML, which is a declarative language that allows user interfaces to be described in terms of their visual components and how they interact and relate with one another. It is a highly readable language that was designed to enable components to be interconnected in a dynamic manner, and it allows components to be easily reused and customized within a user interface.
 #### 5.8.3 Map base: OpenStreetMap via Qt Location
-OSM is great choice for this project since it is free, and there is no API-key needed. OSM works great with Qt. MapPolygon is good to have and it works perfectly to picture the parking area. 
-The map is centered to the city center of Tampere when the application is opened. 
-#### 5.8.4 Interface between UI and backend: IParkereAPI and a mock implementation
-The UI depends on the interface, not concretely on the backend. 
-Mock produces test-data of 8 different areas. 
-Mock can be used to simulate latency and errors, this allows the download and error statuses to be tested. 
-The implication is decided only in the main.cpp
+OSM is a great choice for this project since it is free, and there is no API-key needed. OSM works great with Qt. MapPolygon is good to have and it works perfectly to picture the parking area. 
+The map is centered on Helsinki when the application is opened, and on the selected city when the user changes it.
+#### 5.8.4 Interface between UI and backend: IParkereAPI
+The UI depends only on the `IParkereAPI` interface, not on the backend classes. The backend implements the interface, and the implementation is chosen only in `main.cpp`.
+During development the UI used a mock implementation with test data, so the UI could be built before the backend was ready. The mock is no longer used.
 
 ### 5.9 Software overview call diagrams
 The overall software calls are straightforward with data being requested by ParkereAPI by callers, like UI components.
@@ -450,7 +534,7 @@ sequenceDiagram
 | Math library | Initial logic and wiring done. Improvement and using actual API data missing |
 
 ### 8.1 Sticking to the original design
-The UI was implemented according to the MVC design described in section 5. The calsses were names as planned, and the dependency rules hold in the code. 
+The UI was implemented according to the MVC design described in section 5. The classes were named as planned, and the dependency rules hold in the code. 
 The model does not refer to the Controller or the View, and the Controller only knows the "ParkereAPI" interface. 
 
 "MockParkereAPI" was also implemented as planned. This allowed the UI to be developed even if the real backend was not ready. 
@@ -471,11 +555,4 @@ For the math library the feature implementation has proceeded incrementally, sta
 
 The traffic light API is currently not providing data, with a return code of 200, but without any data from the measurement points. If this is still the case in the future, a new solution is going to be necessary.
 
-For the math library, there might be changes to come depending on multiple factors. Different factors include, status of APIs, possibilites of using a database, along with any observed issues with the estimations when using real data.
-
-## 9. Open questions and next steps
-
-* What to do if traffic light API doesn't work (crucial data source)
-* Unifying of the components and streamlining operation
-* Getting the software running as a true single unit
-<!-- Decisions still open, risks, questions for the TA meeting. -->
+For the math library, there might be changes to come depending on multiple factors. Different factors include, status of APIs, possibilities of using a database, along with any observed issues with the estimations when using real data.
