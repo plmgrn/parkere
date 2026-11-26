@@ -1,3 +1,8 @@
+/**
+ * @file estimate_projector.cpp
+ * @brief Implements conversion from math estimates to backend snapshots.
+ */
+
 #include "backend/app/estimate_projector.hpp"
 
 #include <algorithm>
@@ -9,9 +14,15 @@
 
 namespace parkere::backend {
 
-/** Converts estimates into a UI-neutral snapshot, retaining uncertainty and provenance. */
-BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estimates,
-                                       const std::vector<ParkingPolygon>& polygons) const {
+/**
+ * @brief Projects estimates into a UI-neutral snapshot.
+ * @param estimates Per-polygon engine output of one step.
+ * @param polygons Polygons providing the capacity used for the score.
+ * @return Snapshot with projected occupancy and traffic values.
+ */
+BinSnapshot EstimateProjector::project(
+    const std::vector<::parkere::math::estimation::PolygonEstimate>& estimates,
+    const std::vector<ParkingPolygon>& polygons) const {
     std::unordered_map<std::string, const ParkingPolygon*> polygonsById;
     polygonsById.reserve(polygons.size());
     for (const ParkingPolygon& polygon : polygons)
@@ -22,7 +33,7 @@ BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estim
         snapshot.bin = estimates.front().bin;
     snapshot.polygons.reserve(estimates.size());
 
-    for (const PolygonEstimate& estimate : estimates) {
+    for (const ::parkere::math::estimation::PolygonEstimate& estimate : estimates) {
         std::optional<double> score;
         double trafficVolume = 0.0;
         const double binHours =
@@ -53,8 +64,6 @@ BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estim
         snapshot.polygons.push_back({
             estimate.polygonId,
             score,
-            estimate.parkedDemand.mean,
-            estimate.parkedDemand.variance,
             estimate.provenance.imputedShare > 0.0,
             trafficVolume});
     }

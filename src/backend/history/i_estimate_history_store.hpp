@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file i_estimate_history_store.hpp
+ * @brief Declares the estimate history storage interface.
+ */
+
 #include <optional>
 #include <vector>
 
@@ -15,18 +20,34 @@ namespace parkere::backend {
  */
 class IEstimateHistoryStore {
 public:
+    /** @brief Enables destruction through the store interface. */
     virtual ~IEstimateHistoryStore() = default;
 
-    /** @brief Stores the snapshot of a bin, replacing an existing snapshot of the same bin. */
+    /**
+     * @brief Stores a snapshot, replacing any snapshot with the same bin start.
+     * @param snapshot Snapshot to store.
+     */
     virtual void append(BinSnapshot snapshot) = 0;
 
-    /** @return the snapshot whose bin contains the time, or empty if outside stored history. */
+    /**
+     * @brief Finds the snapshot whose bin contains a time.
+     * @param time Time to look up.
+     * @return The matching snapshot with the latest bin start, or empty when none contains time.
+     */
     virtual std::optional<BinSnapshot> at(TimePoint time) const = 0;
 
-    /** @return snapshots with bins intersecting [from, to), ordered by time. */
+    /**
+     * @brief Finds snapshots whose bins intersect a half-open time range.
+     * @param from Inclusive start of the requested range.
+     * @param to Exclusive end of the requested range.
+     * @return Matching snapshots ordered by bin start.
+     */
     virtual std::vector<BinSnapshot> range(TimePoint from, TimePoint to) const = 0;
 
-    /** @return the newest snapshot, or empty if nothing was stored yet. */
+    /**
+     * @brief Finds the newest snapshot.
+     * @return The snapshot with the latest bin start, or empty when the store is empty.
+     */
     virtual std::optional<BinSnapshot> latest() const = 0;
 };
 
