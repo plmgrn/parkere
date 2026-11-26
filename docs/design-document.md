@@ -192,10 +192,15 @@ An interaction where the user sets the date and time in the user interface, whic
 
 ![Sequence diagram](../media/screenshots/sequence.png)
 
-### 5.3 Class diagram
-Generated UML-diagram of UI: https://app.eraser.io/workspace/ixPHMTVvuOR0jiuVUgJN?origin=share&diagram=LnGDgcWxE6FV_EHuBeCc
+### 5.3 Class diagrams
 
-#### 5.3.1 Class diagram of Math library
+#### 5.3.1 Class diagram of the UI
+
+![UI class diagram](../media/screenshots/ui_class_diagram.png)
+
+`MapController` is the only class in the UI that uses the backend, and it uses it only through the `IParkereAPI` and `ICitySelector` interfaces. It handles the user actions coming from QML and updates the six Models. The Models do not know about the Controller or the backend. They only hold data and state, and QML binds to their properties and signals. `MockParkereAPI` implements `IParkereAPI` with generated test data, so the UI could be developed before the real backend was ready. `IParkereAPI` notifies its listeners with a `DataStatus` value when a data update finishes (Observer pattern). The diagram shows only the public methods that matter for the architecture.
+
+#### 5.3.2 Class diagram of Math library
 The math library consists of multiple interfaces and solutions, forming a comprehensive library for all necessary calculations.
 
 ```mermaid
