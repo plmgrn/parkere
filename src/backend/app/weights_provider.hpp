@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file weights_provider.hpp
+ * @brief Declares cached sensor-to-polygon weight construction.
+ */
+
 #include <optional>
 #include <string>
 #include <vector>
@@ -16,17 +21,29 @@ namespace parkere::backend {
  */
 class WeightsProvider {
 public:
-    /** @param mapper strategy that computes the weights, injected so it can be swapped or faked */
+    /**
+     * @brief Creates a provider using the given mapper.
+     * @param mapper Strategy that computes the weights.
+     * @note The mapper must outlive this provider.
+     */
     explicit WeightsProvider(ISensorPolygonMapper& mapper);
 
     /**
-     * @return cached weights if the topology is unchanged, freshly mapped weights otherwise.
+     * @brief Gets cached weights or builds them for the supplied topology.
+     * @param sensors Directed sensors used by the mapper.
+     * @param polygons Parking polygons used by the mapper.
+     * @return Cached weights for unchanged inputs, or newly mapped weights.
      */
     Result<SensorPolygonWeights> weightsFor(const std::vector<DirectedSensor>& sensors,
                                             const std::vector<ParkingPolygon>& polygons);
 
 private:
-    /** @brief Cheap fingerprint of the topology used to detect changes. */
+    /**
+     * @brief Creates a fingerprint of all mapper inputs.
+     * @param sensors Directed sensors, treated as an order-independent set.
+     * @param polygons Parking polygons, whose order is significant.
+     * @return An exact serialized key for the supplied topology.
+     */
     static std::string topologyKey(const std::vector<DirectedSensor>& sensors,
                                    const std::vector<ParkingPolygon>& polygons);
 

@@ -94,6 +94,7 @@ std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) cons
     if (!snapshot)
         return {};//returns empy if history is empty
 
+    const std::vector<DirectedSensor> sensors = estimationService_.sensors();
     struct StationVolume {
         ::TrafficStation station;
         double volume{0.0};
@@ -102,12 +103,12 @@ std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) cons
     std::vector<StationVolume> stations;
     for (const SensorTraffic& traffic : snapshot->traffic) {
         const auto sensor = std::find_if(
-            estimationService_.sensors().begin(),
-            estimationService_.sensors().end(),
+            sensors.begin(),
+            sensors.end(),
             [&](const DirectedSensor& item) {
                 return item.id == traffic.sensorId && item.direction == traffic.direction;
             });
-        if (sensor == estimationService_.sensors().end())
+        if (sensor == sensors.end())
             continue;
 
         auto station = std::find_if(

@@ -1,7 +1,13 @@
 #pragma once
 
+/**
+ * @file occupancy_estimation_service.hpp
+ * @brief Declares the backend service that advances occupancy estimation.
+ */
+
 #include <cstddef>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -46,10 +52,20 @@ struct EstimationPorts {
  *
  * SINGLE WRITER: the engine state is owned here and mutated only by onTick().
  * Call initialize() and onTick() from one worker thread, never from the UI thread.
- * Readers use IEstimateHistoryStore, they never touch this class.
+ * Topology and status accessors return synchronized copies. Estimate readers use
+ * IEstimateHistoryStore rather than accessing the engine state.
  */
 class OccupancyEstimationService {
 public:
+    /**
+     * @brief Creates a service with its ports and collaborators.
+     * @param ports Data sources and clock used by the service.
+     * @param weights Provider that builds and caches sensor-to-polygon weights.
+     * @param assembler Builds the engine input for each bin.
+     * @param projector Converts engine output to history snapshots.
+     * @param history Thread-safe history store written by this service.
+     * @param engineConfig Configuration for the estimation engine.
+     */
     OccupancyEstimationService(EstimationPorts ports,
                                WeightsProvider weights,
                                StepInputAssembler assembler,
@@ -57,34 +73,54 @@ public:
                                IEstimateHistoryStore& history,
                                EngineConfig engineConfig);
 
+    /** @brief Destroys the service and its owned engine. */
     ~OccupancyEstimationService();
 
     /**
      * @brief Loads polygons and sensors, builds the weights and the engine.
-     * Must succeed once before onTick() does anything. Safe to call again to reload the topology.
+     * @return Success, or the first source, configuration, or engine error.
+     * @note Must succeed before onTick(). A failed reload preserves the last working topology.
      */
     Status initialize();
 
     /**
      * @brief Processes every complete bin that was not processed yet (normally exactly one).
-     * Idempotent: calling it twice inside the same bin does nothing the second time.
+     * @return Success, or an error that prevented a bin from being processed.
+     * @note The first call processes only the newest complete bin; later calls fill any gap.
+     * A failed live-flow fetch still processes the bin with empty flows and records the error.
      */
     Status onTick();
 
-    /** @return a copy of the current health information. */
+    /**
+     * @brief Gets a snapshot of the current health information.
+     * @return A copy of the service status.
+     */
     ServiceStatus status() const;
 
-    /** @return the topology loaded by initialize(). */
-    const std::vector<ParkingPolygon>& polygons() const;
+    /**
+     * @brief Gets the parking polygons loaded by initialize().
+     * @return A synchronized copy of the current polygons.
+     */
+    std::vector<ParkingPolygon> polygons() const;
 
-    /** @return the source metadata loaded alongside the topology. */
-    const std::vector<ParkingAreaData>& areas() const;
+    /**
+     * @brief Gets the source area metadata loaded by initialize().
+     * @return A synchronized copy of the current area metadata.
+     */
+    std::vector<ParkingAreaData> areas() const;
 
-    /** @return the directed sensors loaded by initialize(). */
-    const std::vector<DirectedSensor>& sensors() const;
+    /**
+     * @brief Gets the directed sensors loaded by initialize().
+     * @return A synchronized copy of the current sensors.
+     */
+    std::vector<DirectedSensor> sensors() const;
 
 private:
-    /** @return the newest bin that is fully in the past at the given time. */
+    /**
+     * @brief Finds the newest bin that is fully in the past.
+     * @param now Current time used to determine the latest complete bin.
+     * @return The newest complete bin.
+     */
     TimeBin latestCompleteBin(TimePoint now) const;
 
     EstimationPorts ports_;
@@ -100,6 +136,7 @@ private:
     std::unique_ptr<EstimationEngine> engine_;    //built in initialize(), empty before that
     std::optional<EngineState> state_;            //carried from step to step, owned by this class only
     ServiceStatus status_;
+    mutable std::mutex mutex_;                    //guards service state and topology snapshots
 };
 
 } // namespace parkere::backend
