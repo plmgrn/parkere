@@ -9,6 +9,11 @@ Rectangle {
     signal closeRequested()
     onVisibleChanged: if (visible) now = Date.now()
 
+    /**
+     * @brief Gets the age of the latest availability reading.
+     * @return The reading age in milliseconds, or NaN if unavailable.
+     * @note A negative age means the timestamp is in the future.
+     */
     function readingAge() {
         if (!facility.utilizationTime || facility.spacesAvailable === undefined
                 || facility.spacesAvailable < 0)
@@ -16,6 +21,10 @@ Rectangle {
         return now - facility.utilizationTime.getTime()
     }
 
+    /**
+     * @brief Gets a label describing the availability reading.
+     * @return A status label based on reading age and reported capacity.
+     */
     function readingLabel() {
         const age = readingAge()
         if (isNaN(age))
@@ -27,6 +36,11 @@ Rectangle {
         return "RECENT REPORTED AVAILABILITY"
     }
 
+    /**
+     * @brief Converts a facility status code to a display label.
+     * @param status The facility status code.
+     * @return The corresponding label, or the supplied status / "Unknown".
+     */
     function statusName(status) {
         switch (status) {
         case "IN_OPERATION": return "In operation"

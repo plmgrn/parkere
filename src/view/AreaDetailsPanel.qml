@@ -7,6 +7,12 @@ Item {
     property var area: null
     signal closeRequested()
 
+    /**
+     * @brief Returns a populated area field or its fallback value.
+     * @param key The field name to read from the selected area.
+     * @param fallback The value to return when the field is empty or missing.
+     * @return The field value or fallback.
+     */
     function areaValue(key, fallback) {
         if (detailsPanel.area && detailsPanel.area[key] !== undefined
                 && detailsPanel.area[key] !== null
@@ -16,6 +22,11 @@ Item {
         return fallback
     }
 
+    /**
+     * @brief Converts an occupancy level to its display label.
+     * @param level The occupancy-level value.
+     * @return The corresponding label, or "NO ESTIMATE".
+     */
     function levelName(level) {
         if (level === 1)
             return "LIKELY FREE"
@@ -26,6 +37,11 @@ Item {
         return "NO ESTIMATE"
     }
 
+    /**
+     * @brief Converts a payment-type value to its display label.
+     * @param paymentType The payment-type value.
+     * @return The corresponding payment label, or "Unknown".
+     */
     function paymentTypeName(paymentType) {
         if (paymentType === 1)
             return "Parking disc"
@@ -49,6 +65,11 @@ Item {
         return detailsPanel.paymentTypeName(detailsPanel.areaValue("paymentType", 3))
     }
 
+    /**
+     * @brief Formats the available Helsinki parking details.
+     * @return Non-empty details joined with newline separators.
+     * @note Generic parking-type codes 0, 8, and 9 are omitted.
+     */
     function helsinkiParkingDetails() {
         const lines = []
         const description = detailsPanel.areaValue("helsinkiClassDescription", "")

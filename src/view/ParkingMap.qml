@@ -33,6 +33,11 @@ Map {
         onTriggered: map.currentTimeMs = Date.now()
     }
 
+    /**
+     * @brief Gets the display color for an occupancy level.
+     * @param level The occupancy-level value.
+     * @return The corresponding color.
+     */
     function areaColor(level) {
         switch (level) {
         case 1:
@@ -46,6 +51,12 @@ Map {
         }
     }
 
+    /**
+     * @brief Gets the fill color for a selected or unselected area.
+     * @param level The occupancy-level value.
+     * @param selected Whether the area is selected.
+     * @return A lightened occupancy color.
+     */
     function areaFillColor(level, selected) {
         var color = areaColor(level)
         return selected ? Qt.lighter(color, 1.15) : Qt.lighter(color, 1.7)
@@ -56,6 +67,15 @@ Map {
         zoomLevel = Math.max(zoomLevel, 17)
     }
 
+    //todo: move this occupancy calculation into the math module
+    /**
+     * @brief Classifies facility occupancy from its latest report.
+     * @param spacesAvailable The reported number of available spaces.
+     * @param capacity The reported facility capacity.
+     * @param recentReport Whether the report is recent and valid.
+     * @return The occupancy level from 0 (unknown) through 3.
+     * @note Classification thresholds are 50% and 80% occupancy.
+     */
     function facilityLevel(spacesAvailable, capacity, recentReport) {
         if (!recentReport || capacity <= 0)
             return 0
@@ -91,6 +111,12 @@ Map {
     center: map.focusedCenter
     zoomLevel: 14
 
+    /**
+     * @brief Changes zoom while keeping the map coordinate under a point fixed.
+     * @param newZoomLevel The requested map zoom level.
+     * @param position The viewport position to keep aligned.
+     * @return Nothing.
+     */
     function setZoomAt(newZoomLevel, position) {
         const coordinate = map.toCoordinate(position, false)
         map.zoomLevel = Math.max(map.minimumZoomLevel,

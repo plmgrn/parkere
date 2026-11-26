@@ -8,6 +8,11 @@ Rectangle {
     required property var mapLayersModel
     property var selectedTime
 
+    /**
+     * @brief Shifts the selected date by a number of days.
+     * @param days The signed number of calendar days to shift.
+     * @return Nothing.
+     */
     function shiftDate(days) {
         if (!selectedTime || selectedTime.getDate === undefined)
             return
@@ -16,11 +21,21 @@ Rectangle {
         controller.setSelectedTime(time)
     }
 
+    /**
+     * @brief Gets the selected hour, defaulting to midnight when unavailable.
+     * @return The selected hour from 0 through 23.
+     */
     function selectedHour() {
         return selectedTime && selectedTime.getHours !== undefined
                 ? selectedTime.getHours() : 0
     }
 
+    /**
+     * @brief Gets the number of days in a month.
+     * @param year The calendar year.
+     * @param month The 1-based calendar month.
+     * @return The number of days in that month.
+     */
     function dateDayCount(year, month) {
         return new Date(year, month, 0).getDate()
     }
