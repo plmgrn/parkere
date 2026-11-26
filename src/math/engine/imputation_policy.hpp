@@ -1,11 +1,20 @@
 #pragma once
 
+/**
+ * @file imputation_policy.hpp
+ * @brief Declares the engine's last-good-flow carry-forward policy.
+ */
+
 namespace parkere::math::engine {
 
-/** Configures how long the engine carries a last-good flow observation. */
+/**
+ * @brief Configures how long the engine carries a last-good flow observation.
+ */
 struct ImputationPolicy {
-    int maxCarryBins = 3; // maximum age of a carried flow, in bins
-    double varianceInflation = 4.0; // multiplier applied to carried variance
+    /** @brief Maximum age of a carried observation, in bins. */
+    int maxCarryBins = 3;
+    /** @brief Multiplier applied to carried-observation variance; must be at least 1. */
+    double varianceInflation = 4.0;
 };
 
 }  // namespace parkere::math::engine
