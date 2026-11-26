@@ -16,7 +16,8 @@
 
 /**
  * @brief Provides parking, traffic, and estimate data to the UI.
- * @note Implementations notify update listeners on the main UI thread.
+ * @note Update listeners run on the thread that completes the update. Consumers
+ * that require UI-thread access must marshal callbacks to that thread.
  */
 class IParkereAPI {
 public:
@@ -71,7 +72,7 @@ public:
 
     /**
      * @brief Registers a listener for update results.
-     * @param listener The callback to notify on the main UI thread.
+     * @param listener The callback to notify on the update-completion thread.
      */
     virtual void addUpdateListener(UpdateListener listener) = 0;
 };
