@@ -32,6 +32,8 @@ public:
 
     /** @brief Prevents copy assignment of an interface value. */
     ILastGoodFlowStore& operator=(const ILastGoodFlowStore&) = delete;
+    ILastGoodFlowStore(ILastGoodFlowStore&&) = delete;
+    ILastGoodFlowStore& operator=(ILastGoodFlowStore&&) = delete;
 
     /**
      * @brief Finds the most recently stored good observation for a flow.

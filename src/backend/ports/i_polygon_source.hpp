@@ -19,6 +19,12 @@ namespace parkere::backend {
  */
 class IPolygonSource {
 public:
+    IPolygonSource() = default;
+    IPolygonSource(const IPolygonSource&) = default;
+    IPolygonSource& operator=(const IPolygonSource&) = default;
+    IPolygonSource(IPolygonSource&&) = default;
+    IPolygonSource& operator=(IPolygonSource&&) = default;
+
     /** @brief Destroys the polygon-source interface. */
     virtual ~IPolygonSource() = default;
 

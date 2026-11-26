@@ -17,6 +17,12 @@ namespace parkere::backend {
  */
 class IDayContextProvider {
 public:
+    IDayContextProvider() = default;
+    IDayContextProvider(const IDayContextProvider&) = default;
+    IDayContextProvider& operator=(const IDayContextProvider&) = default;
+    IDayContextProvider(IDayContextProvider&&) = default;
+    IDayContextProvider& operator=(IDayContextProvider&&) = default;
+
     /** @brief Destroys the day-context provider interface. */
     virtual ~IDayContextProvider() = default;
 

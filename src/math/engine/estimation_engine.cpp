@@ -259,17 +259,18 @@ PolygonFlows aggregatePolygonFlows(
         if (!flow.observation) {
             continue;
         }
+        const auto& observation = *flow.observation;
 
         bool contributes = false;
         for (const auto& weight : weights.arrivalsOf(flow.key.first, flow.key.second)) {
             if (weight.polygonIndex == polygonIndex && weight.weight > 0.0) {
-                arrivalValues.push_back(flow.observation->vehicles.scale(weight.weight));
+                arrivalValues.push_back(observation.vehicles.scale(weight.weight));
                 contributes = true;
             }
         }
         for (const auto& weight : weights.departuresOf(flow.key.first, flow.key.second)) {
             if (weight.polygonIndex == polygonIndex && weight.weight > 0.0) {
-                departureValues.push_back(flow.observation->vehicles.scale(weight.weight));
+                departureValues.push_back(observation.vehicles.scale(weight.weight));
                 contributes = true;
             }
         }

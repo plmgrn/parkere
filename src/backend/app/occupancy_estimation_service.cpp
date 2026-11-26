@@ -20,10 +20,10 @@ OccupancyEstimationService::OccupancyEstimationService(EstimationPorts ports,
                                                        EngineConfig engineConfig)
     : ports_(ports),
       weights_(std::move(weights)),
-      assembler_(std::move(assembler)),
-      projector_(std::move(projector)),
+      assembler_(assembler),
+      projector_(projector),
       history_(history),
-      engineConfig_(std::move(engineConfig)) {}
+      engineConfig_(engineConfig) {}
 
 OccupancyEstimationService::~OccupancyEstimationService() = default;
 
@@ -65,8 +65,8 @@ Status OccupancyEstimationService::initialize() {
     const BaselineTable baselineTable{std::vector<ResidentChange>{}};
     const auto baselineResult = ProfileBaselineModel::create(
         baselineTable,
-        std::chrono::hours{1},
-        engineConfig_.binLength,
+        ::parkere::math::baseline::ProfileSlotWidth{std::chrono::hours{1}},
+        ::parkere::math::baseline::ProfileBinLength{engineConfig_.binLength},
         BaselineInterpolation::Step);
     if (!baselineResult.ok())
         return fail(*baselineResult.error());

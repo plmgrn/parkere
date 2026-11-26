@@ -68,8 +68,12 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
          * @param value Receives the parsed integer.
          * @return Whether the complete field was parsed.
          */
+        // Fixed fields fit the minimum length above; offset fields require the full zone suffix.
+        // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
         const auto parsePart = [text](std::size_t offset, std::size_t length, int& value) {
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
             const char* first = text.data() + offset;
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
             const char* last = first + length;
             const auto parsed = std::from_chars(first, last, value);
             return parsed.ec == std::errc{} && parsed.ptr == last;

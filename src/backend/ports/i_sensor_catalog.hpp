@@ -20,6 +20,12 @@ namespace parkere::backend {
  */
 class ISensorCatalog {
 public:
+    ISensorCatalog() = default;
+    ISensorCatalog(const ISensorCatalog&) = default;
+    ISensorCatalog& operator=(const ISensorCatalog&) = default;
+    ISensorCatalog(ISensorCatalog&&) = default;
+    ISensorCatalog& operator=(ISensorCatalog&&) = default;
+
     /** @brief Destroys the sensor-catalog interface. */
     virtual ~ISensorCatalog() = default;
 

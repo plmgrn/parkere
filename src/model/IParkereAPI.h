@@ -24,6 +24,12 @@ public:
     /** @brief Receives the result of a data update. */
     using UpdateListener = std::function<void(const DataStatus&)>;
 
+    IParkereAPI() = default;
+    IParkereAPI(const IParkereAPI&) = default;
+    IParkereAPI& operator=(const IParkereAPI&) = default;
+    IParkereAPI(IParkereAPI&&) = default;
+    IParkereAPI& operator=(IParkereAPI&&) = default;
+
     /**
      * @brief Destroys the API implementation.
      */

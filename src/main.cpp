@@ -85,6 +85,9 @@ public:
 
     HelsinkiBackendComposition(const HelsinkiBackendComposition&) = delete;
     HelsinkiBackendComposition& operator=(const HelsinkiBackendComposition&) = delete;
+    HelsinkiBackendComposition(HelsinkiBackendComposition&&) = delete;
+    HelsinkiBackendComposition& operator=(HelsinkiBackendComposition&&) = delete;
+    ~HelsinkiBackendComposition() = default;
 
     /** @return the API the UI layer talks to */
     parkere::backend::ParkereAPI& api() { return api_; }
@@ -127,6 +130,9 @@ public:
 
     TampereBackendComposition(const TampereBackendComposition&) = delete;
     TampereBackendComposition& operator=(const TampereBackendComposition&) = delete;
+    TampereBackendComposition(TampereBackendComposition&&) = delete;
+    TampereBackendComposition& operator=(TampereBackendComposition&&) = delete;
+    ~TampereBackendComposition() = default;
 
     parkere::backend::ParkereAPI& api() { return api_; }
 
@@ -188,7 +194,8 @@ int main(int argc, char* argv[]) {
     HelsinkiBackendComposition helsinkiBackend;
     TampereBackendComposition tampereBackend;
     parkere::backend::CityParkereAPI cityBackend(
-        helsinkiBackend.api(), tampereBackend.api());
+        parkere::backend::CityParkereAPI::HelsinkiApi{helsinkiBackend.api()},
+        parkere::backend::CityParkereAPI::TampereApi{tampereBackend.api()});
     UiModels models;
     MapController mapController(cityBackend,
                                 cityBackend,

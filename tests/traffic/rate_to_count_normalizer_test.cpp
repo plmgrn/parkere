@@ -96,4 +96,11 @@ TEST(RateToCountNormalizerTest, RejectsNonpositiveBinAndAcceptsEmptyInput) {
     EXPECT_FALSE(RateToCountNormalizer{}.normalize(empty, negative).ok());
 }
 
+TEST(RateToCountNormalizerTest, RejectsDefaultConstructedBin) {
+    const timebase::TimeBin bin;
+    EXPECT_EQ(bin.length, seconds::zero());
+    EXPECT_EQ(bin.end(), bin.start);
+    EXPECT_FALSE(RateToCountNormalizer{}.normalize({}, bin).ok());
+}
+
 }  // namespace parkere::math::traffic

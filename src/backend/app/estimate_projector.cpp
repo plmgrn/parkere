@@ -47,16 +47,19 @@ BinSnapshot EstimateProjector::project(
         }
 
         const auto polygon = polygonsById.find(estimate.polygonId);
-        if (polygon != polygonsById.end() && polygon->second->capacity) {
-            const double capacity = *polygon->second->capacity;
-            const double demandMean = estimate.parkedDemand.mean;
-            const double demandVariance = estimate.parkedDemand.variance;
-            if (std::isfinite(capacity) && capacity > 0.0
-                && std::isfinite(demandMean) && std::isfinite(demandVariance)) {
-                const double rawScore = demandMean / capacity * 100.0;
-                if (std::isfinite(rawScore)) {
-                    // The score definition is the agreed default: mean demand as a share of capacity.
-                    score = std::clamp(rawScore, 0.0, 100.0);
+        if (polygon != polygonsById.end()) {
+            const auto& polygonCapacity = polygon->second->capacity;
+            if (polygonCapacity) {
+                const double capacity = *polygonCapacity;
+                const double demandMean = estimate.parkedDemand.mean;
+                const double demandVariance = estimate.parkedDemand.variance;
+                if (std::isfinite(capacity) && capacity > 0.0
+                    && std::isfinite(demandMean) && std::isfinite(demandVariance)) {
+                    const double rawScore = demandMean / capacity * 100.0;
+                    if (std::isfinite(rawScore)) {
+                        // The score definition is the agreed default: mean demand as a share of capacity.
+                        score = std::clamp(rawScore, 0.0, 100.0);
+                    }
                 }
             }
         }

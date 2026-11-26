@@ -1,3 +1,4 @@
+#include "backend/api/city_parkere_api.hpp"
 #include "backend/api/parkere_api.hpp"
 #include "backend/app/estimate_projector.hpp"
 #include "backend/app/occupancy_estimation_service.hpp"
@@ -15,6 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -27,6 +29,56 @@ namespace parkere::backend {
 namespace {
 
 using namespace std::chrono;
+
+static_assert(std::is_constructible_v<CityParkereAPI,
+    CityParkereAPI::HelsinkiApi, CityParkereAPI::TampereApi>);
+static_assert(!std::is_constructible_v<CityParkereAPI,
+    CityParkereAPI::TampereApi, CityParkereAPI::HelsinkiApi>);
+static_assert(!std::is_convertible_v<IParkereAPI&, CityParkereAPI::HelsinkiApi>);
+static_assert(!std::is_convertible_v<IParkereAPI&, CityParkereAPI::TampereApi>);
+
+class TestCityApi final : public IParkereAPI {
+public:
+    explicit TestCityApi(std::string city) : city_(std::move(city)) {}
+
+    std::vector<ParkingArea> parkingAreas() const override { return {}; }
+    std::vector<ParkingFacility> parkingFacilities() const override { return {}; }
+    std::vector<TrafficStation> trafficStations(::TimePoint) const override {
+        return {{city_, {}, {}, 0}};
+    }
+    std::optional<OccupancyEstimate> estimateFor(const std::string&, ::TimePoint) const override {
+        return std::nullopt;
+    }
+    DailyProfile dailyProfile(const std::string&, ::TimePoint) const override { return {}; }
+    void requestUpdate() override { listener_({true, city_, true}); }
+    void addUpdateListener(UpdateListener listener) override { listener_ = std::move(listener); }
+
+private:
+    std::string city_;
+    UpdateListener listener_;
+};
+
+TEST(CityParkereAPI, routesDataAndUpdatesToSelectedCity) {
+    TestCityApi helsinki{"Helsinki"};
+    TestCityApi tampere{"Tampere"};
+    CityParkereAPI api{CityParkereAPI::HelsinkiApi{helsinki},
+                       CityParkereAPI::TampereApi{tampere}};
+    std::string updatedCity;
+    api.addUpdateListener([&](const DataStatus& status) { updatedCity = status.message; });
+
+    const auto helsinkiStations = api.trafficStations({});
+    ASSERT_EQ(helsinkiStations.size(), 1U);
+    EXPECT_EQ(helsinkiStations.front().id, "Helsinki");
+    api.requestUpdate();
+    EXPECT_EQ(updatedCity, "Helsinki");
+
+    api.setCity("Tampere");
+    const auto tampereStations = api.trafficStations({});
+    ASSERT_EQ(tampereStations.size(), 1U);
+    EXPECT_EQ(tampereStations.front().id, "Tampere");
+    api.requestUpdate();
+    EXPECT_EQ(updatedCity, "Tampere");
+}
 
 class TestPolygonSource final : public IPolygonSource {
 public:

@@ -21,6 +21,12 @@ namespace parkere::backend {
  */
 class IFlowSource {
 public:
+    IFlowSource() = default;
+    IFlowSource(const IFlowSource&) = default;
+    IFlowSource& operator=(const IFlowSource&) = default;
+    IFlowSource(IFlowSource&&) = default;
+    IFlowSource& operator=(IFlowSource&&) = default;
+
     /** @brief Destroys the flow-source interface. */
     virtual ~IFlowSource() = default;
 

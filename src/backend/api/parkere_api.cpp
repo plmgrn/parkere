@@ -260,7 +260,7 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
 
         const double weight = std::chrono::duration<double>(overlapEnd - overlapStart).count();
         HourAccumulator& accumulator =
-            hourly[static_cast<std::size_t>(localSampleTime.tm_hour)];
+            hourly.at(static_cast<std::size_t>(localSampleTime.tm_hour));
         accumulator.sampleWeight += weight;
         if (polygon->score && std::isfinite(*polygon->score)) {
             accumulator.weightedScore += *polygon->score * weight;
@@ -277,7 +277,7 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
     }
 
     for (int hour = 0; hour < 24; ++hour) {
-        const HourAccumulator& accumulator = hourly[static_cast<std::size_t>(hour)];
+        const HourAccumulator& accumulator = hourly.at(static_cast<std::size_t>(hour));
         if (accumulator.sampleWeight <= 0.0)
             continue;
 

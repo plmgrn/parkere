@@ -19,7 +19,6 @@ using Json = nlohmann::json;
 using parkere::parking::ParkingFacilityData;
 constexpr const char* baseUrl = "https://parking.fintraffic.fi/api/v1/";
 constexpr int pageSize = 200;
-const HeaderMap headers{{"Accept", "application/json"}, {"User-Agent", "parkere/0.1"}};
 
 /**
  * @brief Fetches and parses a JSON response.
@@ -28,6 +27,7 @@ const HeaderMap headers{{"Accept", "application/json"}, {"User-Agent", "parkere/
  * @return Parsed JSON or the transport/parse error.
  */
 Result<Json> fetchJson(IHttpClient& http, const std::string& url) {
+    static const HeaderMap headers{{"Accept", "application/json"}, {"User-Agent", "parkere/0.1"}};
     const auto response = http.get(url, headers);
     if (!response.ok())
         return *response.error();

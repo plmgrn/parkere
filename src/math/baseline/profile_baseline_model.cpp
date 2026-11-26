@@ -52,14 +52,14 @@ std::int64_t positiveModulo(std::int64_t value, std::int64_t modulus) {
  * @return True when durations are positive and form whole daily and weekly slots.
  */
 bool validProfileConfig(
-    std::chrono::seconds slotWidth,
-    std::chrono::seconds binLength,
+    ProfileSlotWidth slotWidth,
+    ProfileBinLength binLength,
     Interpolation interpolation) {
-    if (slotWidth <= seconds::zero()
-        || binLength <= seconds::zero()
-        || slotWidth.count() % binLength.count() != 0
-        || secondsPerDay % slotWidth.count() != 0
-        || secondsPerWeek % slotWidth.count() != 0) {
+    if (slotWidth.value <= seconds::zero()
+        || binLength.value <= seconds::zero()
+        || slotWidth.value.count() % binLength.value.count() != 0
+        || secondsPerDay % slotWidth.value.count() != 0
+        || secondsPerWeek % slotWidth.value.count() != 0) {
         return false;
     }
 
@@ -164,15 +164,15 @@ stats::Gaussian valueOrZero(const std::optional<stats::Gaussian>& value) {
  */
 common::Result<std::shared_ptr<const ProfileBaselineModel>> ProfileBaselineModel::create(
     BaselineTable table,
-    std::chrono::seconds slotWidth,
-    std::chrono::seconds binLength,
+    ProfileSlotWidth slotWidth,
+    ProfileBinLength binLength,
     Interpolation interpolation,
     DayTypeResolver dayTypeResolver) {
     if (!validProfileConfig(slotWidth, binLength, interpolation)) {
         return common::Error{
             common::Error::Code::InvalidArgument,
-            "profile slot width " + std::to_string(slotWidth.count())
-                + " seconds and bin length " + std::to_string(binLength.count())
+            "profile slot width " + std::to_string(slotWidth.value.count())
+                + " seconds and bin length " + std::to_string(binLength.value.count())
                 + " seconds must be positive, slot width must be a whole multiple "
                   "of bin length, and slots must divide a day and week"};
     }
@@ -201,13 +201,13 @@ common::Result<std::shared_ptr<const ProfileBaselineModel>> ProfileBaselineModel
  */
 ProfileBaselineModel::ProfileBaselineModel(
     BaselineTable table,
-    std::chrono::seconds slotWidth,
-    std::chrono::seconds binLength,
+    ProfileSlotWidth slotWidth,
+    ProfileBinLength binLength,
     Interpolation interpolation,
     DayTypeResolver dayTypeResolver)
     : table_(std::move(table)),
-      slotWidth_(slotWidth),
-      binLength_(binLength),
+      slotWidth_(slotWidth.value),
+      binLength_(binLength.value),
       interpolation_(interpolation),
       dayTypeResolver_(std::move(dayTypeResolver)) {}
 

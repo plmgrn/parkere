@@ -96,7 +96,7 @@ std::optional<int> parseClockTime(const QString& value)
 ParsedSchedule parseSchedule(const std::optional<std::string>& value)
 {
     ParsedSchedule parsed;
-    if (!hasScheduleValue(value))
+    if (!value || !hasScheduleValue(value))
         return parsed;
 
     const QString text = QString::fromStdString(*value).trimmed();

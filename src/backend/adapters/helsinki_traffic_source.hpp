@@ -43,6 +43,9 @@ public:
 private:
     /** @brief A Helsinki counter location used by the hourly-flow endpoint. */
     struct Point {
+        Point(int pointId, parkere::geo::GeoPoint pointPosition)
+            : id(pointId), position(pointPosition) {}
+
         int id;
         parkere::geo::GeoPoint position;
     };

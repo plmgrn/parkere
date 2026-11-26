@@ -23,6 +23,8 @@ public:
     IBaselineModel(const IBaselineModel&) = delete;
     /** @brief Prevents copy assignment of an interface value. */
     IBaselineModel& operator=(const IBaselineModel&) = delete;
+    IBaselineModel(IBaselineModel&&) = delete;
+    IBaselineModel& operator=(IBaselineModel&&) = delete;
 
     /**
      * @brief Returns resident-related occupancy change for a polygon and time bin.
