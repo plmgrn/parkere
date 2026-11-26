@@ -1,3 +1,8 @@
+/**
+ * @file directed_sensor.hpp
+ * @brief Declares metadata for one directed traffic sensor.
+ */
+
 #pragma once
 
 #include "common/units.hpp"
@@ -7,7 +12,11 @@
 
 namespace parkere::math::traffic {
 
-/** Identifies one sensor direction and its already-resolved heading. */
+/**
+ * @brief Identifies one sensor direction and its resolved heading.
+ * @note @c direction is an opaque identity; @c headingDeg is the compass
+ * heading in degrees.
+ */
 struct DirectedSensor {
     std::string id;
     int direction;

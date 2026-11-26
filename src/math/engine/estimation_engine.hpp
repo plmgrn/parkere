@@ -10,7 +10,7 @@
 #include "engine/step_result.hpp"
 #include "estimation/i_state_estimator.hpp"
 #include "domain/parking/parking_polygon.hpp"
-#include "traffic/i_flow_normalizer.hpp"
+#include "traffic/rate_to_count_normalizer.hpp"
 
 #include <memory>
 #include <vector>
@@ -33,7 +33,7 @@ public:
      * @return A configured engine or InvalidArgument for invalid policy or store.
      */
     [[nodiscard]] static common::Result<EstimationEngine> create(
-        std::shared_ptr<const traffic::IFlowNormalizer> normalizer,
+        std::shared_ptr<const traffic::RateToCountNormalizer> normalizer,
         std::shared_ptr<const baseline::IBaselineModel> baselineModel,
         std::shared_ptr<const estimation::IStateEstimator> stateEstimator,
         attribution::SensorPolygonWeights weights,
@@ -65,7 +65,7 @@ private:
      * @param policy The carry-forward and variance-inflation policy.
      */
     EstimationEngine(
-        std::shared_ptr<const traffic::IFlowNormalizer> normalizer,
+        std::shared_ptr<const traffic::RateToCountNormalizer> normalizer,
         std::shared_ptr<const baseline::IBaselineModel> baselineModel,
         std::shared_ptr<const estimation::IStateEstimator> stateEstimator,
         attribution::SensorPolygonWeights weights,
@@ -74,7 +74,7 @@ private:
         std::shared_ptr<ILastGoodFlowStore> flowStore,
         ImputationPolicy policy);
 
-    std::shared_ptr<const traffic::IFlowNormalizer> normalizer_;
+    std::shared_ptr<const traffic::RateToCountNormalizer> normalizer_;
     std::shared_ptr<const baseline::IBaselineModel> baselineModel_;
     std::shared_ptr<const estimation::IStateEstimator> stateEstimator_;
     attribution::SensorPolygonWeights weights_;

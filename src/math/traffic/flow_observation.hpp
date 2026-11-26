@@ -1,3 +1,8 @@
+/**
+ * @file flow_observation.hpp
+ * @brief Declares count-based traffic observations.
+ */
+
 #pragma once
 
 #include "stats/gaussian.hpp"
@@ -8,7 +13,11 @@
 
 namespace parkere::math::traffic {
 
-/** A count-based vehicle observation after flow normalization. */
+/**
+ * @brief A count-based vehicle observation after flow normalization.
+ * @note The Gaussian mean represents vehicles in the bin; its variance follows
+ * the count model selected by the normalizer.
+ */
 struct FlowObservation {
     std::string sensorId;
     int direction;
