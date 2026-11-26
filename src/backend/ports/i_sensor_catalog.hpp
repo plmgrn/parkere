@@ -26,7 +26,9 @@ public:
     /**
      * @brief Fetches the directed traffic sensors.
      * @return one DirectedSensor per sensor and direction. Sensors whose compass heading
-     *         is unknown are still returned, the mapper decides how to treat them.
+     *         is unknown are still returned.
+     * @note An unknown heading is represented by NaN in DirectedSensor::headingDeg; the
+     *       mapper ignores sensors with non-finite headings.
      */
     virtual Result<std::vector<DirectedSensor>> fetchSensors() = 0;
 };
