@@ -9,7 +9,11 @@ namespace {
 constexpr double pi = 3.14159265358979323846;
 constexpr double earthRadiusMeters = 6371000.0;
 
-/** Converts degrees to radians. */
+/**
+ * @brief Converts an angle from degrees to radians.
+ * @param degrees The angle in degrees.
+ * @return The angle in radians.
+ */
 [[nodiscard]] double toRadians(double degrees) {
     return degrees * pi / 180.0;
 }
