@@ -219,10 +219,6 @@ QString scheduleSummary(const parkere::parking::ParkingRestrictions& restriction
         lines.push_back(QStringLiteral("Parking disc: all day"));
     }
 
-    if (restrictions.maximumStay && !restrictions.maximumStay->empty())
-        lines.push_back(QStringLiteral("Maximum stay: ")
-                        + QString::fromStdString(*restrictions.maximumStay)
-                        + QStringLiteral(" h"));
     if (lines.isEmpty())
         return QStringLiteral("No payment schedule listed");
     return lines.join(QLatin1Char('\n'));
@@ -287,6 +283,7 @@ QHash<int, QByteArray> ParkingAreaListModel::roleNames() const
         {PaymentTypeRole, "paymentType"},
         {PaymentScheduleRole, "paymentSchedule"},
         {CapacityRole, "capacity"},
+        {MaximumStayRole, "maximumStay"},
         {ScoreRole, "score"},
         {LevelRole, "level"},
         {ConfidenceRole, "confidence"},
@@ -415,6 +412,25 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
         return static_cast<int>(std::min(
             *area.polygon.capacity,
             static_cast<double>(std::numeric_limits<int>::max())));
+    }
+    case MaximumStayRole: {
+        if (area.polygon.restrictions) {
+            const auto& maximumStay = area.polygon.restrictions->maximumStay;
+            if (hasScheduleValue(maximumStay)) {
+                const QString value = QString::fromStdString(*maximumStay).trimmed();
+                if (value != QStringLiteral("-"))
+                    return value + QStringLiteral(" h");
+            }
+        }
+        if (area.polygon.helsinkiParkingInfo) {
+            const auto& duration = area.polygon.helsinkiParkingInfo->duration;
+            if (hasScheduleValue(duration)) {
+                const QString value = QString::fromStdString(*duration).trimmed();
+                if (value != QStringLiteral("-"))
+                    return value;
+            }
+        }
+        return QString();
     }
     case ScoreRole:
         return row.estimate

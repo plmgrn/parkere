@@ -5,7 +5,6 @@ Item {
     id: detailsPanel
 
     property var area: null
-    property var selectedTime: null
     signal closeRequested()
 
     function areaValue(key, fallback) {
@@ -35,21 +34,30 @@ Item {
         return paymentType === 0 ? "Paid" : "Unknown"
     }
 
+    function parkingRuleName() {
+        const parkingClass = Number(detailsPanel.areaValue("helsinkiParkingClass", -1))
+        if (parkingClass === 1 || parkingClass === 2)
+            return "Free parking"
+        if ((parkingClass >= 3 && parkingClass <= 7) || parkingClass === 10)
+            return "Payment required"
+        if (parkingClass === 8)
+            return "Parking disc required"
+        if (parkingClass === 9)
+            return "Outside prohibition hours"
+        if (parkingClass === 11)
+            return "Pickup / drop-off permit"
+        return detailsPanel.paymentTypeName(detailsPanel.areaValue("paymentType", 3))
+    }
+
     function helsinkiParkingDetails() {
         const lines = []
         const description = detailsPanel.areaValue("helsinkiClassDescription", "")
         const type = detailsPanel.areaValue("helsinkiParkingType", "")
-        const hours = detailsPanel.areaValue("helsinkiValidHours", "")
-        const duration = detailsPanel.areaValue("helsinkiDuration", "")
         const permit = detailsPanel.areaValue("helsinkiResidentPermit", "")
         if (description)
             lines.push(description)
         if (type && type !== "0" && type !== "8" && type !== "9")
             lines.push("Type: " + type)
-        if (hours)
-            lines.push("Hours: " + hours)
-        if (duration)
-            lines.push("Duration: " + duration)
         if (permit)
             lines.push("Resident permit: " + permit)
         return lines.join("\n")
@@ -104,15 +112,151 @@ Item {
 
                 Label {
                     width: parent.width
-                    text: detailsPanel.areaValue("zone", "Zone")
+                    visible: detailsPanel.areaValue("zone", "") !== ""
+                    text: detailsPanel.areaValue("zone", "")
                     color: "#81908c"
                     font.pixelSize: 9
                     elide: Text.ElideRight
                 }
 
+                Row {
+                    width: parent.width
+                    spacing: 8
+
+                    Rectangle {
+                        width: (parent.width - 8) / 2
+                        height: 58
+                        radius: 4
+                        color: "#f2f7f3"
+
+                        Column {
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 5
+
+                            Label {
+                                text: "PARKING RULE"
+                                color: "#81908c"
+                                font.pixelSize: 7
+                            }
+                            Label {
+                                width: parent.width
+                                text: detailsPanel.parkingRuleName()
+                                color: "#55736e"
+                                font.bold: true
+                                font.pixelSize: 9
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: (parent.width - 8) / 2
+                        height: 58
+                        radius: 4
+                        color: "#f2f7f3"
+
+                        Column {
+                            anchors.fill: parent
+                            anchors.margins: 9
+                            spacing: 5
+
+                            Label {
+                                text: "MAX CAPACITY"
+                                color: "#81908c"
+                                font.pixelSize: 7
+                            }
+                            Label {
+                                width: parent.width
+                                text: detailsPanel.areaValue("capacity", -1) < 0
+                                      ? "Not provided"
+                                      : detailsPanel.areaValue("capacity", "--")
+                                color: "#55736e"
+                                font.bold: true
+                                font.pixelSize: 9
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: 5
+
+                    Label {
+                        text: "MAXIMUM STAY"
+                        color: "#81908c"
+                        font.pixelSize: 7
+                    }
+                    Label {
+                        width: parent.width
+                        text: detailsPanel.areaValue("maximumStay", "") || "Not provided"
+                        color: "#526764"
+                        font.pixelSize: 9
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                Label {
+                    text: "PARKING RESTRICTIONS & TIMES"
+                    color: "#81908c"
+                    font.bold: true
+                    font.pixelSize: 8
+                }
+
+                Label {
+                    width: parent.width
+                    visible: detailsPanel.areaValue("paymentSchedule", "") !== ""
+                             && detailsPanel.areaValue("paymentSchedule", "")
+                                    !== "No payment schedule listed"
+                    text: detailsPanel.areaValue("paymentSchedule", "")
+                    color: "#526764"
+                    font.pixelSize: 9
+                    wrapMode: Text.Wrap
+                }
+
+                Label {
+                    width: parent.width
+                    visible: detailsPanel.areaValue("helsinkiValidHours", "") !== ""
+                    text: (Number(detailsPanel.areaValue("helsinkiParkingClass", -1)) === 8
+                           ? "Parking-disc hours: " : "Valid hours: ")
+                          + detailsPanel.areaValue("helsinkiValidHours", "")
+                    color: "#526764"
+                    font.pixelSize: 9
+                    wrapMode: Text.Wrap
+                }
+
+                Label {
+                    width: parent.width
+                    visible: detailsPanel.helsinkiParkingDetails() !== ""
+                    text: detailsPanel.helsinkiParkingDetails()
+                    color: "#526764"
+                    font.pixelSize: 9
+                    wrapMode: Text.Wrap
+                }
+
+                Label {
+                    width: parent.width
+                    visible: (detailsPanel.areaValue("paymentSchedule", "") === ""
+                              || detailsPanel.areaValue("paymentSchedule", "")
+                                     === "No payment schedule listed")
+                             && detailsPanel.areaValue("helsinkiValidHours", "") === ""
+                    text: "No schedule or hours provided"
+                    color: "#81908c"
+                    font.pixelSize: 9
+                    wrapMode: Text.Wrap
+                }
+
                 Rectangle {
                     width: parent.width
-                    height: 52
+                    height: 1
+                    color: "#e5ece8"
+                }
+
+                Rectangle {
+                    width: parent.width
+                    height: 58
                     radius: 4
                     color: "#f2f7f3"
 
@@ -128,7 +272,7 @@ Item {
                             spacing: 4
 
                             Label {
-                                text: "CURRENT AVAILABILITY"
+                                text: "AVAILABILITY ESTIMATE"
                                 color: "#81908c"
                                 font.pixelSize: 7
                             }
@@ -150,115 +294,6 @@ Item {
                             font.bold: true
                             font.pixelSize: 18
                         }
-                    }
-                }
-
-                Row {
-                    width: parent.width
-                    spacing: 8
-
-                    Label {
-                        width: (parent.width - 8) / 2
-                        text: "Capacity\n"
-                              + (detailsPanel.areaValue("capacity", -1) < 0
-                                 ? "--" : detailsPanel.areaValue("capacity", "--"))
-                        color: "#526764"
-                        font.pixelSize: 9
-                    }
-                    Label {
-                        width: (parent.width - 8) / 2
-                        text: "Payment status at selected time\n"
-                              + detailsPanel.paymentTypeName(
-                                    detailsPanel.areaValue("paymentType", 3))
-                        color: "#526764"
-                        font.pixelSize: 9
-                    }
-                }
-
-                Label {
-                    width: parent.width
-                    text: detailsPanel.areaValue("paymentSchedule", "No schedule provided")
-                    color: "#526764"
-                    font.pixelSize: 8
-                    wrapMode: Text.Wrap
-                }
-
-                Label {
-                    width: parent.width
-                    visible: text !== ""
-                    text: detailsPanel.helsinkiParkingDetails()
-                    color: "#526764"
-                    font.pixelSize: 9
-                    wrapMode: Text.Wrap
-                }
-
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: "#e5ece8"
-                }
-
-                Label {
-                    text: "Daily outlook"
-                    color: "#173d40"
-                    font.bold: true
-                    font.pixelSize: 11
-                }
-
-                Label {
-                    text: detailsPanel.selectedTime
-                          ? Qt.formatDateTime(detailsPanel.selectedTime,
-                                              "dd.MM.yyyy HH:mm")
-                          : "Select a date and time"
-                    color: "#81908c"
-                    font.pixelSize: 9
-                }
-
-                Item {
-                    width: parent.width
-                    height: 112
-
-                    Canvas {
-                        anchors.fill: parent
-
-                        onPaint: {
-                            var context = getContext("2d")
-                            context.reset()
-                            context.strokeStyle = "#e5ece8"
-                            context.lineWidth = 1
-                            for (var row = 1; row < 4; ++row) {
-                                var y = row * height / 4
-                                context.beginPath()
-                                context.moveTo(0, y)
-                                context.lineTo(width, y)
-                                context.stroke()
-                            }
-                        }
-                    }
-
-                    Label {
-                        anchors.centerIn: parent
-                        text: "Chart data will appear here"
-                        color: "#9aa7a3"
-                        font.pixelSize: 9
-                    }
-                }
-
-                Row {
-                    width: parent.width
-                    spacing: 8
-
-                    Label {
-                        width: (parent.width - 8) / 2
-                        text: "Traffic\n--"
-                        color: "#526764"
-                        font.pixelSize: 9
-                    }
-                    Label {
-                        width: (parent.width - 8) / 2
-                        text: "Precipitation\n--"
-                        color: "#526764"
-                        font.pixelSize: 9
                     }
                 }
 
