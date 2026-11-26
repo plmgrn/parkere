@@ -17,7 +17,7 @@ constexpr std::int64_t secondsPerDay = 24 * 60 * 60;
 constexpr std::int64_t secondsPerWeek = 7 * secondsPerDay;
 
 /**
- * Resolves ordinary weekdays and weekends when no calendar resolver is supplied.
+ * @brief Resolves ordinary weekdays and weekends when no calendar resolver is supplied.
  * @param instant Neighbor slot instant.
  * @return Weekday, Saturday, or SundayOrHoliday based on the civil weekday.
  */
@@ -34,7 +34,7 @@ timebase::DayType defaultDayType(std::chrono::sys_seconds instant) {
 }
 
 /**
- * Computes a nonnegative modulo for weekly and daily slot indices.
+ * @brief Computes a nonnegative modulo for weekly and daily slot indices.
  * @param value Signed slot index.
  * @param modulus Positive number of slots in the cycle.
  * @return Wrapped slot index in [0, modulus).
@@ -45,7 +45,7 @@ std::int64_t positiveModulo(std::int64_t value, std::int64_t modulus) {
 }
 
 /**
- * Validates profile and replay durations and interpolation mode.
+ * @brief Validates profile and replay durations and interpolation mode.
  * @param slotWidth Profile slot width.
  * @param binLength Replay cadence.
  * @param interpolation Interpolation mode.
@@ -67,7 +67,7 @@ bool validProfileConfig(
 }
 
 /**
- * Looks up one profile Gaussian, preserving the distinction between absent and zero.
+ * @brief Looks up one profile Gaussian, preserving the distinction between absent and zero.
  * @param table Profile table.
  * @param polygonId Polygon identifier.
  * @param dayType Profile day type.
@@ -88,7 +88,7 @@ std::optional<stats::Gaussian> lookup(
 }
 
 /**
- * Resolves the day type of a neighboring slot from its own instant.
+ * @brief Resolves the day type of a neighboring slot from its own instant.
  * @param instant Neighbor slot instant.
  * @param currentDate Current bin's calendar date.
  * @param currentDayType Caller-resolved type for the current date.
@@ -108,7 +108,7 @@ timebase::DayType dayTypeAt(
 }
 
 /**
- * Looks up a weekly slot using its unwrapped index and actual center instant.
+ * @brief Looks up a weekly slot using its unwrapped index and actual center instant.
  * @param unwrappedSlot Slot index relative to the current Monday-based week.
  * @param weekStart Start of the current Monday-based week.
  * @param slotsPerDay Number of profile slots per day.
@@ -143,7 +143,7 @@ std::optional<stats::Gaussian> lookupWeeklySlot(
 }
 
 /**
- * Creates a zero-valued level when a profile lookup is missing.
+ * @brief Creates a zero-valued level when a profile lookup is missing.
  * @param value Optional profile value.
  * @return Stored value or the existing missing-entry zero contract.
  */
@@ -154,7 +154,7 @@ stats::Gaussian valueOrZero(const std::optional<stats::Gaussian>& value) {
 }  // namespace
 
 /**
- * Creates a profile model after validating slot and replay cadence.
+ * @brief Creates a profile model after validating slot and replay cadence.
  * @param table Indexed profile values.
  * @param slotWidth Profile slot width.
  * @param binLength Replay cadence.
@@ -192,7 +192,7 @@ common::Result<std::shared_ptr<const ProfileBaselineModel>> ProfileBaselineModel
 }
 
 /**
- * Creates a model with already-validated profile settings.
+ * @brief Creates a model with already-validated profile settings.
  * @param table Indexed profile values.
  * @param slotWidth Profile slot width.
  * @param binLength Replay cadence.
@@ -212,7 +212,7 @@ ProfileBaselineModel::ProfileBaselineModel(
       dayTypeResolver_(std::move(dayTypeResolver)) {}
 
 /**
- * Returns whether the table contains the requested profile entry.
+ * @brief Returns whether the table contains the requested profile entry.
  * @param polygonId The parking polygon identifier.
  * @param dayType The profile day type.
  * @param slot The zero-based slot within the day.
@@ -226,7 +226,7 @@ bool ProfileBaselineModel::hasEntry(
 }
 
 /**
- * Returns the profile level or zero when the lookup entry is missing.
+ * @brief Returns the profile level or zero when the lookup entry is missing.
  * @param polygon The parking polygon being estimated.
  * @param bin The time interval being estimated.
  * @param dayType The caller-resolved day type for this bin's date.
@@ -263,7 +263,7 @@ common::Result<stats::Gaussian> ProfileBaselineModel::residentChange(
     const double fraction = position - lowerPosition;
     const auto slotsPerDay = secondsPerDay / slotWidth_.count();
 
-    //Need to fall back to the containing slot when either center has no profile entry.
+    //need to fall back to the containing slot when either center has no profile entry
     const auto lowerValue = lookupWeeklySlot(
         lowerSlot,
         weekStart,
@@ -288,7 +288,7 @@ common::Result<stats::Gaussian> ProfileBaselineModel::residentChange(
         return valueOrZero(stepValue);
     }
 
-    //Interpolate both Gaussian parameters as profile levels, without cadence rescaling.
+    //interpolate both Gaussian parameters as profile levels, without cadence rescaling
     return stats::Gaussian{
         (1.0 - fraction) * lowerValue->mean + fraction * upperValue->mean,
         (1.0 - fraction) * lowerValue->variance + fraction * upperValue->variance};
