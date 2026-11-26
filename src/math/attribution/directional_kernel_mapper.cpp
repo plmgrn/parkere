@@ -12,7 +12,7 @@ namespace parkere::math::attribution {
     namespace {
 
         /**
-         * Returns the smallest signed difference between two degree angles.
+         * @brief Returns the smallest signed difference between two degree angles.
          * @param a First angle in degrees.
          * @param b Second angle in degrees.
          * @return Difference in degrees in [-180, 180).
@@ -30,7 +30,7 @@ namespace parkere::math::attribution {
         }
 
         /**
-         * Calculates the exponential distance influence.
+         * @brief Calculates the exponential distance influence.
          * @param r Sensor-to-centroid distance in meters.
          * @param config Kernel configuration.
          * @return Distance influence in [0, 1].
@@ -40,7 +40,7 @@ namespace parkere::math::attribution {
         }
 
         /**
-         * Calculates the directional angular influence.
+         * @brief Calculates the directional angular influence.
          * @param delta Signed bearing difference in degrees.
          * @param config Kernel configuration.
          * @return Angular influence in [0, 1].
@@ -51,7 +51,7 @@ namespace parkere::math::attribution {
         }
 
         /**
-         * Returns this directed sensor's resolved heading.
+         * @brief Returns this directed sensor's resolved heading.
          * Direction 1 is assumed to follow the station bearing and direction 2 to
          * oppose it when deriving headings; DirectedSensor already carries a
          * per-direction heading, so that assumption is not applied here.
@@ -65,9 +65,9 @@ namespace parkere::math::attribution {
         }
 
         /**
-         * Combines distance, angular, capacity, and reachability influences.
+         * @brief Combines distance, angular, capacity, and reachability influences.
          * @param sensor Directed measurement point.
-         * @param direction Direction identity.
+         * @param direction Opaque direction identity retained by the sensor key.
          * @param polygon Parking polygon receiving the influence.
          * @param config Kernel configuration.
          * @param reverse Whether to evaluate the opposite travel heading.
@@ -138,8 +138,9 @@ namespace parkere::math::attribution {
         }
 
         /**
-         * Divides nonnegative finite values by their sum without overflowing the sum.
+         * @brief Divides nonnegative finite values by their sum without overflowing the sum.
          * @param values Raw weights to normalize in place.
+         * @return None.
          */
         void normalise(std::vector<double>& values) {
             //need to scale by the maximum first so large capacities cannot overflow the sum
@@ -172,7 +173,7 @@ namespace parkere::math::attribution {
         }
 
         /**
-         * Validates all configuration values required by the kernel.
+         * @brief Validates all configuration values required by the kernel.
          * @param config Candidate kernel configuration.
          * @return True when every value is finite and satisfies its constraint.
          */
@@ -190,9 +191,9 @@ namespace parkere::math::attribution {
         }
 
         /**
-         * Returns the default reachability multiplier for every sensor and polygon.
+         * @brief Returns the default reachability multiplier for every sensor and polygon.
          * @param sensor Directed measurement point, unused by the default function.
-         * @param direction Direction identity, unused by the default function.
+         * @param direction Opaque direction identity, unused by the default function.
          * @param polygon Parking area, unused by the default function.
          * @return Reachability multiplier 1.
          */
@@ -209,14 +210,14 @@ namespace parkere::math::attribution {
         }  // namespace
 
         /**
-         * Creates a mapper using the default reachability multiplier.
+         * @brief Creates a mapper using the default reachability multiplier.
          * @param config Distance, angular, range, threshold, and capacity settings.
          */
         DirectionalKernelMapper::DirectionalKernelMapper(DirectionalKernelConfig config)
             : DirectionalKernelMapper(config, defaultReachability) {}
 
         /**
-         * Creates a mapper using the supplied reachability multiplier.
+         * @brief Creates a mapper using the supplied reachability multiplier.
          * @param config Distance, angular, range, threshold, and capacity settings.
          * @param reachability Per-sensor, per-polygon multiplier in [0, 1].
          */
@@ -227,8 +228,8 @@ namespace parkere::math::attribution {
             reachability_(reachability ? std::move(reachability) : Reachability{defaultReachability}) {}
 
         /**
-         * Builds normalized arrival and departure weights for each directed sensor.
-         * @param sensors Directed measurement points.
+         * @brief Builds normalized arrival and departure weights for each directed sensor.
+         * @param sensors Directed measurement points with unique ID and direction pairs.
          * @param polygons Parking areas to receive weights.
          * @return The constructed weights or an InvalidArgument error for invalid values.
          */
@@ -251,6 +252,13 @@ namespace parkere::math::attribution {
             SensorPolygonWeights::WeightMap departures;
 
             for (const auto& sensor : sensors) {
+                const SensorPolygonWeights::SensorKey key{sensor.id, sensor.direction};
+                if (arrivals.contains(key)) {
+                    return common::Error{
+                        common::Error::Code::InvalidArgument,
+                        "sensor ID and direction pairs must be unique"};
+                }
+
                 std::vector<double> arrivalRaw;
                 std::vector<double> departureRaw;
                 arrivalRaw.reserve(polygons.size());
@@ -290,7 +298,6 @@ namespace parkere::math::attribution {
                         departureEntries.push_back({polygonIndex, departureRaw[polygonIndex]});
                     }
                 }
-                const SensorPolygonWeights::SensorKey key{sensor.id, sensor.direction};
                 arrivals.insert_or_assign(key, std::move(arrivalEntries));
                 departures.insert_or_assign(key, std::move(departureEntries));
             }

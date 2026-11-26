@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file i_sensor_polygon_mapper.hpp
+ * @brief Declares the sensor-to-polygon mapper interface.
+ */
+
 #include "attribution/sensor_polygon_weights.hpp"
 #include "common/result.hpp"
 #include "domain/parking/parking_polygon.hpp"
@@ -9,20 +14,31 @@
 
 namespace parkere::math::attribution {
 
-/** Builds sensor-to-polygon arrival and departure weights. */
+/**
+ * @brief Builds sensor-to-polygon arrival and departure weights.
+ */
 class ISensorPolygonMapper {
 public:
-    /** Supports polymorphic destruction through the interface. */
+    /**
+     * @brief Destroys the mapper through the interface.
+     */
     virtual ~ISensorPolygonMapper() = default;
 
-    /** Prevents copying an interface value. */
-    ISensorPolygonMapper(const ISensorPolygonMapper&) = delete;
-    /** Prevents copy assignment of an interface value. */
-    ISensorPolygonMapper& operator=(const ISensorPolygonMapper&) = delete;
+    /**
+     * @brief Prevents copying an interface value.
+     * @param other Interface value to copy.
+     */
+    ISensorPolygonMapper(const ISensorPolygonMapper& other) = delete;
+    /**
+     * @brief Prevents copy assignment of an interface value.
+     * @param other Interface value to assign.
+     * @return A reference to this interface.
+     */
+    ISensorPolygonMapper& operator=(const ISensorPolygonMapper& other) = delete;
 
     /**
-     * Builds weights for sensors and polygons or reports invalid input.
-     * @param sensors Directed measurement points.
+     * @brief Builds weights for sensors and polygons or reports invalid input.
+     * @param sensors Directed measurement points with unique ID and direction pairs.
      * @param polygons Parking areas to receive weights.
      * @return The constructed sensor-to-polygon weights or an error.
      */
@@ -31,7 +47,9 @@ public:
         std::span<const parkere::parking::ParkingPolygon> polygons) const = 0;
 
 protected:
-    /** Creates a mapper interface. */
+    /**
+     * @brief Creates a mapper interface.
+     */
     ISensorPolygonMapper() = default;
 };
 
