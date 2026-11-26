@@ -37,3 +37,28 @@ TEST(ParkingFacilityListModel, hidesCountsWithInvalidTimestamp) {
     EXPECT_EQ(data.value("spacesAvailable").toInt(), -1);
     EXPECT_EQ(data.value("reportedCapacity").toInt(), -1);
 }
+
+TEST(ParkingFacilityListModel, searchesFacilityNamesAndIdsCaseInsensitively) {
+    ParkingFacility central;
+    central.id = "fintraffic:central";
+    central.name = "Central parking";
+
+    ParkingFacility station;
+    station.id = "fintraffic:station";
+    station.name = "Railway station";
+
+    ParkingFacilityListModel model;
+    model.setFacilities({central, station});
+
+    model.setSearchText("CENTRAL");
+    ASSERT_EQ(model.rowCount(), 1);
+    EXPECT_EQ(model.data(model.index(0), ParkingFacilityListModel::FacilityIdRole).toString(),
+              "fintraffic:central");
+
+    model.setSearchText("fintraffic:station");
+    ASSERT_EQ(model.rowCount(), 1);
+    EXPECT_EQ(model.data(model.index(0), ParkingFacilityListModel::FacilityIdRole).toString(),
+              "fintraffic:station");
+
+    EXPECT_FALSE(model.facilityData("fintraffic:central").isEmpty());
+}
