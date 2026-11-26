@@ -5,7 +5,7 @@
  * @brief Defines small wrappers that distinguish common physical quantities.
  */
 
-namespace parkere::math::common {
+namespace parkere::common {
 
 /**
  * @brief Represents a vehicle count.
@@ -90,4 +90,4 @@ private:
     double value_;
 };
 
-}  // namespace parkere::math::common
+}  // namespace parkere::common

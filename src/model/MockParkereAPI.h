@@ -5,7 +5,7 @@
  * @brief Declares deterministic mock parking data for UI development.
  */
 
-#include "IParkereAPI.h"
+#include "contract/IParkereAPI.h"
 
 #include <QObject>
 

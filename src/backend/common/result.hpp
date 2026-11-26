@@ -10,13 +10,13 @@
 namespace parkere::backend {
 
 /** @brief Backend alias for the shared error value. */
-using Error = ::parkere::math::common::Error;
+using Error = ::parkere::common::Error;
 
 /**
  * @brief Backend alias for the shared result type.
  * @tparam T Type of the successful value.
  */
 template <class T>
-using Result = ::parkere::math::common::Result<T>;
+using Result = ::parkere::common::Result<T>;
 
 }  // namespace parkere::backend

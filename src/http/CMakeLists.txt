@@ -9,25 +9,30 @@ endif()
 find_package(OpenSSL REQUIRED)
 find_package(ZLIB REQUIRED)
 
-# collect the api sources, CONFIGURE_DEPENDS re-globs when files are added
-file(GLOB API_SOURCES CONFIGURE_DEPENDS "*.cpp")
+# Collect the HTTP helper sources and re-glob when files are added.
+file(GLOB HTTP_SOURCES CONFIGURE_DEPENDS "*.cpp")
 
-add_library(parkere_api STATIC ${API_SOURCES})
+add_library(parkere_http STATIC ${HTTP_SOURCES})
 
 # consumers include "httplib.h" directly, so the include dir is public
-target_include_directories(parkere_api PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(parkere_http PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
-target_link_libraries(parkere_api PUBLIC OpenSSL::SSL OpenSSL::Crypto ZLIB::ZLIB)
+target_link_libraries(parkere_http PUBLIC
+    parkere_vendor_headers
+    OpenSSL::SSL
+    OpenSSL::Crypto
+    ZLIB::ZLIB
+)
 
 # PUBLIC so every translation unit including httplib.h sees the same macros (avoids ODR issues)
-target_compile_definitions(parkere_api PUBLIC
+target_compile_definitions(parkere_http PUBLIC
     CPPHTTPLIB_OPENSSL_SUPPORT
     CPPHTTPLIB_ZLIB_SUPPORT
 )
 
 if(WIN32)
     # need Windows 10 API level for httplib
-    target_compile_definitions(parkere_api PUBLIC _WIN32_WINNT=0x0A00)
+    target_compile_definitions(parkere_http PUBLIC _WIN32_WINNT=0x0A00)
     # sockets and system certificate store access
-    target_link_libraries(parkere_api PUBLIC ws2_32 crypt32)
+    target_link_libraries(parkere_http PUBLIC ws2_32 crypt32)
 endif()

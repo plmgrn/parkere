@@ -7,7 +7,7 @@
 
 #include <string>
 
-namespace parkere::math::common {
+namespace parkere::common {
 
 /** @brief Describes a failure returned by a library operation. */
 struct Error {
@@ -29,4 +29,4 @@ struct Error {
     std::string message;
 };
 
-}  // namespace parkere::math::common
+}  // namespace parkere::common

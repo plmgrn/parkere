@@ -1,8 +1,8 @@
 #include <utility>
 
-#include "api_utility.hpp"
+#include "http_utility.hpp"
 
-namespace APIUtility
+namespace parkere::http
 {
 
 HTTPClientParams::HTTPClientParams(std::string base_url, httplib::Headers default_headers)

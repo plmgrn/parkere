@@ -482,16 +482,16 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
             static_cast<double>(std::numeric_limits<int>::max())));
     }
     case MaximumStayRole: {
-        if (area.polygon.restrictions) {
-            const auto& maximumStay = area.polygon.restrictions->maximumStay;
+        if (area.data.restrictions) {
+            const auto& maximumStay = area.data.restrictions->maximumStay;
             if (hasScheduleValue(maximumStay)) {
                 const QString value = QString::fromStdString(*maximumStay).trimmed();
                 if (value != QStringLiteral("-"))
                     return value + QStringLiteral(" h");
             }
         }
-        if (area.polygon.helsinkiParkingInfo) {
-            const auto& duration = area.polygon.helsinkiParkingInfo->duration;
+        if (area.data.helsinkiParkingInfo) {
+            const auto& duration = area.data.helsinkiParkingInfo->duration;
             if (hasScheduleValue(duration)) {
                 const QString value = QString::fromStdString(*duration).trimmed();
                 if (value != QStringLiteral("-"))

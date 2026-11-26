@@ -13,12 +13,16 @@ qt_standard_project_setup()
 qt_policy(SET QTP0001 NEW)   # QML resources under :/qt/qml/ (check your QML-loading code first)
 qt_policy(SET QTP0004 NEW)   # qmldir files for QML subdirectories
 
-#TODO subdirectory / component handling more cleanly
+# Shared targets are configured before the components that consume them.
 add_subdirectory(common)
 
 add_subdirectory(domain)
 
-add_subdirectory(api)
+add_subdirectory(contract)
+
+add_subdirectory(third_party)
+
+add_subdirectory(http)
 
 if(PARKERE_BUILD_MATH)
     add_subdirectory(math)
@@ -29,12 +33,12 @@ add_subdirectory(backend)
 
 qt_add_executable(parkere
     main.cpp
-    model/ParkingTypes.h
+    contract/ParkingTypes.h
     domain/parking/parking_area_data.hpp
     domain/parking/parking_facility_data.hpp
-    model/ParkingFacility.h
-    model/IParkereAPI.h
-    model/ICitySelector.h
+    contract/ParkingFacility.h
+    contract/IParkereAPI.h
+    contract/ICitySelector.h
     model/ParkingAreaFilterModel.h
     model/ParkingAreaFilterModel.cpp
     model/ParkingAreaListModel.h
@@ -85,8 +89,9 @@ else()
 endif()
 
 target_link_libraries(parkere PRIVATE
-    parkere_api
+    parkere_http
     parkere_backend
+    parkere_contract
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

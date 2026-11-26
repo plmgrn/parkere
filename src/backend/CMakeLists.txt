@@ -8,8 +8,8 @@ add_library(parkere_backend STATIC
     app/step_input_assembler.cpp
     app/weights_provider.cpp
     app/occupancy_estimation_service.cpp
-    adapters/helsinki_polygon_source.cpp
-    adapters/helsinki_traffic_source.cpp
+    adapters/helsinki/helsinki_polygon_source.cpp
+    adapters/helsinki/helsinki_traffic_source.cpp
     adapters/fintraffic_facility_source.cpp
     adapters/holiday_day_context_provider.cpp
     ports/i_facility_source.hpp
@@ -20,10 +20,18 @@ add_library(parkere_backend STATIC
     adapters/tampere/digitraffic_flow_source.cpp
 )
 
-# src/ root as include dir so both "backend/..." and "domain/..." includes resolve
-target_include_directories(parkere_backend PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+# Backend implementation headers are internal; the application and tests add the source root
+# explicitly where they need to compose concrete backend types.
+target_include_directories(parkere_backend PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 # std::chrono time zone support needs C++20
 target_compile_features(parkere_backend PUBLIC cxx_std_20)
 
-target_link_libraries(parkere_backend PUBLIC parkere_math parkere_domain)
+target_link_libraries(parkere_backend
+    PRIVATE
+        parkere_vendor_headers
+    PUBLIC
+        parkere_math
+        parkere_domain
+        parkere_contract
+)

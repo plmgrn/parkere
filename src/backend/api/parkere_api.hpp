@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-#include "model/IParkereAPI.h"
+#include "contract/IParkereAPI.h"
 
 namespace parkere::backend {
 

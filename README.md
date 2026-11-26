@@ -37,8 +37,9 @@ How the estimate works at the moment:
 
 The application follows an MVC layout: QML views display the map and controls, C++ controllers
 handle user actions, and models expose parking and traffic state to the UI. `main.cpp` selects the
-API implementation and connects it to the controller. The controller calls `IParkereAPI`; concrete
-`ParkereAPI` and data-source implementations live in `src/backend/`. Parking polygons and estimates
+API implementation and connects it to the controller. The controller calls `IParkereAPI`, defined
+with `ICitySelector` and Qt-free DTOs in `src/contract/`; concrete `ParkereAPI` and data-source
+implementations live in `src/backend/`. Parking polygons and estimates
 are loaded into `ParkingAreaListModel`, while map selection and details are managed by
 `SelectionModel`.
 
@@ -498,7 +499,7 @@ Third-party components include:
 
 * Qt 6 (Core, Gui, Qml, Quick, Location and Positioning), distributed under its applicable Qt
   license for the installed kit
-* cpp-httplib (`src/api/httplib.h`) and nlohmann/json (`src/api/json.hpp`)
+* cpp-httplib (`src/third_party/httplib.h`) and nlohmann/json (`src/third_party/json.hpp`)
 * zlib and OpenSSL, installed by vcpkg for HTTP and compressed-response support
 * GoogleTest, fetched only when `PARKERE_BUILD_TESTS=ON`
 
