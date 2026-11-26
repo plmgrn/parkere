@@ -357,3 +357,12 @@ For the math library the feature implementation has proceeded incrementally, sta
 - **Occupancy estimate.** There was not enough time to make the estimate fully reliable. It is still shown, but it became a smaller part of the application. The UI focuses on other information about the areas, such as payment type, paid hours and maximum parking time.
 - **Filtering.** There is no separate `ParkingAreaFilterModel`. Filtering is done in `ParkingAreaListModel`.
 - **MockParkereAPI.** It only provided test data and was used to build the UI at the start. It is no longer used, because the UI now uses the real backend.
+
+### 7.4 Known issues
+
+- **Occupancy estimate.** There was not enough working vehicle data, so the math library cannot calculate the estimate reliably.
+- **Changing the time.** If there is no estimate for the selected time, the latest estimate is shown.
+- **No automatic update.** The data is updated only when the application starts, the city is changed or the user clicks refresh.
+- **Unused fields.** The detail panel shows the daily outlook, traffic and precipitation fields, but they never get data.
+- **Save place.** The button does nothing.
+- **Permit.** Permit information is available only for Helsinki.
