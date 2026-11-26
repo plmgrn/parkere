@@ -1,6 +1,11 @@
 #pragma once
 
-#include "backend/common/existing_types.hpp"
+/**
+ * @file i_clock.hpp
+ * @brief Declares the backend clock interface.
+ */
+
+#include "backend/common/time_types.hpp"
 
 namespace parkere::backend {
 
@@ -12,9 +17,10 @@ namespace parkere::backend {
  */
 class IClock {
 public:
+    /** @brief Destroys the clock interface. */
     virtual ~IClock() = default;
 
-    /** @return current UTC time with second resolution. */
+    /** @brief Gets the current time. @return Current time with second resolution. */
     virtual TimePoint now() const = 0;
 };
 

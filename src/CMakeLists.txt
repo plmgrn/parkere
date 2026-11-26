@@ -14,6 +14,8 @@ qt_policy(SET QTP0001 NEW)   # QML resources under :/qt/qml/ (check your QML-loa
 qt_policy(SET QTP0004 NEW)   # qmldir files for QML subdirectories
 
 #TODO subdirectory / component handling more cleanly
+add_subdirectory(common)
+
 add_subdirectory(domain)
 
 add_subdirectory(api)

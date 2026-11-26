@@ -2,7 +2,7 @@ add_library(parkere_math STATIC)
 
 target_compile_features(parkere_math PUBLIC cxx_std_20)
 target_include_directories(parkere_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(parkere_math PUBLIC parkere_domain)
+target_link_libraries(parkere_math PUBLIC parkere_domain parkere_common)
 
 if(MSVC)
     target_compile_options(parkere_math PRIVATE /W4 /WX)
@@ -10,7 +10,6 @@ else()
     target_compile_options(parkere_math PRIVATE -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-add_subdirectory(common)
 add_subdirectory(geo)
 add_subdirectory(stats)
 add_subdirectory(timebase)
