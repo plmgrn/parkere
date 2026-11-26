@@ -1,3 +1,8 @@
+/**
+ * @file estimation_engine.cpp
+ * @brief Implements per-bin traffic imputation and parking occupancy estimation.
+ */
+
 #include "engine/estimation_engine.hpp"
 
 #include <algorithm>
@@ -14,26 +19,41 @@ namespace {
 
 using FlowKey = ILastGoodFlowStore::FlowKey;
 
+/**
+ * @brief Classifies whether an expected flow is good, faulty, or absent.
+ */
 enum class FlowClass {
     Good,
     Faulty,
     Missing
 };
 
+/**
+ * @brief Holds an expected flow's identity, source classification, and resolved value.
+ */
 struct ClassifiedFlow {
+    /** @brief Sensor ID and direction identifying the flow. */
     FlowKey key;
+    /** @brief Whether the current input was good, faulty, or absent. */
     FlowClass classification;
+    /** @brief Normalized current observation when available. */
     std::optional<traffic::FlowObservation> observation;
 };
 
+/**
+ * @brief Holds weighted arrivals, departures, and the contributing sensor count.
+ */
 struct PolygonFlows {
+    /** @brief Weighted arrivals for the polygon. */
     stats::Gaussian arrivals{0.0, 0.0};
+    /** @brief Weighted departures for the polygon. */
     stats::Gaussian departures{0.0, 0.0};
+    /** @brief Number of distinct flows contributing to either direction. */
     std::size_t sensorsUsed = 0;
 };
 
 /**
- * Reports whether a fixed interval includes a daily reset instant.
+ * @brief Reports whether a fixed interval includes a daily reset instant.
  * @param bin Current time bin.
  * @param resetTime Daily reset time.
  * @return True when the reset falls inside the bin.
@@ -50,7 +70,7 @@ bool crossesReset(timebase::TimeBin bin, std::chrono::seconds resetTime) {
 }
 
 /**
- * Finds the first normalized observation for a sensor direction.
+ * @brief Finds the first normalized observation for a sensor direction.
  * @param key Sensor identifier and direction.
  * @param observations Normalized count observations.
  * @return The matching observation, or no value when absent.
@@ -73,7 +93,7 @@ std::optional<traffic::FlowObservation> findObservation(
 }
 
 /**
- * Classifies an expected flow and attaches its normalized good observation.
+ * @brief Classifies an expected flow and attaches its normalized good observation.
  * @param expectedFlow Sensor identifier and direction.
  * @param rawObservations Current raw observations.
  * @param normalizedObservations Successfully normalized good observations.
@@ -110,7 +130,7 @@ common::Result<ClassifiedFlow> classify(
 }
 
 /**
- * Resolves a good, faulty, or missing flow into its current-bin observation.
+ * @brief Resolves a good, faulty, or missing flow into its current-bin observation.
  * @param flow Classified expected flow.
  * @param store Injected last-good observation store.
  * @param policy Carry-forward policy.
@@ -164,7 +184,7 @@ common::Result<std::optional<traffic::FlowObservation>> resolveFlow(
 }
 
 /**
- * Computes each polygon's carried-or-dropped share over expected flow weights.
+ * @brief Computes each polygon's carried-or-dropped share over expected flow weights.
  * Arrival and departure attribution weights both contribute to each flow's total.
  * @param weights Sensor-to-polygon arrival and departure weights.
  * @param flows Classified expected flows.
@@ -221,7 +241,7 @@ common::Result<std::vector<double>> computeImputedShare(
 }
 
 /**
- * Aggregates resolved flow counts and sensor usage for one polygon.
+ * @brief Aggregates resolved flow counts and sensor usage for one polygon.
  * @param polygonIndex Polygon index being estimated.
  * @param weights Sensor-to-polygon arrival and departure weights.
  * @param flows Expected flows and their resolved observations.
@@ -261,13 +281,18 @@ PolygonFlows aggregatePolygonFlows(
     return {stats::sum(arrivalValues), stats::sum(departureValues), sensorsUsed};
 }
 
+/**
+ * @brief Pairs one polygon's next cumulative state with its output estimate.
+ */
 struct PolygonStep {
+    /** @brief Updated cumulative state. */
     estimation::PolygonState state;
+    /** @brief Estimate for the current time bin. */
     estimation::PolygonEstimate estimate;
 };
 
 /**
- * Produces one polygon's next state and output estimate.
+ * @brief Produces one polygon's next state and output estimate.
  * @param polygon Polygon being estimated.
  * @param inputState Caller-supplied previous state for this polygon.
  * @param bin Current time bin.
@@ -335,7 +360,7 @@ common::Result<PolygonStep> computePolygonStep(
 }
 
 /**
- * Reports whether the imputation policy has valid bounds.
+ * @brief Reports whether the imputation policy has valid bounds.
  * @param policy Candidate policy.
  * @return True when carry age is nonnegative and variance inflation is finite and at least 1.
  */
@@ -348,7 +373,7 @@ bool validPolicy(const ImputationPolicy& policy) {
 }  // namespace
 
 /**
- * Creates an engine from strategies and its injected last-good flow store.
+ * @brief Creates an engine from strategies and its injected last-good flow store.
  * @param normalizer Converts input rates into counts.
  * @param baselineModel Supplies resident-change estimates.
  * @param stateEstimator Advances each polygon's cumulative state.
@@ -357,7 +382,7 @@ bool validPolicy(const ImputationPolicy& policy) {
  * @param config The time-bin and daily-reset configuration.
  * @param flowStore Injected storage for last-good observations.
  * @param policy The carry-forward and variance-inflation policy.
- * @return A configured engine or InvalidArgument for an invalid policy or store.
+ * @return A configured engine or InvalidArgument for a null dependency or invalid policy.
  */
 common::Result<EstimationEngine> EstimationEngine::create(
     std::shared_ptr<const traffic::RateToCountNormalizer> normalizer,
@@ -372,6 +397,11 @@ common::Result<EstimationEngine> EstimationEngine::create(
         return common::Error{
             common::Error::Code::InvalidArgument,
             "imputation policy requires maxCarryBins >= 0 and finite varianceInflation >= 1"};
+    }
+    if (!normalizer || !baselineModel || !stateEstimator) {
+        return common::Error{
+            common::Error::Code::InvalidArgument,
+            "engine strategies must not be null"};
     }
     if (!flowStore) {
         return common::Error{
@@ -391,7 +421,7 @@ common::Result<EstimationEngine> EstimationEngine::create(
 }
 
 /**
- * Creates an engine after its policy and store have been validated.
+ * @brief Constructs an engine after factory validation.
  * @param normalizer Converts input rates into counts.
  * @param baselineModel Supplies resident-change estimates.
  * @param stateEstimator Advances each polygon's cumulative state.
@@ -420,7 +450,7 @@ EstimationEngine::EstimationEngine(
       policy_(policy) {}
 
 /**
- * Runs one estimation step with quality filtering and last-good carry-forward.
+ * @brief Runs one estimation step with quality filtering and last-good carry-forward.
  * @param input The measurements and time classification for this step.
  * @param state The caller-supplied previous state.
  * @return The next state and polygon estimates, or an error.
@@ -428,11 +458,6 @@ EstimationEngine::EstimationEngine(
 common::Result<StepResult> EstimationEngine::step(
     const StepInput& input,
     const EngineState& state) const {
-    if (!normalizer_ || !baselineModel_ || !stateEstimator_ || !flowStore_) {
-        return common::Error{
-            common::Error::Code::InvalidArgument,
-            "engine strategies and last-good flow store must not be null"};
-    }
     if (input.bin.length <= std::chrono::seconds::zero()
         || input.bin.length != config_.binLength
         || config_.binLength <= std::chrono::seconds::zero()
