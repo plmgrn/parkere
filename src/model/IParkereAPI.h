@@ -33,20 +33,20 @@ public:
      * @brief Gets all parking areas.
      * @return The parking areas.
      */
-    virtual std::vector<ParkingArea> parkingAreas() const = 0;
+    [[nodiscard]] virtual std::vector<ParkingArea> parkingAreas() const = 0;
 
     /**
      * @brief Gets parking facilities and their latest reported availability.
      * @return The parking facilities.
      */
-    virtual std::vector<ParkingFacility> parkingFacilities() const = 0;
+    [[nodiscard]] virtual std::vector<ParkingFacility> parkingFacilities() const = 0;
 
     /**
      * @brief Gets traffic stations and their volumes at a time.
      * @param time The requested time.
      * @return The traffic stations and volumes, in vehicles per hour.
      */
-    virtual std::vector<TrafficStation> trafficStations(TimePoint time) const = 0;
+    [[nodiscard]] virtual std::vector<TrafficStation> trafficStations(TimePoint time) const = 0;
 
     /**
      * @brief Gets an area's occupancy estimate at a time.
@@ -54,8 +54,8 @@ public:
      * @param time The requested time.
      * @return The estimate, or an empty optional if it is unavailable.
      */
-    virtual std::optional<OccupancyEstimate> estimateFor(const std::string& areaId,
-                                                         TimePoint time) const = 0;
+    [[nodiscard]] virtual std::optional<OccupancyEstimate> estimateFor(const std::string& areaId,
+                                                                       TimePoint time) const = 0;
 
     /**
      * @brief Gets an area's hourly profile for one local calendar day.
@@ -63,7 +63,7 @@ public:
      * @param date Any moment in the requested local day.
      * @return The hourly profile, with no points if unavailable.
      */
-    virtual DailyProfile dailyProfile(const std::string& areaId, TimePoint date) const = 0;
+    [[nodiscard]] virtual DailyProfile dailyProfile(const std::string& areaId, TimePoint date) const = 0;
 
     /**
      * @brief Starts fetching data and notifies listeners when the update finishes.

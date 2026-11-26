@@ -44,7 +44,7 @@ public:
      * @param parent The parent index.
      * @return The top-level row count, or zero for a child index.
      */
-    int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+    [[nodiscard]] int rowCount(const QModelIndex& parent = QModelIndex()) const override;
 
     /**
      * @brief Gets a role value for a facility row.
@@ -52,13 +52,13 @@ public:
      * @param role The requested role.
      * @return The role value, or an invalid QVariant for an invalid index.
      */
-    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
+    [[nodiscard]] QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
 
     /**
      * @brief Gets the QML names for the Model roles.
      * @return The role-name map.
      */
-    QHash<int, QByteArray> roleNames() const override;
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
     /**
      * @brief Replaces facility data and validates availability timestamps.
@@ -72,7 +72,7 @@ public:
      * @param id The facility identifier.
      * @return The role map, or an empty map if the facility is unknown.
      */
-    QVariantMap facilityData(const QString& id) const;
+    [[nodiscard]] QVariantMap facilityData(const QString& id) const;
 
 private:
     void refreshVisibleRows();

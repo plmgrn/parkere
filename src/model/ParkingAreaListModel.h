@@ -61,7 +61,7 @@ public:
      * @param parent The parent index.
      * @return The top-level row count, or zero for a child index.
      */
-    int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+    [[nodiscard]] int rowCount(const QModelIndex& parent = QModelIndex()) const override;
 
     /**
      * @brief Gets a role value for a row.
@@ -69,13 +69,13 @@ public:
      * @param role The requested role.
      * @return The role value, or an invalid QVariant for an invalid index.
      */
-    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
+    [[nodiscard]] QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
 
     /**
      * @brief Gets the QML names for the Model roles.
      * @return The role-name map.
      */
-    QHash<int, QByteArray> roleNames() const override;
+    [[nodiscard]] QHash<int, QByteArray> roleNames() const override;
 
     /**
      * @brief Replaces all parking areas and clears their estimates.
@@ -99,21 +99,21 @@ public:
      * @brief Gets identifiers for all source areas, including filtered-out rows.
      * @return The area identifiers.
      */
-    std::vector<std::string> areaIds() const;
+    [[nodiscard]] std::vector<std::string> areaIds() const;
 
     /**
      * @brief Checks whether the source Model contains an area.
      * @param areaId The parking-area identifier.
      * @return True when the area exists.
      */
-    bool contains(const QString& areaId) const;
+    [[nodiscard]] bool contains(const QString& areaId) const;
 
     /**
      * @brief Gets a source area's values under the QML role names.
      * @param areaId The parking-area identifier.
      * @return The role map, or an empty map if the area is unknown.
      */
-    QVariantMap areaData(const QString& areaId) const;
+    [[nodiscard]] QVariantMap areaData(const QString& areaId) const;
 
 signals:
     /** @brief Emitted when the source row count changes. */
@@ -133,7 +133,7 @@ private:
      * @param areaId The parking-area identifier.
      * @return Its source row, or -1 if it is unknown.
      */
-    int indexOf(const QString& areaId) const;
+    [[nodiscard]] int indexOf(const QString& areaId) const;
 
     /**
      * @brief Converts a row and role into a Qt value.
@@ -141,14 +141,14 @@ private:
      * @param role The requested role.
      * @return The role value.
      */
-    QVariant roleValue(const Row& row, int role) const;
+    [[nodiscard]] QVariant roleValue(const Row& row, int role) const;
 
     /**
      * @brief Gets the payment type effective at the selected time.
      * @param row The source row.
      * @return Its effective payment type.
      */
-    PaymentType paymentTypeFor(const Row& row) const;
+    [[nodiscard]] PaymentType paymentTypeFor(const Row& row) const;
 
     std::vector<Row> rows_;
     QDateTime selectedTime_;

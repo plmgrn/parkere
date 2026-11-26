@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -29,7 +30,7 @@ DigitrafficSensorCatalog::DigitrafficSensorCatalog(IHttpClient& http,
 Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
     if (!std::isfinite(maxDistanceKm_) || maxDistanceKm_ < 0.0)
         return Error{Error::Code::InvalidArgument, "Maximum sensor distance must be finite and non-negative"};
-    for (double coordinate : bbox_) {
+    for (const double coordinate : bbox_) {
         if (!std::isfinite(coordinate))
             return Error{Error::Code::InvalidArgument, "Sensor bounding box must be finite"};
     }
@@ -112,7 +113,7 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
      */
     const auto distanceToBoundingBoxKm = [this](double lon, double lat) {
         constexpr double earthRadiusKm = 6371.0;
-        constexpr double degreesToRadians = 3.14159265358979323846 / 180.0;
+        constexpr double degreesToRadians = std::numbers::pi / 180.0;
         const double nearestLon = std::clamp(lon, bbox_[0], bbox_[2]);
         const double nearestLat = std::clamp(lat, bbox_[1], bbox_[3]);
         const double lat1 = lat * degreesToRadians;

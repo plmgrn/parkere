@@ -35,6 +35,7 @@ qt_add_executable(parkere
     model/ParkingFacility.h
     model/IParkereAPI.h
     model/ICitySelector.h
+    # TODO(remove): MockParkereAPI has no runtime or test consumers.
     model/MockParkereAPI.h
     model/MockParkereAPI.cpp
     model/ParkingAreaFilterModel.h

@@ -92,7 +92,7 @@ void ParkingAreaFilterModel::setPaymentTypeFilter(int paymentType)
 bool ParkingAreaFilterModel::filterAcceptsRow(int sourceRow,
                                               const QModelIndex& sourceParent) const
 {
-    if (!sourceModel())
+    if (sourceModel() == nullptr)
         return false;
 
     const QModelIndex sourceIndex = sourceModel()->index(sourceRow, 0, sourceParent);
@@ -127,7 +127,7 @@ bool ParkingAreaFilterModel::filterAcceptsRow(int sourceRow,
 void ParkingAreaFilterModel::refreshZoneOptions()
 {
     QStringList zones;
-    if (sourceModel()) {
+    if (sourceModel() != nullptr) {
         for (int row = 0; row < sourceModel()->rowCount(); ++row) {
             const QString zone =
                 sourceModel()->data(sourceModel()->index(row, 0),

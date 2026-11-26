@@ -13,7 +13,7 @@ namespace parkere::math::baseline {
 namespace {
 
 using namespace std::chrono;
-constexpr std::int64_t secondsPerDay = 24 * 60 * 60;
+constexpr std::int64_t secondsPerDay = std::int64_t{24} * 60 * 60;
 constexpr std::int64_t secondsPerWeek = 7 * secondsPerDay;
 
 /**
@@ -255,7 +255,7 @@ common::Result<stats::Gaussian> ProfileBaselineModel::residentChange(
     const auto secondsIntoWeek =
         (weekdayOfDate.iso_encoding() - 1) * secondsPerDay + secondsIntoDay;
     const double position =
-        (static_cast<double>(secondsIntoWeek) - slotWidth_.count() / 2.0)
+        (static_cast<double>(secondsIntoWeek) - static_cast<double>(slotWidth_.count()) / 2.0)
         / static_cast<double>(slotWidth_.count());
     const double lowerPosition = std::floor(position);
     const auto lowerSlot = static_cast<std::int64_t>(lowerPosition);

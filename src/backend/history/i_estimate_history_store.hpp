@@ -34,7 +34,7 @@ public:
      * @param time Time to look up.
      * @return The matching snapshot with the latest bin start, or empty when none contains time.
      */
-    virtual std::optional<BinSnapshot> at(TimePoint time) const = 0;
+    [[nodiscard]] virtual std::optional<BinSnapshot> at(TimePoint time) const = 0;
 
     /**
      * @brief Finds snapshots whose bins intersect a half-open time range.
@@ -42,13 +42,13 @@ public:
      * @param to Exclusive end of the requested range.
      * @return Matching snapshots ordered by bin start.
      */
-    virtual std::vector<BinSnapshot> range(TimePoint from, TimePoint to) const = 0;
+    [[nodiscard]] virtual std::vector<BinSnapshot> range(TimePoint from, TimePoint to) const = 0;
 
     /**
      * @brief Finds the newest snapshot.
      * @return The snapshot with the latest bin start, or empty when the store is empty.
      */
-    virtual std::optional<BinSnapshot> latest() const = 0;
+    [[nodiscard]] virtual std::optional<BinSnapshot> latest() const = 0;
 };
 
 } // namespace parkere::backend

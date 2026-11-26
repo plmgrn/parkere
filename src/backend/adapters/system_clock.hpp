@@ -18,7 +18,7 @@ public:
      * @brief Gets current system time at whole-second resolution.
      * @return Current system time truncated to whole seconds.
      */
-    TimePoint now() const override {
+    [[nodiscard]] TimePoint now() const override {
         return std::chrono::time_point_cast<std::chrono::seconds>(std::chrono::system_clock::now());
     }
 };

@@ -22,7 +22,7 @@ InMemoryEstimateHistory::InMemoryEstimateHistory(std::size_t maxSnapshots)
  * @param snapshot Snapshot to store.
  */
 void InMemoryEstimateHistory::append(BinSnapshot snapshot) {
-    std::lock_guard<std::mutex> lock(mutex_);
+    const std::lock_guard<std::mutex> lock(mutex_);
 
     // Locate the insertion point so out-of-order writes remain time ordered.
     const auto position = std::lower_bound(
@@ -47,7 +47,7 @@ void InMemoryEstimateHistory::append(BinSnapshot snapshot) {
  * @return The matching snapshot with the latest bin start, or empty when none contains time.
  */
 std::optional<BinSnapshot> InMemoryEstimateHistory::at(TimePoint time) const {
-    std::lock_guard<std::mutex> lock(mutex_);
+    const std::lock_guard<std::mutex> lock(mutex_);
 
     // Search newest-starting candidates first so overlapping bins remain queryable.
     auto candidate = std::upper_bound(
@@ -70,7 +70,7 @@ std::optional<BinSnapshot> InMemoryEstimateHistory::at(TimePoint time) const {
  * @return Copies of matching snapshots ordered by start time.
  */
 std::vector<BinSnapshot> InMemoryEstimateHistory::range(TimePoint from, TimePoint to) const {
-    std::lock_guard<std::mutex> lock(mutex_);
+    const std::lock_guard<std::mutex> lock(mutex_);
     std::vector<BinSnapshot> result;
     if (from >= to)
         return result;
@@ -88,7 +88,7 @@ std::vector<BinSnapshot> InMemoryEstimateHistory::range(TimePoint from, TimePoin
  * @return A copy of the snapshot with the latest bin start, or empty when history is empty.
  */
 std::optional<BinSnapshot> InMemoryEstimateHistory::latest() const {
-    std::lock_guard<std::mutex> lock(mutex_);
+    const std::lock_guard<std::mutex> lock(mutex_);
     if (snapshots_.empty())
         return std::nullopt;
     return snapshots_.back();

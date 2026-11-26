@@ -45,21 +45,21 @@ public:
     Q_INVOKABLE void setCity(const QString& city);
 
     Q_PROPERTY(QString currentCity READ currentCity NOTIFY currentCityChanged)
-    QString currentCity() const { return currentCity_; }
+    [[nodiscard]] QString currentCity() const { return currentCity_; }
     Q_SIGNAL void currentCityChanged();
 
     Q_PROPERTY(QString sourceMode READ sourceMode NOTIFY sourceModeChanged)
-    QString sourceMode() const { return sourceMode_; }
+    [[nodiscard]] QString sourceMode() const { return sourceMode_; }
     Q_SIGNAL void sourceModeChanged();
 
 private:
-    void onUpdateFinished(const DataStatus& status);
+    void onUpdateFinished(const DataStatus& result);
     void updateEstimates();
     void updateSelection();
     void updateTrafficStations();
 
     static TimePoint toTimePoint(const QDateTime& time);
-    bool estimateAvailable(const QDateTime& time) const;
+    [[nodiscard]] bool estimateAvailable(const QDateTime& time) const;
 
     IParkereAPI& api_;
     ICitySelector& citySelector_;

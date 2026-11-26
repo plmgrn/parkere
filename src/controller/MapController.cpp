@@ -36,7 +36,7 @@ MapController::MapController(IParkereAPI& api,
 {
     // The backend may notify from another thread, so the result is always
     // handled on the thread of the Controller (the UI thread).
-    QPointer<MapController> guard(this);
+    const QPointer<MapController> guard(this);
     api_.addUpdateListener([guard](const DataStatus& result) {
         if (!guard)
             return;

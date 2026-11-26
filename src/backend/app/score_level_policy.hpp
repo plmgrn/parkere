@@ -44,7 +44,7 @@ public:
      * @param score Score in the expected range 0 to 100, or empty if unavailable.
      * @return Unknown for an empty or non-finite score; otherwise its configured level.
      */
-    OccupancyLevel levelFor(std::optional<double> score) const;
+    [[nodiscard]] OccupancyLevel levelFor(std::optional<double> score) const;
 
 private:
     LevelThresholds thresholds_;
