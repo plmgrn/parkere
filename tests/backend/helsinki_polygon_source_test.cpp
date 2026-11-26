@@ -1,5 +1,5 @@
-#include "backend/adapters/helsinki_polygon_source.hpp"
-#include "api/json.hpp"
+#include "backend/adapters/helsinki/helsinki_polygon_source.hpp"
+#include "third_party/json.hpp"
 
 #include <string>
 #include <utility>

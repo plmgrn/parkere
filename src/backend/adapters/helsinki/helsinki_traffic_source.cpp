@@ -3,9 +3,9 @@
  * @brief Implements Helsinki traffic metadata and flow retrieval.
  */
 
-#include "backend/adapters/helsinki_traffic_source.hpp"
+#include "backend/adapters/helsinki/helsinki_traffic_source.hpp"
 
-#include "api/json.hpp"
+#include "json.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -208,13 +208,13 @@ Result<std::vector<DirectedSensor>> HelsinkiTrafficSource::fetchSensors() {
     for (const Point& point : points) {
         const std::string id = std::to_string(point.id);
         sensors.push_back({id, 1, point.position,
-            parkere::math::common::Degrees{0.0}});
+            parkere::common::Degrees{0.0}});
         sensors.push_back({id, 2, point.position,
-            parkere::math::common::Degrees{180.0}});
+            parkere::common::Degrees{180.0}});
         sensors.push_back({id, 3, point.position,
-            parkere::math::common::Degrees{90.0}});
+            parkere::common::Degrees{90.0}});
         sensors.push_back({id, 4, point.position,
-            parkere::math::common::Degrees{270.0}});
+            parkere::common::Degrees{270.0}});
     }
     points_ = std::move(points);
     return sensors;
@@ -226,7 +226,7 @@ Result<std::vector<DirectedSensor>> HelsinkiTrafficSource::fetchSensors() {
  * @return Matching observations, or an error for an invalid response.
  */
 Result<std::vector<RawFlowObservation>> HelsinkiTrafficSource::fetchBin(const TimeBin& bin) {
-    using parkere::math::common::RateVehPerHour;
+    using parkere::common::RateVehPerHour;
     using parkere::math::traffic::DataQuality;
 
     if (bin.length <= std::chrono::seconds::zero())

@@ -263,10 +263,6 @@ classDiagram
         +provenance Provenance
     }
 
-    class IFlowNormalizer {
-        <<interface>>
-        +normalize(raw, bin) FlowObservation list
-    }
     class ISensorPolygonMapper {
         <<interface>>
         +build(sensors, polygons) SensorPolygonWeights
@@ -285,7 +281,6 @@ classDiagram
     class ProfileBaselineModel
     class AccumulatingEstimator
 
-    IFlowNormalizer <|.. RateToCountNormalizer
     ISensorPolygonMapper <|.. DirectionalKernelMapper
     IBaselineModel <|.. ProfileBaselineModel
     IStateEstimator <|.. AccumulatingEstimator
@@ -338,7 +333,7 @@ classDiagram
         +step(input, state) StepResult
     }
 
-    EstimationEngine --> IFlowNormalizer
+    EstimationEngine --> RateToCountNormalizer
     EstimationEngine --> IBaselineModel
     EstimationEngine --> IStateEstimator
     EstimationEngine --> SensorPolygonWeights
@@ -386,7 +381,7 @@ Design notes:
 sequenceDiagram
     participant C as Caller
     participant E as EstimationEngine
-    participant N as IFlowNormalizer
+    participant N as RateToCountNormalizer
     participant S as IStateEstimator
     participant B as IBaselineModel
 

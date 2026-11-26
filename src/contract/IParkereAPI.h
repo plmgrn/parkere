@@ -2,7 +2,7 @@
 
 /**
  * @file IParkereAPI.h
- * @brief Declares the Qt-free API used by the Controller to access parking data.
+ * @brief Declares the Qt-free API contract shared by the Controller and backend.
  * @note This interface is planned and has not yet been agreed with the group.
  */
 

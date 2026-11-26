@@ -103,9 +103,9 @@ public:
         if (fail)
             return Error{Error::Code::MissingData, "test sensor catalog failure"};
         return std::vector<DirectedSensor>{
-            {"sensor-1", 1, {23.755, 61.50}, parkere::math::common::Degrees{0.0}},
-            {"sensor-1", 2, {23.755, 61.50}, parkere::math::common::Degrees{180.0}},
-            {"sensor-2", 1, {23.765, 61.50}, parkere::math::common::Degrees{0.0}}};
+            {"sensor-1", 1, {23.755, 61.50}, parkere::common::Degrees{0.0}},
+            {"sensor-1", 2, {23.755, 61.50}, parkere::common::Degrees{180.0}},
+            {"sensor-2", 1, {23.765, 61.50}, parkere::common::Degrees{0.0}}};
     }
 
     bool fail{false};
@@ -115,11 +115,11 @@ class TestFlowSource final : public IFlowSource {
 public:
     Result<std::vector<RawFlowObservation>> fetchBin(const TimeBin& bin) override {
         return std::vector<RawFlowObservation>{
-            {"sensor-1", 1, bin, parkere::math::common::RateVehPerHour{20.0},
+            {"sensor-1", 1, bin, parkere::common::RateVehPerHour{20.0},
              parkere::math::traffic::DataQuality::Ok},
-            {"sensor-1", 2, bin, parkere::math::common::RateVehPerHour{30.0},
+            {"sensor-1", 2, bin, parkere::common::RateVehPerHour{30.0},
              parkere::math::traffic::DataQuality::Ok},
-            {"sensor-2", 1, bin, parkere::math::common::RateVehPerHour{900.0},
+            {"sensor-2", 1, bin, parkere::common::RateVehPerHour{900.0},
              parkere::math::traffic::DataQuality::Faulty}};
     }
 };

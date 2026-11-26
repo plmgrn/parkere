@@ -32,6 +32,5 @@
 #include "traffic/data_quality.hpp"
 #include "traffic/directed_sensor.hpp"
 #include "traffic/flow_observation.hpp"
-#include "traffic/i_flow_normalizer.hpp"
 #include "traffic/rate_to_count_normalizer.hpp"
 #include "traffic/raw_flow_observation.hpp"

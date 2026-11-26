@@ -5,7 +5,7 @@
  * @brief Declares the unfiltered Qt list Model for parking areas.
  */
 
-#include "model/ParkingTypes.h"
+#include "contract/ParkingTypes.h"
 
 #include <QAbstractListModel>
 #include <QDateTime>

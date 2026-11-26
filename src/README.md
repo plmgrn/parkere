@@ -1,13 +1,23 @@
 # Parkere components
 
-The source tree separates reusable application-domain types from optional calculations. Neither component depends on third-party libraries.
+The source tree separates the UI, backend integration, reusable contracts and domain types,
+optional calculations, and third-party headers.
 
 ## Components
 
+- `parkere_contract` (`contract/`): Qt-free API interfaces and DTOs shared by the Controller and backend.
 - `parkere_domain` (`domain/`): header-only, reusable value types such as `parkere::geo::GeoPoint`, `parkere::parking::ParkingPolygon`, and `parkere::parking::ParkingAreaData`. `ParkingPolygon` contains geometry and math inputs; `ParkingAreaData` owns the area's name and source metadata alongside that polygon. The UI-facing `ParkingArea` composes `ParkingAreaData` with payment-zone fields, so the name and source metadata have one shared owner. These types do not depend on UI, backend, or math implementations.
+- `parkere_common` (`common/`): standard-library error, result, and unit types shared by math and backend.
 - `parkere_math` (`math/`): optional C++20 static library for geodesy calculations and parking-demand estimation. It depends on `parkere_domain` and the C++ standard library.
+- `parkere_backend` (`backend/`): internal application, history, port, adapter, and API implementation. Its implementation include path is private to the target.
+- `parkere_http` (`http/`): HTTP helpers linked with OpenSSL and zlib.
+- `parkere_vendor_headers` (`third_party/`): bundled cpp-httplib and nlohmann/json headers.
 
-Build math by default with `cmake -S . -B build` and `cmake --build build`. Set `-DPARKERE_BUILD_MATH=OFF` to configure the application without building the math component. The domain target remains available in either configuration.
+The View depends on the Controller and Models. The Controller uses the shared contract and Models;
+backend implementations depend on the contract, ports, domain/common types, and math. `main.cpp`
+is the composition root that wires concrete backend implementations into the UI.
+
+Build math by default with `cmake -S . -B build` and `cmake --build build`. Set `-DPARKERE_BUILD_MATH=OFF` to configure the application without building the math component. The domain and contract targets remain available in either configuration.
 
 ## Math module dependencies
 

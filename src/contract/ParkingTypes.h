@@ -2,7 +2,7 @@
 
 /**
  * @file ParkingTypes.h
- * @brief Defines Qt-free data types shared by the UI and backend.
+ * @brief Defines Qt-free data types shared by the UI and backend contract.
  */
 
 #include "domain/parking/parking_area_data.hpp"

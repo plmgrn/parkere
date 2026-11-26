@@ -1,17 +1,16 @@
 /**
- * @file api_utility.hpp
+ * @file http_utility.hpp
  * @brief HTTP client helpers for API integrations.
  */
 
-#ifndef EXTERNAL_API_H
-#define EXTERNAL_API_H
+#pragma once
 
 //#define CPPHTTPLIB_MBEDTLS_SUPPORT // these are also supported?
 //#define CPPHTTPLIB_WOLFSSL_SUPPORT
 
 #include "httplib.h" // https://github.com/yhirose/cpp-httplib/tree/master
 
-namespace APIUtility {
+namespace parkere::http {
 
 /**
  * @brief Configuration used to create an HTTP client.
@@ -47,5 +46,3 @@ httplib::Client create_http_client(HTTPClientParams params);
 bool is_valid_response(const httplib::Result& response);
 
 }
-
-#endif

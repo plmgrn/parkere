@@ -5,7 +5,7 @@
 
 #include "backend/adapters/tampere/tampere_polygon_source.hpp"
 
-#include "api/json.hpp"
+#include "json.hpp"
 
 #include <array>
 #include <cmath>

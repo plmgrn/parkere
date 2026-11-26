@@ -26,11 +26,15 @@ add_executable(parkere_backend_tests
     backend/helsinki_polygon_source_test.cpp
     backend/helsinki_traffic_source_test.cpp)
 target_compile_features(parkere_backend_tests PRIVATE cxx_std_20)
-target_include_directories(parkere_backend_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(parkere_backend_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/src
+)
 target_link_libraries(parkere_backend_tests PRIVATE parkere_backend GTest::gtest_main)
 
 add_executable(parkere_fintraffic_tests backend/fintraffic_facility_source_test.cpp)
 target_compile_features(parkere_fintraffic_tests PRIVATE cxx_std_20)
+target_include_directories(parkere_fintraffic_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(parkere_fintraffic_tests PRIVATE parkere_backend GTest::gtest_main)
 
 add_executable(parkere_ui_tests

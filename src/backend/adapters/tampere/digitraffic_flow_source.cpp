@@ -5,7 +5,7 @@
 
 #include "backend/adapters/tampere/digitraffic_flow_source.hpp"
 
-#include "api/json.hpp"
+#include "json.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -28,7 +28,7 @@ DigitrafficFlowSource::DigitrafficFlowSource(IHttpClient& http)
  */
 Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const TimeBin& bin) {
     using namespace std::chrono;
-    using parkere::math::common::RateVehPerHour;
+    using parkere::common::RateVehPerHour;
     using parkere::math::traffic::DataQuality;
 
     if (bin.length <= seconds::zero())

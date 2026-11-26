@@ -4,8 +4,8 @@
 // Only part of the UI that calls the backend; depends only on IParkereAPI,
 // never on a concrete backend class.
 
-#include "model/IParkereAPI.h"
-#include "model/ICitySelector.h"
+#include "contract/IParkereAPI.h"
+#include "contract/ICitySelector.h"
 
 #include <QDateTime>
 #include <QObject>

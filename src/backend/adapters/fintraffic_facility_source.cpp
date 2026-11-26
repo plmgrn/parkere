@@ -5,7 +5,7 @@
 
 #include "backend/adapters/fintraffic_facility_source.hpp"
 
-#include "api/json.hpp"
+#include "json.hpp"
 
 #include <cmath>
 #include <set>

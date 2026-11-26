@@ -8,12 +8,12 @@
 #include <QUrl>
 #include <QVariant>
 
-#include "backend/adapters/helsinki_traffic_source.hpp"
+#include "backend/adapters/helsinki/helsinki_traffic_source.hpp"
 #include "backend/adapters/fintraffic_facility_source.hpp"
 #include "backend/adapters/holiday_day_context_provider.hpp"
 #include "backend/adapters/httplib_http_client.hpp"
 #include "backend/adapters/system_clock.hpp"
-#include "backend/adapters/helsinki_polygon_source.hpp"
+#include "backend/adapters/helsinki/helsinki_polygon_source.hpp"
 #include "backend/adapters/tampere/tampere_polygon_source.hpp"
 #include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
 #include "backend/adapters/tampere/digitraffic_flow_source.hpp"

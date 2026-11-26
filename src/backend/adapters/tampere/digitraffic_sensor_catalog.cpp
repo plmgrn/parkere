@@ -5,7 +5,7 @@
 
 #include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
 
-#include "api/json.hpp"
+#include "json.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -164,8 +164,8 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         // The math demo treats direction 2 as opposite direction 1 along Tien_suunta.
         const double reverseHeading =
             std::isfinite(baseHeading) ? std::fmod(baseHeading + 180.0, 360.0) : unknownHeading;
-        sensors.push_back({*id, 1, {lon, lat}, parkere::math::common::Degrees{baseHeading}});
-        sensors.push_back({*id, 2, {lon, lat}, parkere::math::common::Degrees{reverseHeading}});
+        sensors.push_back({*id, 1, {lon, lat}, parkere::common::Degrees{baseHeading}});
+        sensors.push_back({*id, 2, {lon, lat}, parkere::common::Degrees{reverseHeading}});
     }
 
     return sensors;

@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-namespace parkere::math::common {
+namespace parkere::common {
 
 /**
  * @brief Holds either a successful value or an Error.
@@ -87,4 +87,4 @@ private:
     std::optional<Error> error_;
 };
 
-}  // namespace parkere::math::common
+}  // namespace parkere::common

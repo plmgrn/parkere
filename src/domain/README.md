@@ -13,5 +13,5 @@ components.
   value with payment-zone fields.
 - `parking::ParkingFacilityData` stores shared facility identity, location, and
   the latest availability report. The backend source and UI API use this
-  Qt-free value; the model layer provides its existing `ParkingFacility` name
-  as an alias.
+  Qt-free value; the contract layer provides its `ParkingFacility` name as an
+  alias.

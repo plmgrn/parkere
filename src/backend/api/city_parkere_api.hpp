@@ -5,8 +5,8 @@
  * @brief Declares the city-selecting UI API facade.
  */
 
-#include "model/ICitySelector.h"
-#include "model/IParkereAPI.h"
+#include "contract/ICitySelector.h"
+#include "contract/IParkereAPI.h"
 
 #include <memory>
 #include <string>

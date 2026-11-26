@@ -2,7 +2,7 @@
 
 /**
  * @file ICitySelector.h
- * @brief Declares the city-selection interface used by the Controller.
+ * @brief Declares the city-selection contract shared by the Controller and backend.
  */
 
 #include <string>
