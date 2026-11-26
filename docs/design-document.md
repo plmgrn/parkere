@@ -25,9 +25,9 @@ Version: Final 27.11.2026
 
 ## 1. Overview
 
-Parkere is a map-based desktop application that helps a driver decide where to park in Helsinki or Tampere. It shows the city's parking areas on a map and gives each area an occupancy estimate, "LIKELY FREE", "FILLING UP" or "LIKELY FULL", for a chosen date and time. The estimate is calculated by combining the parking area data with traffic volumes from Digitraffic (Tampere) and the City of Helsinki's traffic counters (Helsinki). The map also shows parking facilities and their free spaces from Fintraffic.
+Parkere is a map-based desktop application that helps a driver decide where to park in Helsinki or Tampere. It shows the city's parking areas on a map. For each area, the user can see whether it is paid or parking disc parking, the paid hours, the maximum parking time and whether a permit is needed. The map also shows parking facilities and their free spaces from Fintraffic.
 
-No open real-time occupancy data exist for most street parking, so the occupancy estimate is the value the application adds. It is derived from indirect signals (traffic near the area, time of day, day type) rather than read from a single source.
+The application also gives each area an occupancy estimate: "LIKELY FREE", "FILLING UP" or "LIKELY FULL". No open real-time occupancy data exist for most street parking, so the estimate is calculated by combining the parking area data with traffic volumes from Digitraffic (Tampere) and the City of Helsinki's traffic counters (Helsinki). Because of the limited time, the estimate is not fully reliable, so it is a smaller part of the application.
 
 ### 1.1 Existing solutions
 
@@ -77,11 +77,11 @@ Note that this is not a view that will be in the final product, as this shows tr
 
 ### 3.1 Use case
 
-1. The user opens the application. The map shows the parking areas of Helsinki, coloured by the occupancy estimate for the current time. The user can switch the city to Tampere.
-2. The user changes the date and time, for example to Saturday at 14:00. The occupancy estimates update. 
-3. The user turns on the traffic layer to see the measurement stations and their current traffic volumes. 
-4. The user clicks a parking area. The detail panel shows the area's information and occupancy estimate.
-5. The user filters the map, for example to show only areas in a certain payment zone, and picks a parking area. 
+1. The user opens the application. The map shows the parking areas of Helsinki. The user can switch the city to Tampere.
+2. The user clicks a parking area. The detail panel shows whether the area is paid or parking disc parking, the paid hours, the maximum parking time and whether a permit is needed. The panel also shows the occupancy estimate.
+3. The user filters the map, for example to show only parking disc areas or areas in a certain payment zone, and picks a parking area.
+4. The user switches to parking facilities and sees how many free spaces they have.
+5. The user turns on the traffic layer to see the measurement stations and their traffic volumes.
 
 ### 3.2 Data sources
 
