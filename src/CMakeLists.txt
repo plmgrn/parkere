@@ -31,6 +31,7 @@ qt_add_executable(parkere
     main.cpp
     model/ParkingTypes.h
     domain/parking/parking_area_data.hpp
+    domain/parking/parking_facility_data.hpp
     model/ParkingFacility.h
     model/IParkereAPI.h
     model/ICitySelector.h

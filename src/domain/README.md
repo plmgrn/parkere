@@ -11,3 +11,7 @@ components.
   restrictions, and city-specific parking information. Keep this metadata here
   rather than on `ParkingPolygon`; the UI-facing `ParkingArea` composes this
   value with payment-zone fields.
+- `parking::ParkingFacilityData` stores shared facility identity, location, and
+  the latest availability report. The backend source and UI API use this
+  Qt-free value; the model layer provides its existing `ParkingFacility` name
+  as an alias.

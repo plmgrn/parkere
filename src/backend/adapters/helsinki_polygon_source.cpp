@@ -1,3 +1,8 @@
+/**
+ * @file helsinki_polygon_source.cpp
+ * @brief Implements the Helsinki parking-polygon source.
+ */
+
 #include "backend/adapters/helsinki_polygon_source.hpp"
 
 #include "api/json.hpp"
@@ -21,8 +26,15 @@ const std::string HEL_PARKING_DATA_SOURCE =
     "&request=GetFeature&typeNames=avoindata%3APysakointipaikat_alue"
     "&outputFormat=application%2Fjson&srsName=EPSG%3A4326&sortBy=id&count=1000";
 
+/** @brief Normalized Helsinki parking category used for filtering. */
 enum class ParkingCategory { General, SpecialCar, Excluded, Unknown };
 
+/**
+ * @brief Classifies a Helsinki parking category for inclusion and labeling.
+ * @param parkingClass Numeric WFS parking class.
+ * @param type Textual WFS parking type.
+ * @return The normalized category.
+ */
 ParkingCategory parkingCategory(int parkingClass, const std::string& type)
 {
     if (type == "Inva" || type == "Sähköauto" || type == "Taxi"
@@ -55,6 +67,10 @@ HelsinkiPolygonSource::HelsinkiPolygonSource(IHttpClient& http,
                                              const AreaNameTable& names)
     : http_(http), names_(names) {}
 
+/**
+ * @brief Fetches and converts Helsinki parking polygons.
+ * @return Parsed area data or the first transport/validation error.
+ */
 Result<std::vector<ParkingAreaData>> HelsinkiPolygonSource::fetchAreas()
 {
     std::vector<ParkingAreaData> areas;
@@ -197,6 +213,11 @@ Result<std::vector<ParkingAreaData>> HelsinkiPolygonSource::fetchAreas()
                                  std::string("Helsinki WFS field is not a string: ") + field};
                 }
             }
+            /**
+             * @brief Reads an optional WFS string property.
+             * @param field Property name.
+             * @return A non-empty string when present, otherwise empty.
+             */
             const auto optionalString = [&properties](const char* field)
                 -> std::optional<std::string> {
                 const auto value = properties.find(field);

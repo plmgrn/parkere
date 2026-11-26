@@ -1,3 +1,8 @@
+/**
+ * @file fintraffic_facility_source.cpp
+ * @brief Implements the Fintraffic parking-facility source.
+ */
+
 #include "backend/adapters/fintraffic_facility_source.hpp"
 
 #include "api/json.hpp"
@@ -11,10 +16,17 @@ namespace parkere::backend {
 namespace {
 
 using Json = nlohmann::json;
+using parkere::parking::ParkingFacilityData;
 constexpr const char* baseUrl = "https://parking.fintraffic.fi/api/v1/";
 constexpr int pageSize = 200;
 const HeaderMap headers{{"Accept", "application/json"}, {"User-Agent", "parkere/0.1"}};
 
+/**
+ * @brief Fetches and parses a JSON response.
+ * @param http HTTP transport.
+ * @param url Absolute request URL.
+ * @return Parsed JSON or the transport/parse error.
+ */
 Result<Json> fetchJson(IHttpClient& http, const std::string& url) {
     const auto response = http.get(url, headers);
     if (!response.ok())
@@ -26,6 +38,12 @@ Result<Json> fetchJson(IHttpClient& http, const std::string& url) {
     }
 }
 
+/**
+ * @brief Fetches every page in a Fintraffic collection.
+ * @param http HTTP transport.
+ * @param name Collection endpoint name.
+ * @return Combined collection entries or an error.
+ */
 Result<Json> fetchCollection(IHttpClient& http, const std::string& name) {
     Json all = Json::array();
     for (int offset = 0; offset < 100000; offset += pageSize) {
@@ -51,11 +69,17 @@ Result<Json> fetchCollection(IHttpClient& http, const std::string& name) {
 
 } // namespace
 
-Result<std::vector<::ParkingFacility>> FintrafficFacilitySource::fetchFacilities() {
+/** @brief Fetches facilities for the configured city. */
+Result<std::vector<ParkingFacilityData>> FintrafficFacilitySource::fetchFacilities() {
     return fetchFacilities(city_);
 }
 
-Result<std::vector<::ParkingFacility>> FintrafficFacilitySource::fetchFacilities(City selectedCity) {
+/**
+ * @brief Fetches facilities selected for one city.
+ * @param selectedCity City whose hubs and facilities are returned.
+ * @return Facilities with utilization data when available, or an error.
+ */
+Result<std::vector<ParkingFacilityData>> FintrafficFacilitySource::fetchFacilities(City selectedCity) {
     const auto hubs = fetchCollection(http_, "hubs");
     if (!hubs.ok())
         return *hubs.error();
@@ -100,7 +124,7 @@ Result<std::vector<::ParkingFacility>> FintrafficFacilitySource::fetchFacilities
                 selectedIds.insert(id.get<int>());
         }
 
-        std::vector<::ParkingFacility> result;
+        std::vector<ParkingFacilityData> result;
         std::unordered_map<int, std::size_t> indexes;
         for (const auto& item : *facilities.value()) {
             if (!item.is_object() || !item.contains("id") || !item["id"].is_number_integer())
@@ -118,7 +142,7 @@ Result<std::vector<::ParkingFacility>> FintrafficFacilitySource::fetchFacilities
                 || lon < -180 || lon > 180 || lat < -90 || lat > 90)
                 return Error{Error::Code::InvalidArgument, "Fintraffic facility coordinates are invalid"};
 
-            ::ParkingFacility facility;
+            ParkingFacilityData facility;
             facility.id = "fintraffic:" + std::to_string(id);
             facility.name = item.at("name").value("fi", std::string{});
             if (facility.name.empty())

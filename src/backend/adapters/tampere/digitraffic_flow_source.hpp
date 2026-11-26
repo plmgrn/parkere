@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file digitraffic_flow_source.hpp
+ * @brief Declares the Digitraffic traffic-flow source.
+ */
+
 #include <vector>
 
 #include "backend/ports/i_http_client.hpp"
@@ -22,8 +27,17 @@ namespace parkere::backend {
  */
 class DigitrafficFlowSource final : public IFlowSource {
 public:
+    /**
+     * @brief Creates a source using the supplied HTTP transport.
+     * @param http Transport that must outlive this source.
+     */
     explicit DigitrafficFlowSource(IHttpClient& http);
 
+    /**
+     * @brief Fetches fixed-window flow observations matching a bin.
+     * @param bin Requested time bin.
+     * @return Matching observations, or an error for invalid response data.
+     */
     Result<std::vector<RawFlowObservation>> fetchBin(const TimeBin& bin) override;
 
 private:

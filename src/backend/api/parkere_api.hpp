@@ -8,6 +8,7 @@
 #include "backend/app/score_level_policy.hpp"
 #include "backend/app/occupancy_estimation_service.hpp"
 #include "backend/history/i_estimate_history_store.hpp"
+#include "backend/ports/i_facility_source.hpp"
 
 #include <mutex>
 #include <thread>
@@ -16,8 +17,6 @@
 #include "model/IParkereAPI.h"
 
 namespace parkere::backend {
-
-class FintrafficFacilitySource;
 
 /**
  * @brief Serves the UI from estimate history and initialized topology.
@@ -36,7 +35,7 @@ public:
     ParkereAPI(IEstimateHistoryStore& history,
                OccupancyEstimationService& estimationService,
                ScoreLevelPolicy levels,
-               FintrafficFacilitySource* facilities = nullptr);
+               IFacilitySource* facilities = nullptr);
 
     /**
      * @brief Joins the update worker before destroying the API.
@@ -107,7 +106,7 @@ private:
     ScoreLevelPolicy levels_;          //score to level conversion
     mutable std::mutex areasMutex_;
     std::vector<ParkingAreaData> loadedAreas_;
-    FintrafficFacilitySource* facilitySource_;
+    IFacilitySource* facilitySource_;
     std::vector<::ParkingFacility> loadedFacilities_;
     std::mutex listenersMutex_;
     std::vector<UpdateListener> listeners_;

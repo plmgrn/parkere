@@ -1,3 +1,8 @@
+/**
+ * @file digitraffic_sensor_catalog.cpp
+ * @brief Implements Digitraffic sensor metadata retrieval.
+ */
+
 #include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
 
 #include "api/json.hpp"
@@ -17,7 +22,10 @@ DigitrafficSensorCatalog::DigitrafficSensorCatalog(IHttpClient& http,
                                                    double maxDistanceKm)
     : http_(http), bbox_(bboxLonLat), maxDistanceKm_(maxDistanceKm) {}
 
-/** Fetches station locations and direction constants, retaining nearby gathering stations. */
+/**
+ * @brief Fetches station locations and direction constants within the configured area.
+ * @return Directed sensors, or an error for invalid parameters or response data.
+ */
 Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
     if (!std::isfinite(maxDistanceKm_) || maxDistanceKm_ < 0.0)
         return Error{Error::Code::InvalidArgument, "Maximum sensor distance must be finite and non-negative"};
@@ -57,6 +65,11 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         return Error{Error::Code::InvalidArgument, "Digitraffic constants response has no station list"};
     }
 
+    /**
+     * @brief Normalizes a numeric or string station ID.
+     * @param value JSON station identifier.
+     * @return Non-empty representable station ID, or empty for other JSON types.
+     */
     const auto stationId = [](const nlohmann::json& value) -> std::optional<std::string> {
         if (value.is_string())
             return value.get<std::string>();
@@ -91,6 +104,12 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         }
     }
 
+    /**
+     * @brief Measures the great-circle distance to the clamped bounding-box point.
+     * @param lon Longitude in degrees.
+     * @param lat Latitude in degrees.
+     * @return Approximate distance in kilometres.
+     */
     const auto distanceToBoundingBoxKm = [this](double lon, double lat) {
         constexpr double earthRadiusKm = 6371.0;
         constexpr double degreesToRadians = 3.14159265358979323846 / 180.0;
