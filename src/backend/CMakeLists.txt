@@ -12,6 +12,7 @@ add_library(parkere_backend STATIC
     adapters/helsinki_traffic_source.cpp
     adapters/fintraffic_facility_source.cpp
     adapters/holiday_day_context_provider.cpp
+    ports/i_facility_source.hpp
     api/parkere_api.cpp
     api/city_parkere_api.cpp
     adapters/tampere/tampere_polygon_source.cpp
@@ -25,4 +26,4 @@ target_include_directories(parkere_backend PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..
 # std::chrono time zone support needs C++20
 target_compile_features(parkere_backend PUBLIC cxx_std_20)
 
-target_link_libraries(parkere_backend PUBLIC parkere_math)
+target_link_libraries(parkere_backend PUBLIC parkere_math parkere_domain)

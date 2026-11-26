@@ -4,7 +4,6 @@
  */
 
 #include "backend/api/parkere_api.hpp"
-#include "backend/adapters/fintraffic_facility_source.hpp"
 
 #include <algorithm>
 #include <array>
@@ -118,7 +117,7 @@ std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
 ParkereAPI::ParkereAPI(IEstimateHistoryStore& history,
                        OccupancyEstimationService& estimationService,
                        ScoreLevelPolicy levels,
-                       FintrafficFacilitySource* facilities)
+                       IFacilitySource* facilities)
     : history_(history),
       estimationService_(estimationService),
       levels_(levels),

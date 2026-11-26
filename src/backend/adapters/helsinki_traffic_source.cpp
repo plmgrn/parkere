@@ -1,3 +1,8 @@
+/**
+ * @file helsinki_traffic_source.cpp
+ * @brief Implements Helsinki traffic metadata and flow retrieval.
+ */
+
 #include "backend/adapters/helsinki_traffic_source.hpp"
 
 #include "api/json.hpp"
@@ -18,11 +23,17 @@ namespace {
 
 constexpr std::string_view kBaseUrl = "https://lamapi.azurewebsites.net/api/Public";
 
+/** @brief Direction identifier and compass heading from the Helsinki API. */
 struct Direction {
     int id;
     double heading;
 };
 
+/**
+ * @brief Maps a Helsinki direction label to its stable identifier and heading.
+ * @param name Source direction label.
+ * @return Direction metadata, or empty for an unrecognized label.
+ */
 std::optional<Direction> directionFor(std::string_view name) {
     if (name == "Pohjoiseen")
         return Direction{1, 0.0};
@@ -35,6 +46,11 @@ std::optional<Direction> directionFor(std::string_view name) {
     return std::nullopt;
 }
 
+/**
+ * @brief Parses a finite coordinate encoded as a JSON number or string.
+ * @param value JSON coordinate value.
+ * @return Coordinate value, or empty when it is malformed or non-finite.
+ */
 std::optional<double> coordinate(const nlohmann::json& value) {
     if (!value.is_number() && !value.is_string())
         return std::nullopt;
@@ -51,6 +67,12 @@ std::optional<double> coordinate(const nlohmann::json& value) {
     }
 }
 
+/**
+ * @brief Finds the day number of the final Sunday in a month.
+ * @param year Calendar year.
+ * @param month Calendar month.
+ * @return Day number of the final Sunday.
+ */
 unsigned lastSunday(const std::chrono::year& year, const std::chrono::month& month) {
     const unsigned monthLength = month == std::chrono::March || month == std::chrono::October
         ? static_cast<unsigned>(std::chrono::day{31})
@@ -61,6 +83,12 @@ unsigned lastSunday(const std::chrono::year& year, const std::chrono::month& mon
     return monthLength - static_cast<unsigned>(weekday.iso_encoding() % 7);
 }
 
+/**
+ * @brief Applies the Helsinki daylight-saving transition rule to a local time.
+ * @param date Local calendar date.
+ * @param hour Local hour.
+ * @return Whether the local time is treated as daylight time.
+ */
 bool isHelsinkiDaylightTime(const std::chrono::year_month_day& date, int hour) {
     using namespace std::chrono;
 
@@ -78,6 +106,11 @@ bool isHelsinkiDaylightTime(const std::chrono::year_month_day& date, int hour) {
     return dayValue < transitionDay || (dayValue == transitionDay && hour < 4);
 }
 
+/**
+ * @brief Converts a timezone-free Helsinki timestamp to system time.
+ * @param text Timestamp in YYYY-MM-DDTHH:MM:SS form.
+ * @return System time, or empty when the timestamp is invalid.
+ */
 std::optional<TimePoint> parseHelsinkiTime(std::string_view text) {
     using namespace std::chrono;
 
@@ -86,6 +119,13 @@ std::optional<TimePoint> parseHelsinkiTime(std::string_view text) {
         return std::nullopt;
     }
 
+    /**
+     * @brief Parses an exact-width integer field from the timestamp.
+     * @param offset Start offset in the timestamp.
+     * @param length Number of characters to parse.
+     * @param value Receives the parsed integer.
+     * @return Whether the complete field was parsed.
+     */
     const auto parsePart = [text](std::size_t offset, std::size_t length, int& value) {
         const char* first = text.data() + offset;
         const char* last = first + length;
@@ -123,6 +163,10 @@ std::optional<TimePoint> parseHelsinkiTime(std::string_view text) {
 HelsinkiTrafficSource::HelsinkiTrafficSource(IHttpClient& http)
     : http_(http) {}
 
+/**
+ * @brief Fetches Helsinki counter locations and expands their cardinal directions.
+ * @return Directed sensors, or an error for an invalid response.
+ */
 Result<std::vector<DirectedSensor>> HelsinkiTrafficSource::fetchSensors() {
     const Result<std::string> response =
         http_.get(std::string{kBaseUrl} + "/getAllPoints?api-version=1.0");
@@ -172,6 +216,11 @@ Result<std::vector<DirectedSensor>> HelsinkiTrafficSource::fetchSensors() {
     return sensors;
 }
 
+/**
+ * @brief Fetches hourly traffic observations matching a bin's start time.
+ * @param bin Requested time bin.
+ * @return Matching observations, or an error for an invalid response.
+ */
 Result<std::vector<RawFlowObservation>> HelsinkiTrafficSource::fetchBin(const TimeBin& bin) {
     using parkere::math::common::RateVehPerHour;
     using parkere::math::traffic::DataQuality;

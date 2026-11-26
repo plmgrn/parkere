@@ -1,3 +1,8 @@
+/**
+ * @file holiday_day_context_provider.cpp
+ * @brief Implements Finnish public-holiday day classification.
+ */
+
 #include "backend/adapters/holiday_day_context_provider.hpp"
 
 #include "api/json.hpp"
@@ -14,7 +19,11 @@ namespace parkere::backend {
 HolidayDayContextProvider::HolidayDayContextProvider(IHttpClient& http)
     : http_(http) {}
 
-/** Resolves the local calendar day, fetching and caching that year's Finnish holidays. */
+/**
+ * @brief Resolves local day type, fetching and caching that year's Finnish holidays.
+ * @param bin Time bin whose local date is classified.
+ * @return Day type or an error if holiday data cannot be fetched or parsed.
+ */
 Result<DayType> HolidayDayContextProvider::dayTypeFor(const TimeBin& bin) {
     using namespace std::chrono;
 

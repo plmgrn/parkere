@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file tampere_polygon_source.hpp
+ * @brief Declares the Tampere parking-polygon source.
+ */
+
 #include <string>
 #include <vector>
 
@@ -22,13 +27,23 @@ namespace parkere::backend {
  */
 class TamperePolygonSource final : public IPolygonSource {
 public:
+    /**
+     * @brief Creates a source using the supplied HTTP transport.
+     * @param http Transport that must outlive this source.
+     */
     explicit TamperePolygonSource(IHttpClient& http);
 
+    /**
+     * @brief Fetches general Tampere parking areas.
+     * @return Parsed area data or an error for an invalid response.
+     */
     Result<std::vector<ParkingAreaData>> fetchAreas() override;
 
 private:
     /**
      * @brief Decides whether a kohteen_tyyppi value counts as general parking.
+     * @param kohteenTyyppi WFS feature type.
+     * @return Whether the value is in the accepted general-parking allow-list.
      * Final allow-list: "pysäköintialue" and "pysäköintilaitos".
      * Drop bus areas, taxi, EV charging, motorcycle, disabled-only, and similar special-purpose lots.
      */
