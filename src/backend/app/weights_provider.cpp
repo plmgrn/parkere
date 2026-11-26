@@ -1,3 +1,8 @@
+/**
+ * @file weights_provider.cpp
+ * @brief Implements cached sensor-to-polygon weight construction.
+ */
+
 #include "backend/app/weights_provider.hpp"
 
 #include <algorithm>
@@ -14,7 +19,12 @@ namespace parkere::backend {
 WeightsProvider::WeightsProvider(ISensorPolygonMapper& mapper)
     : mapper_(mapper) {}
 
-/** Returns cached weights for unchanged inputs, otherwise maps and caches the topology. */
+/**
+ * @brief Gets cached weights or builds and caches them for new inputs.
+ * @param sensors Directed sensors used by the mapper.
+ * @param polygons Parking polygons used by the mapper.
+ * @return Cached or newly mapped weights, or the mapper error.
+ */
 Result<SensorPolygonWeights> WeightsProvider::weightsFor(
     const std::vector<DirectedSensor>& sensors,
     const std::vector<ParkingPolygon>& polygons) {
@@ -31,7 +41,12 @@ Result<SensorPolygonWeights> WeightsProvider::weightsFor(
     return *cached_;
 }
 
-/** Creates an exact key for all mapper inputs while preserving polygon index order. */
+/**
+ * @brief Creates an exact key for mapper inputs while preserving polygon order.
+ * @param sensors Directed sensors; their order does not affect the key.
+ * @param polygons Parking polygons; their order affects weight indices.
+ * @return A serialized key representing the supplied topology.
+ */
 std::string WeightsProvider::topologyKey(const std::vector<DirectedSensor>& sensors,
                                          const std::vector<ParkingPolygon>& polygons) {
     const auto appendText = [](std::ostringstream& stream, const std::string& value) {

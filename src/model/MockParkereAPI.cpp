@@ -177,9 +177,9 @@ double precipitation(int dayKey, int hour)
  */
 OccupancyLevel levelFor(int score)
 {
-    if (score < 50)
+    if (score < 40)
         return OccupancyLevel::LikelyFree;
-    if (score < 80)
+    if (score < 70)
         return OccupancyLevel::FillingUp;
     return OccupancyLevel::LikelyFull;
 }
