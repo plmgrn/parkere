@@ -200,7 +200,7 @@ ApplicationWindow {
             rightMargin: 28
         }
         width: 294
-        height: 560
+        height: 460
         visible: window.selectionModel.hasSelection
                  && !window.selectionModel.selectedArea.isFacility
         area: window.selectionModel.selectedArea
