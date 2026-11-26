@@ -1,10 +1,19 @@
 #pragma once
 
+/**
+ * @file ParkingFacility.h
+ * @brief Defines the Qt-free parking-facility data type.
+ */
+
 #include "domain/geo/geo_point.hpp"
 
 #include <optional>
 #include <string>
 
+/**
+ * @brief Describes a parking facility and its reported availability.
+ * @note Availability fields may be absent when the source has no valid report.
+ */
 struct ParkingFacility {
     std::string id;
     std::string name;

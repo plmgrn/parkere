@@ -1,9 +1,10 @@
 #pragma once
 
-// Interface through which the UI uses the backend (ParkereAPI).
-// The real ParkereAPI and MockParkereAPI implement it; the Controller depends
-// only on this interface. Kept free of Qt.
-// Status: planned, not yet agreed with the group.
+/**
+ * @file IParkereAPI.h
+ * @brief Declares the Qt-free API used by the Controller to access parking data.
+ * @note This interface is planned and has not yet been agreed with the group.
+ */
 
 #include "ParkingTypes.h"
 #include "ParkingFacility.h"
@@ -13,36 +14,64 @@
 #include <string>
 #include <vector>
 
+/**
+ * @brief Provides parking, traffic, and estimate data to the UI.
+ * @note Implementations notify update listeners on the main UI thread.
+ */
 class IParkereAPI {
 public:
-    // Called with the result when a data update finishes or fails.
+    /** @brief Receives the result of a data update. */
     using UpdateListener = std::function<void(const DataStatus&)>;
 
+    /**
+     * @brief Destroys the API implementation.
+     */
     virtual ~IParkereAPI() = default;
 
-    // All parking areas.
+    /**
+     * @brief Gets all parking areas.
+     * @return The parking areas.
+     */
     virtual std::vector<ParkingArea> parkingAreas() const = 0;
 
-    // Parking facilities and their most recent reported availability.
+    /**
+     * @brief Gets parking facilities and their latest reported availability.
+     * @return The parking facilities.
+     */
     virtual std::vector<ParkingFacility> parkingFacilities() const = 0;
 
-    // Traffic measurement stations and their volumes at the given time.
+    /**
+     * @brief Gets traffic stations and their volumes at a time.
+     * @param time The requested time.
+     * @return The traffic stations and volumes, in vehicles per hour.
+     */
     virtual std::vector<TrafficStation> trafficStations(TimePoint time) const = 0;
 
-    // Occupancy estimate of an area at the given time.
-    // Empty if the area is unknown or no estimate can be made.
+    /**
+     * @brief Gets an area's occupancy estimate at a time.
+     * @param areaId The parking-area identifier.
+     * @param time The requested time.
+     * @return The estimate, or an empty optional if it is unavailable.
+     */
     virtual std::optional<OccupancyEstimate> estimateFor(const std::string& areaId,
                                                          TimePoint time) const = 0;
 
-    // Hourly profile of an area for one day. `date` can be any moment of that
-    // day in local time. The profile has no hours if the area is unknown or
-    // no estimate can be made for it.
+    /**
+     * @brief Gets an area's hourly profile for one local calendar day.
+     * @param areaId The parking-area identifier.
+     * @param date Any moment in the requested local day.
+     * @return The hourly profile, with no points if unavailable.
+     */
     virtual DailyProfile dailyProfile(const std::string& areaId, TimePoint date) const = 0;
 
-    // Starts fetching the data. Listeners are notified when it is done.
+    /**
+     * @brief Starts fetching data and notifies listeners when the update finishes.
+     */
     virtual void requestUpdate() = 0;
 
-    // Observer: registers a listener for update results.
-    // Listeners are called on the main (UI) thread.
+    /**
+     * @brief Registers a listener for update results.
+     * @param listener The callback to notify on the main UI thread.
+     */
     virtual void addUpdateListener(UpdateListener listener) = 0;
 };

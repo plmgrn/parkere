@@ -1,9 +1,25 @@
 #pragma once
 
+/**
+ * @file ICitySelector.h
+ * @brief Declares the city-selection interface used by the Controller.
+ */
+
 #include <string>
 
+/**
+ * @brief Selects which city's data the backend provides.
+ */
 class ICitySelector {
 public:
+    /**
+     * @brief Destroys the city selector.
+     */
     virtual ~ICitySelector() = default;
+
+    /**
+     * @brief Selects a city.
+     * @param city The city name.
+     */
     virtual void setCity(const std::string& city) = 0;
 };

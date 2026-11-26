@@ -1,17 +1,25 @@
 #pragma once
 
-#include "domain/parking/parking_area_data.hpp"
+/**
+ * @file ParkingTypes.h
+ * @brief Defines Qt-free data types shared by the UI and backend.
+ */
 
-// Data types shared between the UI and the backend (ParkereAPI).
-// Kept free of Qt so that the backend can use them without depending on Qt.
+#include "domain/parking/parking_area_data.hpp"
 
 #include <chrono>
 #include <optional>
 #include <string>
 #include <vector>
 
+/**
+ * @brief Represents a system-clock time point.
+ */
 using TimePoint = std::chrono::system_clock::time_point;
 
+/**
+ * @brief Payment methods and states for a parking area.
+ */
 enum class PaymentType {
     Paid = 0,
     ParkingDisc = 1,
@@ -19,12 +27,19 @@ enum class PaymentType {
     Unknown = 3
 };
 
+/**
+ * @brief Parking-area metadata and geometry.
+ */
 struct ParkingArea {
     std::string zone;                  // Payment zone
     PaymentType paymentType = PaymentType::Unknown;
     parkere::parking::ParkingAreaData data;
 };
 
+/**
+ * @brief A traffic measurement station and its traffic volume.
+ * @note Volume is measured in vehicles per hour.
+ */
 struct TrafficStation {
     std::string id;
     std::string name;
@@ -32,6 +47,9 @@ struct TrafficStation {
     int volume = 0;                    // Vehicles per hour
 };
 
+/**
+ * @brief Coarse occupancy categories for an area.
+ */
 enum class OccupancyLevel {
     Unknown,
     LikelyFree,
@@ -39,6 +57,10 @@ enum class OccupancyLevel {
     LikelyFull
 };
 
+/**
+ * @brief An occupancy score and its source timing and confidence.
+ * @note Score is in the range 0 to 100; confidence, when present, is 0 to 1.
+ */
 struct OccupancyEstimate {
     std::string areaId;
     int score = 0;                     // 0-100
@@ -48,6 +70,10 @@ struct OccupancyEstimate {
     std::optional<double> confidence;  // 0-1; unset when confidence is unavailable
 };
 
+/**
+ * @brief One hour of occupancy, traffic, and precipitation data.
+ * @note Hour is local time from 0 to 23; precipitation is in millimeters/hour.
+ */
 struct HourlyProfilePoint {
     int hour = 0;                      // 0-23, local time
     int occupancyScore = 0;            // 0-100
@@ -55,12 +81,17 @@ struct HourlyProfilePoint {
     double precipitation = 0.0;        // mm per hour
 };
 
-// Hourly occupancy, traffic and precipitation of one area over one day.
+/**
+ * @brief Hourly occupancy, traffic, and precipitation for one area and day.
+ */
 struct DailyProfile {
     std::string areaId;
     std::vector<HourlyProfilePoint> hours;
 };
 
+/**
+ * @brief Reports whether a data update succeeded and what sources updated.
+ */
 struct DataStatus {
     bool ok = false;
     std::string message;

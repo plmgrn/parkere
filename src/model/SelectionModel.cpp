@@ -1,3 +1,8 @@
+/**
+ * @file SelectionModel.cpp
+ * @brief Implements selected-area and selected-time state.
+ */
+
 #include "model/SelectionModel.h"
 
 SelectionModel::SelectionModel(QObject* parent)

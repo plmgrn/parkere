@@ -1,3 +1,8 @@
+/**
+ * @file MockParkereAPI.cpp
+ * @brief Implements deterministic mock parking, traffic, and estimate data.
+ */
+
 #include "MockParkereAPI.h"
 
 #include <QTimer>
@@ -9,6 +14,9 @@
 
 namespace {
 
+/**
+ * @brief Configures one mock parking area.
+ */
 struct AreaSpec {
     const char* id;
     const char* name;
@@ -44,6 +52,9 @@ const AreaSpec kAreas[] = {
      61.5052, 23.7570, 0.00030, 0.0010, -20, false},
 };
 
+/**
+ * @brief Configures one mock traffic station.
+ */
 struct StationSpec {
     const char* id;
     const char* name;
@@ -71,6 +82,11 @@ const int kSundayProfile[24] = {22, 18, 15, 12, 10, 10, 10, 12, 18, 26, 36, 44,
 
 const int kRainBonus = 8;
 
+/**
+ * @brief Converts a system time point to the process-local calendar time.
+ * @param time The time point.
+ * @return The local calendar time.
+ */
 std::tm toLocalTime(TimePoint time)
 {
     const std::time_t t = std::chrono::system_clock::to_time_t(time);
@@ -84,11 +100,21 @@ std::tm toLocalTime(TimePoint time)
 }
 
 // Identifies a calendar day, used as a seed for day-to-day variation.
+/**
+ * @brief Creates a stable integer key for a local calendar day.
+ * @param local The local calendar time.
+ * @return The year/day-of-year key.
+ */
 int dayKeyOf(const std::tm& local)
 {
     return local.tm_year * 1000 + local.tm_yday;
 }
 
+/**
+ * @brief Mixes an integer into a deterministic pseudo-random value.
+ * @param x The input value.
+ * @return The mixed value.
+ */
 std::uint32_t hash(std::uint32_t x)
 {
     x ^= x >> 16;
@@ -99,6 +125,12 @@ std::uint32_t hash(std::uint32_t x)
     return x;
 }
 
+/**
+ * @brief Gets the typical occupancy score for a weekday and hour.
+ * @param weekday The local weekday from 0 to 6.
+ * @param hour The local hour from 0 to 23.
+ * @return The configured base score.
+ */
 int baseScore(int weekday, int hour)
 {
     if (weekday == 0)
@@ -109,12 +141,23 @@ int baseScore(int weekday, int hour)
 }
 
 // Traffic above or below the usual level of the day, -5...5.
+/**
+ * @brief Gets the deterministic traffic variation for a day.
+ * @param dayKey The local calendar-day key.
+ * @return The deviation from -5 to 5.
+ */
 int trafficDeviation(int dayKey)
 {
     return static_cast<int>(hash(static_cast<std::uint32_t>(dayKey) * 7U + 1U) % 11U) - 5;
 }
 
 // About every third day has a few hours of rain.
+/**
+ * @brief Gets deterministic precipitation for a day and hour.
+ * @param dayKey The local calendar-day key.
+ * @param hour The local hour from 0 to 23.
+ * @return Precipitation in millimeters per hour.
+ */
 double precipitation(int dayKey, int hour)
 {
     const std::uint32_t h = hash(static_cast<std::uint32_t>(dayKey));
@@ -127,6 +170,11 @@ double precipitation(int dayKey, int hour)
     return 0.3 + static_cast<double>((h >> 13) % 18U) / 10.0;
 }
 
+/**
+ * @brief Maps a score to its occupancy level.
+ * @param score The occupancy score from 0 to 100.
+ * @return The corresponding occupancy level.
+ */
 OccupancyLevel levelFor(int score)
 {
     if (score < 50)
