@@ -9,9 +9,16 @@
 #include <string>
 #include <vector>
 
-#include "backend/common/existing_types.hpp"
+#include "backend/common/parking_types.hpp"
+#include "backend/common/result.hpp"
+#include "backend/common/traffic_types.hpp"
+#include "math/attribution/i_sensor_polygon_mapper.hpp"
+#include "math/attribution/sensor_polygon_weights.hpp"
 
 namespace parkere::backend {
+
+using ::parkere::math::attribution::ISensorPolygonMapper;
+using ::parkere::math::attribution::SensorPolygonWeights;
 
 /**
  * @brief Builds and caches SensorPolygonWeights.

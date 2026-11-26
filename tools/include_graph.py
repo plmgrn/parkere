@@ -20,8 +20,8 @@ def collect_files(root: Path) -> set[Path]:
 
 def resolve(inc: str, includer: Path, root: Path, files: set[Path]):
     """Resolve an include string to a project file, or None if not found."""
-    #try next to the including file first, then relative to the source root
-    for base in (includer.parent, root):
+    # Match the source-root, math, and vendored include roots declared by CMake.
+    for base in (includer.parent, root, root / "math", root / "third_party"):
         cand = (base / inc).resolve()
         if cand in files:
             return cand

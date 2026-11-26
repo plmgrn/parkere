@@ -7,9 +7,13 @@
 
 #include <vector>
 
-#include "backend/common/existing_types.hpp"
+#include "backend/common/time_types.hpp"
+#include "backend/common/traffic_types.hpp"
+#include "math/engine/step_input.hpp"
 
 namespace parkere::backend {
+
+using ::parkere::math::engine::StepInput;
 
 /**
  * @brief Builds the math library's StepInput from fetched data.

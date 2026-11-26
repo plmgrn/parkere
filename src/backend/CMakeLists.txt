@@ -29,6 +29,7 @@ target_compile_features(parkere_backend PUBLIC cxx_std_20)
 
 target_link_libraries(parkere_backend
     PRIVATE
+        parkere_common
         parkere_vendor_headers
     PUBLIC
         parkere_math
