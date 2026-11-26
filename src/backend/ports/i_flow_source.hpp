@@ -17,7 +17,7 @@ namespace parkere::backend {
  * @brief Provides raw traffic flow observations for one time bin.
  *
  * Returns RAW rates with quality flags. Rate to count conversion is the
- * math library's job (IFlowNormalizer), not the source's.
+ * math library's job, not the source's.
  */
 class IFlowSource {
 public:

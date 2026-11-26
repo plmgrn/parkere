@@ -1,13 +1,22 @@
+/**
+ * @file data_quality.hpp
+ * @brief Defines quality statuses for traffic observations.
+ */
+
 #pragma once
 
 namespace parkere::math::traffic {
 
-/** Describes the quality status of a traffic measurement. */
+/**
+ * @brief Describes the quality status of a traffic measurement.
+ */
 enum class DataQuality {
+    /** @brief The source measurement is usable without imputation. */
     Ok,
+    /** @brief The value was carried forward from an earlier measurement. */
     Imputed,
+    /** @brief The source measurement is not usable as an authoritative value. */
     Faulty,
-    Missing
 };
 
 }  // namespace parkere::math::traffic

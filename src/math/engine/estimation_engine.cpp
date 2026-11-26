@@ -360,7 +360,7 @@ bool validPolicy(const ImputationPolicy& policy) {
  * @return A configured engine or InvalidArgument for an invalid policy or store.
  */
 common::Result<EstimationEngine> EstimationEngine::create(
-    std::shared_ptr<const traffic::IFlowNormalizer> normalizer,
+    std::shared_ptr<const traffic::RateToCountNormalizer> normalizer,
     std::shared_ptr<const baseline::IBaselineModel> baselineModel,
     std::shared_ptr<const estimation::IStateEstimator> stateEstimator,
     attribution::SensorPolygonWeights weights,
@@ -402,7 +402,7 @@ common::Result<EstimationEngine> EstimationEngine::create(
  * @param policy The carry-forward and variance-inflation policy.
  */
 EstimationEngine::EstimationEngine(
-    std::shared_ptr<const traffic::IFlowNormalizer> normalizer,
+    std::shared_ptr<const traffic::RateToCountNormalizer> normalizer,
     std::shared_ptr<const baseline::IBaselineModel> baselineModel,
     std::shared_ptr<const estimation::IStateEstimator> stateEstimator,
     attribution::SensorPolygonWeights weights,

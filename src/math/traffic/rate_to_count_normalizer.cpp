@@ -1,3 +1,8 @@
+/**
+ * @file rate_to_count_normalizer.cpp
+ * @brief Implements fixed-bin rate-to-count conversion.
+ */
+
 #include "traffic/rate_to_count_normalizer.hpp"
 
 #include <chrono>
@@ -10,14 +15,17 @@ namespace parkere::math::traffic {
 
     namespace {
 
-        /** Floating point hours, so a 5 minute bin becomes 0.0833... exactly enough. */
+        /**
+         * @brief Represents elapsed time as floating-point hours.
+         * @note This allows second-based bin lengths to scale hourly rates.
+         */
         using Hours = std::chrono::duration<double, std::ratio<3600>>;
 
         /**
-         * Builds a validation error that points at the offending input element.
-         *
-         * @param index  position of the observation in the input span
-         * @param reason short human readable description of the violated rule
+         * @brief Builds an error that identifies the offending input element.
+         * @param index Position of the observation in the input span.
+         * @param reason Description of the violated rule.
+         * @return An invalid-argument error for the observation.
          */
         common::Error invalidObservation(std::size_t index, const char* reason) {
             return common::Error{
@@ -26,35 +34,41 @@ namespace parkere::math::traffic {
         }
 
         /**
-         * Reports whether two bins describe the same interval.
-         * TimeBin has no operator==, so the comparison lives here.
+         * @brief Reports whether two bins describe the same interval.
+         * @param a The first bin.
+         * @param b The second bin.
+         * @return True when both start and length match.
          */
         bool sameBin(const timebase::TimeBin& a, const timebase::TimeBin& b) {
             return a.start == b.start && a.length == b.length;
         }
 
-        /** @return the bin length in hours as a floating point number. */
+        /**
+         * @brief Converts a bin length to floating-point hours.
+         * @param bin The time bin.
+         * @return The bin length in hours.
+         */
         double binLengthHours(const timebase::TimeBin& bin) {
             return std::chrono::duration_cast<Hours>(bin.length).count();
         }
 
         /**
-         * Single point of access to the raw rate value.
-         * Adjust here if RateVehPerHour exposes its number differently.
+         * @brief Gets the numeric value of a raw rate.
+         * @param obs The raw flow observation.
+         * @return The rate in vehicles per hour.
          */
         double rateOf(const RawFlowObservation& obs) {
             return obs.rate.value(); //unwrap the strong type to a plain vehicles/hour number
         }
 
         /**
-         * Finds the first rule an observation breaks for the given bin.
-         * Rules: window must equal the bin (fixed-window input only),
-         * rate must be finite and not negative.
-         *
-         * @return description of the violated rule, or nullptr when valid
+         * @brief Finds the first validation rule an observation breaks.
+         * @param obs The raw flow observation to validate.
+         * @param bin The requested fixed time bin.
+         * @return A violation description, or nullptr when the observation is valid.
          */
         const char* findViolation(const RawFlowObservation& obs,
-                                const timebase::TimeBin& bin) {
+                                  const timebase::TimeBin& bin) {
             //need to reject sliding or mismatched windows, a rate over another window is not this bin's count
             if (!sameBin(obs.bin, bin)) {
                 return "measurement window does not match the requested bin";
@@ -76,12 +90,11 @@ namespace parkere::math::traffic {
         }
 
         /**
-         * Models the uncertainty of a counted number of vehicles.
-         * Vehicle arrivals are treated as a Poisson process, so variance equals the
-         * mean. Kept as its own function so the noise model can be swapped without
-         * touching the conversion logic.
-         *
-         * @param meanCount expected number of vehicles in the bin
+         * @brief Builds a count distribution from its expected vehicle count.
+         * @param meanCount Expected number of vehicles in the bin.
+         * @return A Gaussian count estimate.
+         * @note The current model assumes Poisson arrivals, so variance equals
+         * the mean; whether this fits the source data remains unverified.
          */
         stats::Gaussian countDistribution(double meanCount) {
             stats::Gaussian g;
@@ -93,8 +106,10 @@ namespace parkere::math::traffic {
         }
 
         /**
-         * Converts one validated observation into a count for the bin.
-         * count = rate [vehicles/h] * binLength [h]
+         * @brief Converts one validated rate observation to a count.
+         * @param obs The validated raw observation.
+         * @param bin The fixed time bin.
+         * @return A count-based observation for the requested bin.
          */
         FlowObservation toCount(const RawFlowObservation& obs,
                                 const timebase::TimeBin& bin) {
@@ -116,6 +131,12 @@ namespace parkere::math::traffic {
 
     }  // namespace
 
+    /**
+     * @brief Converts fixed-bin rates to count-based observations.
+     * @param observations Raw rates whose bins must match @p bin.
+     * @param bin The positive fixed time bin represented by the result.
+     * @return Count-based observations or an error for an invalid bin or input.
+     */
     common::Result<std::vector<FlowObservation>> RateToCountNormalizer::normalize(
         std::span<const RawFlowObservation> observations,
         timebase::TimeBin bin) const {
