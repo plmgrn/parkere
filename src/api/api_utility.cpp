@@ -1,13 +1,14 @@
-#include <iostream>
+#include <utility>
+
 #include "api_utility.hpp"
 
 namespace APIUtility
 {
 
 HTTPClientParams::HTTPClientParams(std::string base_url, httplib::Headers default_headers)
+    : base_url(std::move(base_url)),
+      default_headers(std::move(default_headers))
 {
-    this->base_url = base_url;
-    this->default_headers = default_headers;
 }
 
 httplib::Client create_http_client(HTTPClientParams params)
@@ -19,7 +20,7 @@ httplib::Client create_http_client(HTTPClientParams params)
 
 bool is_valid_response(const httplib::Result& response)
 {
-    return (response && response->status == 200);
+    return response && response->status >= 200 && response->status < 300;
 }
 
 }
