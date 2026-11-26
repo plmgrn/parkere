@@ -132,6 +132,7 @@ ApplicationWindow {
                 width: parent.width
                 height: 70
                 areaModel: window.areaModel
+                facilityModel: window.facilityModel
                 controller: window.mapController
             }
 
