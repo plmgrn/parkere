@@ -12,6 +12,12 @@
  */
 class ICitySelector {
 public:
+    ICitySelector() = default;
+    ICitySelector(const ICitySelector&) = default;
+    ICitySelector& operator=(const ICitySelector&) = default;
+    ICitySelector(ICitySelector&&) = default;
+    ICitySelector& operator=(ICitySelector&&) = default;
+
     /**
      * @brief Destroys the city selector.
      */

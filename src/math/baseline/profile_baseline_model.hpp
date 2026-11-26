@@ -27,6 +27,18 @@ enum class Interpolation {
 /** @brief Resolves the profile day type for a neighboring slot instant. */
 using DayTypeResolver = std::function<timebase::DayType(std::chrono::sys_seconds)>;
 
+/** @brief Width of a slot in the resident profile. */
+struct ProfileSlotWidth {
+    explicit ProfileSlotWidth(std::chrono::seconds duration) : value(duration) {}
+    std::chrono::seconds value;
+};
+
+/** @brief Replay bin duration used with the profile. */
+struct ProfileBinLength {
+    explicit ProfileBinLength(std::chrono::seconds duration) : value(duration) {}
+    std::chrono::seconds value;
+};
+
 /**
  * @brief Looks up resident profile levels with optional interpolation.
  * @note Supply a day-type resolver to recognize holidays on neighboring dates.
@@ -44,8 +56,8 @@ public:
      */
     [[nodiscard]] static common::Result<std::shared_ptr<const ProfileBaselineModel>> create(
         BaselineTable table,
-        std::chrono::seconds slotWidth,
-        std::chrono::seconds binLength,
+        ProfileSlotWidth slotWidth,
+        ProfileBinLength binLength,
         Interpolation interpolation = Interpolation::Linear,
         DayTypeResolver dayTypeResolver = {});
 
@@ -85,8 +97,8 @@ private:
      */
     ProfileBaselineModel(
         BaselineTable table,
-        std::chrono::seconds slotWidth,
-        std::chrono::seconds binLength,
+        ProfileSlotWidth slotWidth,
+        ProfileBinLength binLength,
         Interpolation interpolation,
         DayTypeResolver dayTypeResolver);
 

@@ -19,12 +19,23 @@ namespace parkere::backend {
  */
 class CityParkereAPI final : public IParkereAPI, public ICitySelector {
 public:
+    /** @brief The API serving Helsinki. */
+    struct HelsinkiApi {
+        explicit HelsinkiApi(IParkereAPI& source) : api(source) {}
+        IParkereAPI& api;
+    };
+    /** @brief The API serving Tampere. */
+    struct TampereApi {
+        explicit TampereApi(IParkereAPI& source) : api(source) {}
+        IParkereAPI& api;
+    };
+
     /**
      * @brief Creates a facade for the two city APIs.
      * @param helsinki API used for Helsinki.
      * @param tampere API used for Tampere.
      */
-    CityParkereAPI(IParkereAPI& helsinki, IParkereAPI& tampere);
+    CityParkereAPI(HelsinkiApi helsinki, TampereApi tampere);
 
     /**
      * @brief Selects which city API supplies data.

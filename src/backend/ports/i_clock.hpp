@@ -17,6 +17,12 @@ namespace parkere::backend {
  */
 class IClock {
 public:
+    IClock() = default;
+    IClock(const IClock&) = default;
+    IClock& operator=(const IClock&) = default;
+    IClock(IClock&&) = default;
+    IClock& operator=(IClock&&) = default;
+
     /** @brief Destroys the clock interface. */
     virtual ~IClock() = default;
 

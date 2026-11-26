@@ -17,6 +17,12 @@ namespace parkere::backend {
  */
 class IFacilitySource {
 public:
+    IFacilitySource() = default;
+    IFacilitySource(const IFacilitySource&) = default;
+    IFacilitySource& operator=(const IFacilitySource&) = default;
+    IFacilitySource(IFacilitySource&&) = default;
+    IFacilitySource& operator=(IFacilitySource&&) = default;
+
     /** @brief Destroys the facility-source interface. */
     virtual ~IFacilitySource() = default;
 

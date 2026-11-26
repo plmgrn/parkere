@@ -35,6 +35,8 @@ public:
      * @return A reference to this interface.
      */
     ISensorPolygonMapper& operator=(const ISensorPolygonMapper& other) = delete;
+    ISensorPolygonMapper(ISensorPolygonMapper&&) = delete;
+    ISensorPolygonMapper& operator=(ISensorPolygonMapper&&) = delete;
 
     /**
      * @brief Builds weights for sensors and polygons or reports invalid input.

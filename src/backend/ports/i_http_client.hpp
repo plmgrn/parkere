@@ -23,6 +23,12 @@ using HeaderMap = std::map<std::string, std::string>;
  */
 class IHttpClient {
 public:
+    IHttpClient() = default;
+    IHttpClient(const IHttpClient&) = default;
+    IHttpClient& operator=(const IHttpClient&) = default;
+    IHttpClient(IHttpClient&&) = default;
+    IHttpClient& operator=(IHttpClient&&) = default;
+
     /** @brief Destroys the HTTP client interface. */
     virtual ~IHttpClient() = default;
 

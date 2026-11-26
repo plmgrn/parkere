@@ -20,6 +20,12 @@ namespace parkere::backend {
  */
 class IEstimateHistoryStore {
 public:
+    IEstimateHistoryStore() = default;
+    IEstimateHistoryStore(const IEstimateHistoryStore&) = default;
+    IEstimateHistoryStore& operator=(const IEstimateHistoryStore&) = default;
+    IEstimateHistoryStore(IEstimateHistoryStore&&) = default;
+    IEstimateHistoryStore& operator=(IEstimateHistoryStore&&) = default;
+
     /** @brief Enables destruction through the store interface. */
     virtual ~IEstimateHistoryStore() = default;
 

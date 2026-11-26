@@ -22,6 +22,8 @@ public:
     IStateEstimator(const IStateEstimator&) = delete;
     /** @brief Prevents copy assignment of an interface value. */
     IStateEstimator& operator=(const IStateEstimator&) = delete;
+    IStateEstimator(IStateEstimator&&) = delete;
+    IStateEstimator& operator=(IStateEstimator&&) = delete;
 
     /**
      * @brief Applies one bin's flows to the previous polygon state.

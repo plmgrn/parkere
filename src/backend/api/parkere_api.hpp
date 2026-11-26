@@ -42,6 +42,11 @@ public:
      */
     ~ParkereAPI() override;
 
+    ParkereAPI(const ParkereAPI&) = delete;
+    ParkereAPI& operator=(const ParkereAPI&) = delete;
+    ParkereAPI(ParkereAPI&&) = delete;
+    ParkereAPI& operator=(ParkereAPI&&) = delete;
+
     /**
      * @brief Gets all loaded parking areas.
      * @return A copy of the loaded areas.

@@ -76,6 +76,11 @@ public:
     /** @brief Destroys the service and its owned engine. */
     ~OccupancyEstimationService();
 
+    OccupancyEstimationService(const OccupancyEstimationService&) = delete;
+    OccupancyEstimationService& operator=(const OccupancyEstimationService&) = delete;
+    OccupancyEstimationService(OccupancyEstimationService&&) = delete;
+    OccupancyEstimationService& operator=(OccupancyEstimationService&&) = delete;
+
     /**
      * @brief Loads polygons and sensors, builds the weights and the engine.
      * @return Success, or the first source, configuration, or engine error.

@@ -22,8 +22,8 @@ struct CityParkereAPI::ListenerState {
     std::vector<UpdateListener> listeners;
 };
 
-CityParkereAPI::CityParkereAPI(IParkereAPI& helsinki, IParkereAPI& tampere)
-    : helsinki_(helsinki), tampere_(tampere),
+CityParkereAPI::CityParkereAPI(HelsinkiApi helsinki, TampereApi tampere)
+    : helsinki_(helsinki.api), tampere_(tampere.api),
       listenerState_(std::make_shared<ListenerState>()) {
     const std::weak_ptr<ListenerState> weakState = listenerState_;
     helsinki_.addUpdateListener([weakState](const DataStatus& status) {
