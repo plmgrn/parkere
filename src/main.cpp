@@ -29,6 +29,7 @@
 #include "math/attribution/directional_kernel_mapper.hpp"
 #include "model/MapLayersModel.h"
 #include "model/ParkingAreaListModel.h"
+#include "model/ParkingAreaFilterModel.h"
 #include "model/ParkingFacilityListModel.h"
 #include "model/SelectionModel.h"
 #include "model/StatusModel.h"
@@ -148,11 +149,15 @@ private:
 /** The QML-facing models; grouped so they can be exposed to QML in one place. */
 struct UiModels {
     ParkingAreaListModel areas;
+    ParkingAreaFilterModel filteredAreas;
     ParkingFacilityListModel facilities;
     TrafficStationListModel trafficStations;
     MapLayersModel mapLayers;
     SelectionModel selection;
     StatusModel status;
+
+    UiModels()
+        : filteredAreas(areas) {}
 };
 
 /**
@@ -162,7 +167,7 @@ struct UiModels {
 void exposeToQml(QQmlApplicationEngine& engine, MapController& controller, UiModels& models) {
     engine.setInitialProperties({
         {"mapController", QVariant::fromValue(&controller)},
-        {"areaModel", QVariant::fromValue(&models.areas)},
+        {"areaModel", QVariant::fromValue(&models.filteredAreas)},
         {"facilityModel", QVariant::fromValue(&models.facilities)},
         {"trafficStationModel", QVariant::fromValue(&models.trafficStations)},
         {"mapLayersModel", QVariant::fromValue(&models.mapLayers)},

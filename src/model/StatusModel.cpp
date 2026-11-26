@@ -1,3 +1,8 @@
+/**
+ * @file StatusModel.cpp
+ * @brief Implements data-update status state.
+ */
+
 #include "model/StatusModel.h"
 
 StatusModel::StatusModel(QObject* parent)

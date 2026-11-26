@@ -1,3 +1,8 @@
+/**
+ * @file TrafficStationListModel.cpp
+ * @brief Implements the traffic-station list Model.
+ */
+
 #include "model/TrafficStationListModel.h"
 
 #include <QGeoCoordinate>

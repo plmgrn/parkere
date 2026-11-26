@@ -1,3 +1,8 @@
+/**
+ * @file ParkingFacilityListModel.cpp
+ * @brief Implements the parking-facility list Model.
+ */
+
 #include "model/ParkingFacilityListModel.h"
 
 #include <QDateTime>
