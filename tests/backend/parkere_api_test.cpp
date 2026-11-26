@@ -30,10 +30,16 @@ using namespace std::chrono;
 
 class TestPolygonSource final : public IPolygonSource {
 public:
-    Result<std::vector<ParkingPolygon>> fetchPolygons() override {
+    Result<std::vector<ParkingAreaData>> fetchAreas() override {
         if (fail)
             return Error{Error::Code::MissingData, "test polygon source failure"};
-        return std::vector<ParkingPolygon>{{"area-1", {23.76, 61.50}, 100.0, {}, {}}};
+        ParkingAreaData area;
+        area.name = "Area 1";
+        area.polygon = {"area-1", {23.76, 61.50}, 100.0, {}, {}};
+        parkere::parking::ParkingRestrictions restrictions;
+        restrictions.paidWeekdays = "8-18";
+        area.restrictions = std::move(restrictions);
+        return std::vector<ParkingAreaData>{std::move(area)};
     }
 
     bool fail{false};
@@ -146,7 +152,10 @@ TEST(ParkereAPI, servesLoadedAreasWhenSensorCatalogFails) {
     EXPECT_NE(status.message.find("test sensor catalog failure"), std::string::npos);
     const auto areas = application.api.parkingAreas();
     ASSERT_EQ(areas.size(), 1U);
-    EXPECT_EQ(areas.front().polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.name, "Area 1");
+    ASSERT_TRUE(areas.front().data.restrictions);
+    EXPECT_EQ(areas.front().data.restrictions->paidWeekdays, "8-18");
 }
 
 TEST(ParkereAPI, initializesEstimationAndServesLoadedAreas) {
@@ -157,7 +166,8 @@ TEST(ParkereAPI, initializesEstimationAndServesLoadedAreas) {
     ASSERT_TRUE(status.ok) << status.message;
     const auto areas = application.api.parkingAreas();
     ASSERT_EQ(areas.size(), 1U);
-    EXPECT_EQ(areas.front().polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.name, "Area 1");
 
     const auto latest = application.history.latest();
     ASSERT_TRUE(latest.has_value());

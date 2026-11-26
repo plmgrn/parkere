@@ -11,7 +11,7 @@ namespace parkere::backend {
     public:
         explicit HelsinkiPolygonSource(IHttpClient& http);
 
-        Result<std::vector<ParkingPolygon>> fetchPolygons() override;
+        Result<std::vector<ParkingAreaData>> fetchAreas() override;
 
     private:
         IHttpClient& http_;

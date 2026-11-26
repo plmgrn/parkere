@@ -1,7 +1,13 @@
 ## Domain
 
-The domain contains common typings and definitions for the program.
+The domain contains Qt-free value types shared by the UI, backend, and math
+components.
 
-Current folders geo and parking are quite empty.
-
-In example, in geo there is a type definition for geo points, that is just the type for longitude and latitude coordinates.
+- `geo::GeoPoint` stores longitude and latitude in degrees.
+- `parking::ParkingPolygon` stores a parking area's identity, geometry, capacity,
+  and associated facilities. It contains only data used by geometry and
+  estimation code.
+- `parking::ParkingAreaData` combines a polygon with its display name,
+  restrictions, and city-specific parking information. Keep this metadata here
+  rather than on `ParkingPolygon`; the UI-facing `ParkingArea` composes this
+  value with payment-zone fields.

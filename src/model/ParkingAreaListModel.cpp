@@ -326,7 +326,7 @@ void ParkingAreaListModel::setEstimates(const std::vector<OccupancyEstimate>& es
 
     // Areas without an estimate become Unknown
     for (Row& row : rows_) {
-        const auto it = byId.find(row.area.polygon.id);
+        const auto it = byId.find(row.area.data.polygon.id);
         row.estimate = it != byId.end() ? std::optional<OccupancyEstimate>(*it->second)
                                         : std::nullopt;
     }
@@ -354,7 +354,7 @@ std::vector<std::string> ParkingAreaListModel::areaIds() const
     std::vector<std::string> ids;
     ids.reserve(rows_.size());
     for (const Row& row : rows_)
-        ids.push_back(row.area.polygon.id);
+        ids.push_back(row.area.data.polygon.id);
     return ids;
 }
 
@@ -381,7 +381,7 @@ int ParkingAreaListModel::indexOf(const QString& areaId) const
 {
     const std::string id = areaId.toStdString();
     for (std::size_t i = 0; i < rows_.size(); ++i) {
-        if (rows_[i].area.polygon.id == id)
+        if (rows_[i].area.data.polygon.id == id)
             return static_cast<int>(i);
     }
     return -1;
@@ -393,24 +393,24 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
 
     switch (role) {
     case AreaIdRole:
-        return QString::fromStdString(area.polygon.id);
+        return QString::fromStdString(area.data.polygon.id);
     case NameRole:
-        return QString::fromStdString(area.name);
+        return QString::fromStdString(area.data.name);
     case ZoneRole:
         return QString::fromStdString(area.zone);
     case PaymentTypeRole:
         return static_cast<int>(paymentTypeFor(row));
     case PaymentScheduleRole:
-        return area.polygon.restrictions
-            ? scheduleSummary(*area.polygon.restrictions)
+        return area.data.restrictions
+            ? scheduleSummary(*area.data.restrictions)
             : QStringLiteral("No schedule provided");
     case CapacityRole: {
-        if (!area.polygon.capacity || !std::isfinite(*area.polygon.capacity)
-            || *area.polygon.capacity < 0.0) {
+        if (!area.data.polygon.capacity || !std::isfinite(*area.data.polygon.capacity)
+            || *area.data.polygon.capacity < 0.0) {
             return -1;
         }
         return static_cast<int>(std::min(
-            *area.polygon.capacity,
+            *area.data.polygon.capacity,
             static_cast<double>(std::numeric_limits<int>::max())));
     }
     case MaximumStayRole: {
@@ -452,24 +452,24 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
                 row.estimate->sourceTime->time_since_epoch()).count());
     case PathRole: {
         QVariantList path;
-        for (const parkere::geo::GeoPoint& point : area.polygon.vertices)
+        for (const parkere::geo::GeoPoint& point : area.data.polygon.vertices)
             path.append(QVariant::fromValue(toGeoCoordinate(point)));
         return path;
     }
     case CenterRole:
-        return QVariant::fromValue(toGeoCoordinate(area.polygon.centroid));
+        return QVariant::fromValue(toGeoCoordinate(area.data.polygon.centroid));
     case HelsinkiParkingClassRole:
-        return area.polygon.helsinkiParkingInfo
-            ? static_cast<int>(area.polygon.helsinkiParkingInfo->classification)
+        return area.data.helsinkiParkingInfo
+            ? static_cast<int>(area.data.helsinkiParkingInfo->classification)
             : -1;
     case HelsinkiClassDescriptionRole:
     case HelsinkiTypeRole:
     case HelsinkiValidHoursRole:
     case HelsinkiDurationRole:
     case HelsinkiResidentPermitRole: {
-        if (!area.polygon.helsinkiParkingInfo)
+        if (!area.data.helsinkiParkingInfo)
             return QString();
-        const auto& info = *area.polygon.helsinkiParkingInfo;
+        const auto& info = *area.data.helsinkiParkingInfo;
         const std::optional<std::string>* value = nullptr;
         switch (role) {
         case HelsinkiClassDescriptionRole: value = &info.classDescription; break;
@@ -488,8 +488,8 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
 
 PaymentType ParkingAreaListModel::paymentTypeFor(const Row& row) const
 {
-    return row.area.polygon.restrictions
-        ? paymentTypeAt(*row.area.polygon.restrictions, selectedTime_)
+    return row.area.data.restrictions
+        ? paymentTypeAt(*row.area.data.restrictions, selectedTime_)
         : row.area.paymentType;
 }
 
@@ -579,8 +579,8 @@ void ParkingAreaListModel::refreshVisibleRows()
 
 bool ParkingAreaListModel::rowMatchesFilters(const Row& row) const
 {
-    const QString name = QString::fromStdString(row.area.name);
-    const QString areaId = QString::fromStdString(row.area.polygon.id);
+    const QString name = QString::fromStdString(row.area.data.name);
+    const QString areaId = QString::fromStdString(row.area.data.polygon.id);
     const QString zone = QString::fromStdString(row.area.zone);
 
     if (!searchText_.isEmpty()) {

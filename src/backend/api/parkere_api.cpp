@@ -71,13 +71,12 @@ std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
     std::lock_guard<std::mutex> lock(areasMutex_);
 
     std::vector<::ParkingArea> areas;
-    areas.reserve(loadedPolygons_.size());
-    for (const auto& polygon : loadedPolygons_) {
+    areas.reserve(loadedAreas_.size());
+    for (const ParkingAreaData& areaData : loadedAreas_) {
         ::ParkingArea area;
-        area.name = polygon.displayName;
         area.zone.clear();
         area.paymentType = PaymentType::Unknown;
-        area.polygon = polygon;
+        area.data = areaData;
         areas.push_back(area);
     }
     return areas;
@@ -212,7 +211,7 @@ void ParkereAPI::requestUpdate() {
                     const Status initialization = estimationService_.initialize();
                     {
                         std::lock_guard<std::mutex> lock(areasMutex_);
-                        loadedPolygons_ = estimationService_.polygons();
+                        loadedAreas_ = estimationService_.areas();
                     }
                     if (!initialization.ok()) {
                         result.message = initialization.error()->message;

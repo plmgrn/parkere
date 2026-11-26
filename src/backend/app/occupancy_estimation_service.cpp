@@ -30,17 +30,21 @@ Status OccupancyEstimationService::initialize() {
         return Status{error};
     };
 
-    const Result<std::vector<ParkingPolygon>> polygonResult = ports_.polygons.fetchPolygons();
-    if (!polygonResult.ok())
-        return fail(*polygonResult.error());
-    polygons_ = *polygonResult.value();
+    const Result<std::vector<ParkingAreaData>> areaResult = ports_.polygons.fetchAreas();
+    if (!areaResult.ok())
+        return fail(*areaResult.error());
+    areas_ = *areaResult.value();
+    polygons_.clear();
+    polygons_.reserve(areas_.size());
+    for (const ParkingAreaData& area : areas_)
+        polygons_.push_back(area.polygon);
 
     const Result<std::vector<DirectedSensor>> sensorResult = ports_.sensors.fetchSensors();
     if (!sensorResult.ok())
         return fail(*sensorResult.error());
 
     const Result<SensorPolygonWeights> weightsResult =
-        weights_.weightsFor(*sensorResult.value(), *polygonResult.value());
+        weights_.weightsFor(*sensorResult.value(), polygons_);
     if (!weightsResult.ok())
         return fail(*weightsResult.error());
 
@@ -62,14 +66,14 @@ Status OccupancyEstimationService::initialize() {
         *baselineResult.value(),
         std::make_shared<AccumulatingEstimator>(),
         *weightsResult.value(),
-        *polygonResult.value(),
+        polygons_,
         engineConfig_,
         std::make_shared<InMemoryLastGoodFlowStore>());
     if (!engineResult.ok())
         return fail(*engineResult.error());
 
     auto nextEngine = std::make_unique<EstimationEngine>(*engineResult.value());
-    EngineState nextState = EngineState::zeroFor(*polygonResult.value());
+    EngineState nextState = EngineState::zeroFor(polygons_);
     sensors_ = *sensorResult.value();
     engine_ = std::move(nextEngine);
     state_ = std::move(nextState);
@@ -166,6 +170,10 @@ ServiceStatus OccupancyEstimationService::status() const {
 /** @return the topology loaded by initialize(). */
 const std::vector<ParkingPolygon>& OccupancyEstimationService::polygons() const {
     return polygons_;
+}
+
+const std::vector<ParkingAreaData>& OccupancyEstimationService::areas() const {
+    return areas_;
 }
 
 /** @return the directed sensors loaded by initialize(). */

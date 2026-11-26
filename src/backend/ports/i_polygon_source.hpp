@@ -13,7 +13,7 @@
 namespace parkere::backend {
 
 /**
- * @brief Provides the parking polygons that estimates are produced for.
+ * @brief Provides parking-area data for the polygons estimates are produced for.
  *
  * Static data, changes rarely. Implementations may cache.
  */
@@ -23,10 +23,10 @@ public:
     virtual ~IPolygonSource() = default;
 
     /**
-     * @brief Fetches the usable parking polygons.
-     * @return Polygons in the area of interest, normalized to longitude and latitude.
+     * @brief Fetches usable parking-area data.
+     * @return Areas in the area of interest, with geometry normalized to longitude and latitude.
      */
-    virtual Result<std::vector<ParkingPolygon>> fetchPolygons() = 0;
+    virtual Result<std::vector<ParkingAreaData>> fetchAreas() = 0;
 };
 
 } // namespace parkere::backend

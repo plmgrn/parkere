@@ -147,26 +147,26 @@ MockParkereAPI::MockParkereAPI()
 
     for (const AreaSpec& spec : kAreas) {
         ParkingArea area;
-        area.name = spec.name;
+        area.data.name = spec.name;
         area.zone = spec.zone;
         area.paymentType = spec.paymentType;
-        area.polygon.id = spec.id;
+        area.data.polygon.id = spec.id;
         if (spec.capacity)
-            area.polygon.capacity = static_cast<double>(*spec.capacity);
-        area.polygon.vertices = {
+            area.data.polygon.capacity = static_cast<double>(*spec.capacity);
+        area.data.polygon.vertices = {
             {spec.longitude - spec.halfWidth, spec.latitude - spec.halfHeight},
             {spec.longitude + spec.halfWidth, spec.latitude - spec.halfHeight},
             {spec.longitude + spec.halfWidth, spec.latitude + spec.halfHeight},
             {spec.longitude - spec.halfWidth, spec.latitude + spec.halfHeight},
         };
 
-        parkere::geo::GeoPoint& center = area.polygon.centroid;
-        for (const parkere::geo::GeoPoint& point : area.polygon.vertices) {
+        parkere::geo::GeoPoint& center = area.data.polygon.centroid;
+        for (const parkere::geo::GeoPoint& point : area.data.polygon.vertices) {
             center.lat += point.lat;
             center.lon += point.lon;
         }
-        center.lat /= static_cast<double>(area.polygon.vertices.size());
-        center.lon /= static_cast<double>(area.polygon.vertices.size());
+        center.lat /= static_cast<double>(area.data.polygon.vertices.size());
+        center.lon /= static_cast<double>(area.data.polygon.vertices.size());
 
         // Each area is linked to the nearest traffic station
         AreaProfile profile;
@@ -277,7 +277,7 @@ int MockParkereAPI::areaIndex(const std::string& areaId) const
 {
     const auto it = std::find_if(areas_.begin(), areas_.end(),
                                  [&](const ParkingArea& area) {
-                                     return area.polygon.id == areaId;
+                                     return area.data.polygon.id == areaId;
                                  });
     return it == areas_.end() ? -1 : static_cast<int>(it - areas_.begin());
 }
