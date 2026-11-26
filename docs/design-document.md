@@ -503,7 +503,32 @@ sequenceDiagram
 | Pietari Vähäkuopus | |
 | Otto Palmgren | Math library backend, further API testing |
 
-### 6.3 Contributions by the midterm
+### 6.3 Contributions
+
+**Atte Toivanen**
+- Design document
+- UI base: OSM map, data types, `IParkereAPI`, `MockParkereAPI`
+- `MapController` and the Models
+- Street-address names for Helsinki parking areas, map opening location
+
+**Tatu Paukkeri**
+- Figma prototype
+- QML views: `AreaDetailsPanel`, `StatusBanner`, `ParkingAreaList`, `FilterPanel`, `ControlBar`
+- Parking areas as polygons on the map, traffic layer
+- Date selection, View–Controller wiring, map centering on click
+
+**Otto Palmgren**
+- Repository, build system, CI and deployment
+- API testing scripts
+- Math library
+- Backend: adapters, estimation service, history, `ParkereAPI`
+- Helsinki and Fintraffic data, city selection
+- Connecting the backend to the UI
+- Unit tests, Doxygen documentation, README
+
+**Pietari Vähäkuopus**
+- Design document: chapter 5 and diagrams
+- API layer: cpp-httplib and nlohmann/json
 
 ### 6.4 Deviations from the planned division of labour
 
