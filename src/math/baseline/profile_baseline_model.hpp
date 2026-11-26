@@ -1,3 +1,8 @@
+/**
+ * @file profile_baseline_model.hpp
+ * @brief Declares the profile-based baseline model.
+ */
+
 #pragma once
 
 #include "baseline/baseline_table.hpp"
@@ -11,23 +16,25 @@
 
 namespace parkere::math::baseline {
 
-/** Selects profile lookup by a containing slot or interpolation between slot centres. */
+/** @brief Selects containing-slot lookup or interpolation between slot centres. */
 enum class Interpolation {
+    /** @brief Uses the profile value for the containing slot. */
     Step,
+    /** @brief Interpolates between adjacent profile slot centres. */
     Linear
 };
 
-/** Resolves the profile day type for a neighboring slot instant. */
+/** @brief Resolves the profile day type for a neighboring slot instant. */
 using DayTypeResolver = std::function<timebase::DayType(std::chrono::sys_seconds)>;
 
 /**
- * Looks up resident profile levels with optional interpolation between slot centres.
- * Supply a day-type resolver to recognize holidays on neighboring dates.
+ * @brief Looks up resident profile levels with optional interpolation.
+ * @note Supply a day-type resolver to recognize holidays on neighboring dates.
  */
 class ProfileBaselineModel final : public IBaselineModel {
 public:
     /**
-     * Creates a profile model after validating slot and replay cadence.
+     * @brief Creates a profile model after validating slot and replay cadence.
      * @param table Indexed profile values.
      * @param slotWidth Profile slot width.
      * @param binLength Replay cadence.
@@ -43,12 +50,12 @@ public:
         DayTypeResolver dayTypeResolver = {});
 
     /**
-     * Returns the profile level or zero when the lookup entry is missing.
-     * Use hasEntry to distinguish a missing profile from a stored zero.
+     * @brief Returns the profile level or zero when the lookup entry is missing.
      * @param polygon The parking polygon being estimated.
      * @param bin The time interval being estimated.
      * @param dayType The caller-resolved day type for this bin's date.
      * @return The interpolated resident-change Gaussian or an error.
+     * @note Use hasEntry to distinguish a missing profile from a stored zero.
      */
     [[nodiscard]] common::Result<stats::Gaussian> residentChange(
         const parkere::parking::ParkingPolygon& polygon,
@@ -56,7 +63,7 @@ public:
         timebase::DayType dayType) const override;
 
     /**
-     * Reports whether the table contains the requested profile entry.
+     * @brief Reports whether the table contains the requested profile entry.
      * @param polygonId The parking polygon identifier.
      * @param dayType The profile day type.
      * @param slot The zero-based slot within the day.
@@ -69,7 +76,7 @@ public:
 
 private:
     /**
-     * Creates a model with already-validated profile settings.
+     * @brief Creates a model with already-validated profile settings.
      * @param table Indexed profile values.
      * @param slotWidth Profile slot width.
      * @param binLength Replay cadence.
