@@ -41,7 +41,8 @@ add_executable(parkere_ui_tests
     ui/payment_schedule_test.cpp
     ui/parking_facility_model_test.cpp
     ${PROJECT_SOURCE_DIR}/src/model/ParkingFacilityListModel.cpp
-    ${PROJECT_SOURCE_DIR}/src/model/ParkingAreaListModel.cpp)
+    ${PROJECT_SOURCE_DIR}/src/model/ParkingAreaListModel.cpp
+    ${PROJECT_SOURCE_DIR}/src/model/SelectionModel.cpp)
 target_compile_features(parkere_ui_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_ui_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(parkere_ui_tests PRIVATE

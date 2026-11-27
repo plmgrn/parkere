@@ -1,4 +1,6 @@
 #include "model/ParkingFacilityListModel.h"
+#include "model/ParkingAreaListModel.h"
+#include "model/SelectionModel.h"
 
 #include <QDateTime>
 #include <gtest/gtest.h>
@@ -61,4 +63,45 @@ TEST(ParkingFacilityListModel, searchesFacilityNamesAndIdsCaseInsensitively) {
               "fintraffic:station");
 
     EXPECT_FALSE(model.facilityData("fintraffic:central").isEmpty());
+}
+
+TEST(SelectionModel, selectsAreaAndFacilityWithoutExposingRolesToController) {
+    ParkingArea area;
+    area.data.polygon.id = "area";
+    area.data.name = "Street";
+    ParkingAreaListModel areas;
+    areas.setAreas({area});
+
+    ParkingFacility facility;
+    facility.id = "facility";
+    facility.name = "Garage";
+    ParkingFacilityListModel facilities;
+    facilities.setFacilities({facility});
+    facilities.setSearchText("other");
+
+    SelectionModel selection;
+    selection.selectArea("area", areas);
+    EXPECT_TRUE(selection.hasSelection());
+    EXPECT_FALSE(selection.isFacility());
+    EXPECT_EQ(selection.selectedArea().value("name").toString(), "Street");
+
+    selection.selectFacility("facility", facilities);
+    EXPECT_TRUE(selection.isFacility());
+    EXPECT_TRUE(selection.selectedArea().value("isFacility").toBool());
+    EXPECT_EQ(selection.selectedArea().value("name").toString(), "Garage");
+
+    facility.name = "Updated garage";
+    facilities.setFacilities({facility});
+    selection.selectFacility("facility", facilities);
+    EXPECT_EQ(selection.selectedArea().value("name").toString(), "Updated garage");
+
+    selection.selectFacility("missing", facilities);
+    EXPECT_FALSE(selection.hasSelection());
+    EXPECT_FALSE(selection.isFacility());
+
+    selection.selectArea("area", areas);
+    selection.selectArea("missing", areas);
+    EXPECT_FALSE(selection.hasSelection());
+    EXPECT_FALSE(selection.isFacility());
+    EXPECT_TRUE(selection.selectedArea().isEmpty());
 }
