@@ -8,7 +8,7 @@ namespace parkere::math::estimation {
 
 TEST(AccumulatingEstimatorTest, AppliesArrivalAndDepartureNetAcrossSteps) {
     const AccumulatingEstimator estimator;
-    const PolygonState initial{"p", {0.0, 0.0}};
+    const PolygonState initial{parkere::parking::ParkingAreaId{"p"}, {0.0, 0.0}};
     const PolygonState afterFirst =
         estimator.advance(initial, {10.0, 10.0}, {4.0, 4.0});
     const PolygonState afterSecond =

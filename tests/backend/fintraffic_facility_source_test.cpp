@@ -48,7 +48,7 @@ TEST(FintrafficFacilitySource, joinsHelsinkiHubsAndKeepsFacilitiesWithoutReading
     ASSERT_TRUE(result.ok()) << result.error()->message;
     ASSERT_EQ(result.value()->size(), 2U);
     const auto& reported = result.value()->at(0);
-    EXPECT_EQ(reported.id, "fintraffic:1");
+    EXPECT_EQ(reported.id.value(), "fintraffic:1");
     EXPECT_NEAR(reported.position.lon, 24.85, 0.00001);
     EXPECT_NEAR(reported.position.lat, 60.15, 0.00001);
     EXPECT_EQ(reported.capacity, 100);

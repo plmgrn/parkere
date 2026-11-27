@@ -1,20 +1,31 @@
 #include "model/ParkingFacilityListModel.h"
 #include "model/ParkingAreaListModel.h"
 #include "model/SelectionModel.h"
+#include "logger.hpp"
 
 #include <QDateTime>
 #include <gtest/gtest.h>
 
+namespace {
+
+class TestLogger final : public parkere::common::ILogger {
+public:
+    void log(parkere::common::LogLevel, std::string_view) override {}
+};
+
+} // namespace
+
 TEST(ParkingFacilityListModel, exposesFacilityReadingAndTimestamp) {
+    TestLogger logger;
     ParkingFacility facility;
-    facility.id = "fintraffic:1";
+    facility.id = parkere::parking::ParkingFacilityId{"fintraffic:1"};
     facility.name = "Station";
     facility.position = {24.9, 60.2};
     facility.spacesAvailable = 12;
     facility.reportedCapacity = 50;
     facility.utilizationTime = "2026-11-25T13:00:00+02:00";
     facility.openNow = false;
-    ParkingFacilityListModel model;
+    ParkingFacilityListModel model{logger};
     model.setFacilities({facility});
 
     const QVariantMap data = model.facilityData("fintraffic:1");
@@ -27,12 +38,13 @@ TEST(ParkingFacilityListModel, exposesFacilityReadingAndTimestamp) {
 }
 
 TEST(ParkingFacilityListModel, hidesCountsWithInvalidTimestamp) {
+    TestLogger logger;
     ParkingFacility facility;
-    facility.id = "fintraffic:1";
+    facility.id = parkere::parking::ParkingFacilityId{"fintraffic:1"};
     facility.spacesAvailable = 12;
     facility.reportedCapacity = 50;
     facility.utilizationTime = "not-a-timestamp";
-    ParkingFacilityListModel model;
+    ParkingFacilityListModel model{logger};
     model.setFacilities({facility});
 
     const QVariantMap data = model.facilityData("fintraffic:1");
@@ -41,15 +53,16 @@ TEST(ParkingFacilityListModel, hidesCountsWithInvalidTimestamp) {
 }
 
 TEST(ParkingFacilityListModel, searchesFacilityNamesAndIdsCaseInsensitively) {
+    TestLogger logger;
     ParkingFacility central;
-    central.id = "fintraffic:central";
+    central.id = parkere::parking::ParkingFacilityId{"fintraffic:central"};
     central.name = "Central parking";
 
     ParkingFacility station;
-    station.id = "fintraffic:station";
+    station.id = parkere::parking::ParkingFacilityId{"fintraffic:station"};
     station.name = "Railway station";
 
-    ParkingFacilityListModel model;
+    ParkingFacilityListModel model{logger};
     model.setFacilities({central, station});
 
     model.setSearchText("CENTRAL");
@@ -66,16 +79,17 @@ TEST(ParkingFacilityListModel, searchesFacilityNamesAndIdsCaseInsensitively) {
 }
 
 TEST(SelectionModel, selectsAreaAndFacilityWithoutExposingRolesToController) {
+    TestLogger logger;
     ParkingArea area;
-    area.data.polygon.id = "area";
+    area.data.polygon.id = ParkingAreaId{"area"};
     area.data.name = "Street";
     ParkingAreaListModel areas;
     areas.setAreas({area});
 
     ParkingFacility facility;
-    facility.id = "facility";
+    facility.id = parkere::parking::ParkingFacilityId{"facility"};
     facility.name = "Garage";
-    ParkingFacilityListModel facilities;
+    ParkingFacilityListModel facilities{logger};
     facilities.setFacilities({facility});
     facilities.setSearchText("other");
 

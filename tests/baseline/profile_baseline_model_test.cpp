@@ -24,7 +24,7 @@ ResidentChange entry(
     timebase::DayType dayType,
     std::size_t slot,
     stats::Gaussian value) {
-    return {"p", dayType, slot, value};
+    return {parkere::parking::ParkingAreaId{"p"}, dayType, slot, value};
 }
 
 /** Creates a model with a fixed one-hour profile slot and requested replay cadence. */
@@ -38,7 +38,8 @@ common::Result<std::shared_ptr<const ProfileBaselineModel>> model(
         ProfileBinLength{cadence}, interpolation, std::move(resolver));
 }
 
-const parkere::parking::ParkingPolygon polygon{"p", {0.0, 0.0}, 100.0, {}};
+const parkere::parking::ParkingPolygon polygon{
+    parkere::parking::ParkingAreaId{"p"}, {0.0, 0.0}, 100.0, {}, {}};
 
 }  // namespace
 
@@ -55,7 +56,8 @@ TEST(ProfileBaselineModelTest, MissingEntryReturnsZeroAndCanBeDetected) {
     //An absent table value follows the existing zero fallback; hasEntry keeps absence distinguishable.
     expectNear(value.value()->mean, 0.0, 0.0, 0.0);
     expectNear(value.value()->variance, 0.0, 0.0, 0.0);
-    EXPECT_FALSE(baseline->hasEntry("p", timebase::DayType::Weekday, 0));
+    EXPECT_FALSE(baseline->hasEntry(
+        parkere::parking::ParkingAreaId{"p"}, timebase::DayType::Weekday, 0));
 }
 
 TEST(ProfileBaselineModelTest, ExactSlotCentreReturnsStoredLevel) {

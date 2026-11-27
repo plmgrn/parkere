@@ -51,7 +51,7 @@ timebase::TimeBin testBin(minutes offset = minutes{0}) {
 
 /** Creates a parking polygon with deterministic identity and capacity. */
 parkere::parking::ParkingPolygon polygon(const std::string& id) {
-    return {id, {0.0, 0.0}, 100.0, {}};
+    return {parkere::parking::ParkingAreaId{id}, {0.0, 0.0}, 100.0, {}, {}};
 }
 
 /** Creates an expected-flow weight table from arrival and departure entries. */

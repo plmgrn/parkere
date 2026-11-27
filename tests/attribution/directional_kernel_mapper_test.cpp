@@ -16,7 +16,7 @@ parkere::parking::ParkingPolygon polygon(
     std::string id,
     parkere::geo::GeoPoint centroid,
     double capacity = 1.0) {
-    return {std::move(id), centroid, capacity, {}};
+    return {parkere::parking::ParkingAreaId{std::move(id)}, centroid, capacity, {}, {}};
 }
 
 /** Builds one directed sensor with the supplied resolved heading. */

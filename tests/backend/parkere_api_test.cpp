@@ -10,6 +10,8 @@
 #include "backend/ports/i_flow_source.hpp"
 #include "backend/ports/i_polygon_source.hpp"
 #include "backend/ports/i_sensor_catalog.hpp"
+#include "logger.hpp"
+#include "time_utils.hpp"
 
 #include <chrono>
 #include <condition_variable>
@@ -30,10 +32,17 @@ namespace {
 
 using namespace std::chrono;
 
+class TestLogger final : public parkere::common::ILogger {
+public:
+    void log(parkere::common::LogLevel, std::string_view) override {}
+};
+
 static_assert(std::is_constructible_v<CityParkereAPI,
-    CityParkereAPI::HelsinkiApi, CityParkereAPI::TampereApi>);
+    CityParkereAPI::HelsinkiApi, CityParkereAPI::TampereApi,
+    parkere::common::ILogger&>);
 static_assert(!std::is_constructible_v<CityParkereAPI,
-    CityParkereAPI::TampereApi, CityParkereAPI::HelsinkiApi>);
+    CityParkereAPI::TampereApi, CityParkereAPI::HelsinkiApi,
+    parkere::common::ILogger&>);
 static_assert(!std::is_convertible_v<IParkereAPI&, CityParkereAPI::HelsinkiApi>);
 static_assert(!std::is_convertible_v<IParkereAPI&, CityParkereAPI::TampereApi>);
 
@@ -46,10 +55,11 @@ public:
     std::vector<TrafficStation> trafficStations(::TimePoint) const override {
         return {{city_, {}, {}, 0}};
     }
-    std::optional<OccupancyEstimate> estimateFor(const std::string&, ::TimePoint) const override {
+    std::optional<OccupancyEstimate> estimateFor(
+        const ::ParkingAreaId&, ::TimePoint) const override {
         return std::nullopt;
     }
-    DailyProfile dailyProfile(const std::string&, ::TimePoint) const override { return {}; }
+    DailyProfile dailyProfile(const ::ParkingAreaId&, ::TimePoint) const override { return {}; }
     void requestUpdate() override { listener_({true, city_, true}); }
     void addUpdateListener(UpdateListener listener) override { listener_ = std::move(listener); }
 
@@ -61,8 +71,9 @@ private:
 TEST(CityParkereAPI, routesDataAndUpdatesToSelectedCity) {
     TestCityApi helsinki{"Helsinki"};
     TestCityApi tampere{"Tampere"};
+    TestLogger logger;
     CityParkereAPI api{CityParkereAPI::HelsinkiApi{helsinki},
-                       CityParkereAPI::TampereApi{tampere}};
+                       CityParkereAPI::TampereApi{tampere}, logger};
     std::string updatedCity;
     api.addUpdateListener([&](const DataStatus& status) { updatedCity = status.message; });
 
@@ -87,8 +98,9 @@ TEST(CityParkereAPI, routesDataAndUpdatesToSelectedCity) {
 TEST(CityParkereAPI, ignoresUpdatesFromInactiveCity) {
     TestCityApi helsinki{"Helsinki"};
     TestCityApi tampere{"Tampere"};
+    TestLogger logger;
     CityParkereAPI api{CityParkereAPI::HelsinkiApi{helsinki},
-                       CityParkereAPI::TampereApi{tampere}};
+                       CityParkereAPI::TampereApi{tampere}, logger};
     std::string updatedCity;
     api.addUpdateListener([&](const DataStatus& status) { updatedCity = status.message; });
 
@@ -106,7 +118,8 @@ public:
             return Error{Error::Code::MissingData, "test polygon source failure"};
         ParkingAreaData area;
         area.name = "Area 1";
-        area.polygon = {"area-1", {23.76, 61.50}, 100.0, {}, {}};
+        area.polygon = {
+            parkere::parking::ParkingAreaId{"area-1"}, {23.76, 61.50}, 100.0, {}, {}};
         parkere::parking::ParkingRestrictions restrictions;
         restrictions.paidWeekdays = "8-18";
         area.restrictions = std::move(restrictions);
@@ -135,11 +148,11 @@ public:
     Result<std::vector<RawFlowObservation>> fetchBin(const TimeBin& bin) override {
         return std::vector<RawFlowObservation>{
             {"sensor-1", 1, bin, parkere::common::RateVehPerHour{20.0},
-             parkere::math::traffic::DataQuality::Ok},
+             parkere::traffic::DataQuality::Ok},
             {"sensor-1", 2, bin, parkere::common::RateVehPerHour{30.0},
-             parkere::math::traffic::DataQuality::Ok},
+             parkere::traffic::DataQuality::Ok},
             {"sensor-2", 1, bin, parkere::common::RateVehPerHour{900.0},
-             parkere::math::traffic::DataQuality::Faulty}};
+             parkere::traffic::DataQuality::Faulty}};
     }
 };
 
@@ -167,6 +180,7 @@ struct TestApplication {
         parkere::math::attribution::DirectionalKernelConfig{}};
     WeightsProvider weights{mapper};
     InMemoryEstimateHistory history{576};
+    TestLogger logger;
     OccupancyEstimationService service{
         {polygons, sensors, flows, dayContext, clock},
         std::move(weights),
@@ -174,18 +188,19 @@ struct TestApplication {
         EstimateProjector{},
         history,
         parkere::math::engine::EngineConfig{minutes{5}, hours{4}}};
-    ParkereAPI api{history, service, ScoreLevelPolicy{}};
+    ParkereAPI api{history, service, ScoreLevelPolicy{}, logger};
 };
 
 TEST(ParkereAPI, preservesSubsecondHistoryLookupBeforeEpoch) {
     TestApplication application;
     application.history.append({{sys_seconds{seconds{-1}}, seconds{1}},
-                                {{"area-1", 25.0, false, 0.0}}, {}});
+                                {{parkere::parking::ParkingAreaId{"area-1"}, 25.0, false, 0.0}}, {}});
     application.history.append({{sys_seconds{seconds{0}}, seconds{1}},
-                                {{"area-1", 75.0, false, 0.0}}, {}});
+                                {{parkere::parking::ParkingAreaId{"area-1"}, 75.0, false, 0.0}}, {}});
 
     const ::TimePoint time{milliseconds{-500}};
-    const auto estimate = application.api.estimateFor("area-1", time);
+    const auto estimate = application.api.estimateFor(
+        parkere::parking::ParkingAreaId{"area-1"}, time);
     ASSERT_TRUE(estimate);
     EXPECT_EQ(estimate->score, 25);
     ASSERT_TRUE(estimate->sourceTime);
@@ -233,20 +248,16 @@ TEST(ParkereAPI, reportsInitializationFailureToListeners) {
     EXPECT_TRUE(application.api.parkingAreas().empty());
 }
 
-TEST(ParkereAPI, servesLoadedAreasWhenSensorCatalogFails) {
+TEST(ParkereAPI, doesNotExposeAreasWhenInitializationFailsBeforeCommit) {
     TestApplication application;
     application.sensors.fail = true;
 
     const DataStatus status = awaitUpdate(application.api);
 
     EXPECT_FALSE(status.ok);
+    EXPECT_FALSE(status.parkingDataUpdated);
     EXPECT_NE(status.message.find("test sensor catalog failure"), std::string::npos);
-    const auto areas = application.api.parkingAreas();
-    ASSERT_EQ(areas.size(), 1U);
-    EXPECT_EQ(areas.front().data.polygon.id, "area-1");
-    EXPECT_EQ(areas.front().data.name, "Area 1");
-    ASSERT_TRUE(areas.front().data.restrictions);
-    EXPECT_EQ(areas.front().data.restrictions->paidWeekdays, "8-18");
+    EXPECT_TRUE(application.api.parkingAreas().empty());
 }
 
 TEST(ParkereAPI, initializesEstimationAndServesLoadedAreas) {
@@ -257,20 +268,25 @@ TEST(ParkereAPI, initializesEstimationAndServesLoadedAreas) {
     ASSERT_TRUE(status.ok) << status.message;
     const auto areas = application.api.parkingAreas();
     ASSERT_EQ(areas.size(), 1U);
-    EXPECT_EQ(areas.front().data.polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.polygon.id.value(), "area-1");
     EXPECT_EQ(areas.front().data.name, "Area 1");
 
     const auto latest = application.history.latest();
     ASSERT_TRUE(latest.has_value());
-    EXPECT_TRUE(application.api.estimateFor("area-1", latest->bin.start).has_value());
+    EXPECT_TRUE(application.api.estimateFor(
+        parkere::parking::ParkingAreaId{"area-1"}, latest->bin.start).has_value());
     const auto stations = application.api.trafficStations(latest->bin.start);
     ASSERT_EQ(stations.size(), 1U);
     EXPECT_EQ(stations.front().id, "sensor-1");
     EXPECT_EQ(stations.front().volume, 50);
 
-    const auto profile = application.api.dailyProfile("area-1", latest->bin.start);
+    const auto profile = application.api.dailyProfile(
+        parkere::parking::ParkingAreaId{"area-1"}, latest->bin.start);
     ASSERT_EQ(profile.hours.size(), 1U);
-    EXPECT_EQ(profile.hours.front().hour, 9);
+    std::tm localBinMidpoint{};
+    const auto binMidpoint = latest->bin.start + latest->bin.length / 2;
+    ASSERT_TRUE(parkere::common::time::toLocalCalendarTime(binMidpoint, localBinMidpoint));
+    EXPECT_EQ(profile.hours.front().hour, localBinMidpoint.tm_hour);
     EXPECT_EQ(profile.hours.front().trafficVolume, 100);
 }
 
