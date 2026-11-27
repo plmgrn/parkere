@@ -6,7 +6,7 @@ import puppeteer from 'puppeteer';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const input = path.resolve(process.argv[2] ?? path.join(root, 'docs/design-document.md'));
-const output = path.resolve(process.argv[3] ?? path.join(root, 'generated/design-document.pdf'));
+const output = path.resolve(process.argv[3] ?? path.join(root, 'docs/design-document.pdf'));
 
 async function main() {
   if (input === output) {
