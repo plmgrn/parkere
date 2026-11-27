@@ -72,8 +72,8 @@ The details of the calculation are in `docs/parkere-math-design.md`.
 | Deployment | `windeployqt` (`parkere_deploy` target), static libgcc/libstdc++/winpthread | Qt 6 | Executable runs without a Qt or MinGW installation |
 | UI framework | Qt: Core, Gui, Qml, Quick, Location, Positioning | ≥ 6.5 (developed with 6.11.3) | See section 4.7 |
 | Map | Qt Location `osm` plugin, tiles from tile.openstreetmap.org | Qt ≥ 6.5 | See section 4.7 |
-| HTTP client | cpp-httplib (single header, included in `src/api/`) | 0.64.0 | |
-| JSON | nlohmann/json (single header, included in `src/api/`) | 3.12.0 | |
+| HTTP client | cpp-httplib (single header, included in `src/api/`) | 0.64.0 | Making HTTP requests to external APIs |
+| JSON | nlohmann/json (single header, included in `src/api/`) | 3.12.0 | Parsing JSON data from external APIs |
 | TLS and compression | OpenSSL (linked statically), zlib; built with vcpkg | | Needed by cpp-httplib for HTTPS and gzip responses |
 | Unit testing | GoogleTest (fetched with CMake `FetchContent`), CTest | GoogleTest 1.14.0 | |
 | Version control | Git, GitHub | Feature branches merged to `develop` through pull requests; | |
@@ -274,7 +274,7 @@ During development the UI used a mock implementation with test data, so the UI c
 |---|---|
 | Tatu Paukkeri | UI (view) |
 | Atte Toivanen | UI (model, view, controller) |
-| Pietari Vähäkuopus | |
+| Pietari Vähäkuopus | HTTP and JSON library selection |
 | Otto Palmgren | Math library backend, further API testing |
 
 ### 5.2 Contributions
@@ -302,7 +302,7 @@ During development the UI used a mock implementation with test data, so the UI c
 
 **Pietari Vähäkuopus**
 - Design document: architecture chapter and diagrams
-- API layer: cpp-httplib and nlohmann/json
+- API layer: selecting and testing cpp-httplib and nlohmann/json
 
 ### 5.3 Deviations from the planned division of labour
 
@@ -312,7 +312,7 @@ During development the UI used a mock implementation with test data, so the UI c
 |---|---|---|---|
 | Atte Toivanen | Claude (Anthropic), Claude Code (Anthropic) | In the first phase, Claude was used for the initial Markdown template of this document (made the initial document headers etc) and for checking API documentation (formats, endpoints, authentication). In the second phase, Claude Code was used mainly for coding. It was given prompts about small, clearly defined parts of the application at a time, for example a single UI element, instead of larger features at once. This included ParkingTypes.h, IParkereAPI.h, MockParkereAPI, MapController and the Models, and the initial version of the UI. Claude Code was also used for the final version of this design document. The document had grown very large, and Claude Code helped remove content that was no longer needed, such as material that belonged only to the midterm submission. | All generated code and text was reviewed by me and edited where needed. |
 | Tatu Paukkeri | Figma agent, Figma Make, GitHub Copilot (Automatic model selection) | Figma agent/make was used in drafting the first design of the application from the group's topic and data sources, and in creating the prototype from the design and design document. GitHub Copilot was used for generating code and debugging when creating the UI (view). Prompts targeted small parts/components/features of the application that were defined in the design document. | Generated code was reviewed and edited (when needed) by me/group |
-| Pietari Vähäkuopus | [tool / none] | | |
+| Pietari Vähäkuopus | None | - | - |
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
 ||| Template file generation, helping with API scripting ||
 
