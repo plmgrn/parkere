@@ -266,6 +266,23 @@ The map is centered on Helsinki when the application is opened, and on the selec
 The UI depends only on the `IParkereAPI` interface, not on the backend classes. The backend implements the interface, and the implementation is chosen only in `main.cpp`.
 During development the UI used a mock implementation with test data, so the UI could be built before the backend was ready. The mock is no longer used.
 
+#### 4.7.5 Design patterns and principles
+
+The main reasons behind the design were limited time and the need for group members to work in parallel. Because of this, the parts of the application are separated by interfaces, so that each part can be developed and tested on its own.
+
+Design patterns used:
+
+- **MVC** in the UI (section 4.7.1).
+- **Observer:** the backend notifies `MapController` with a `DataStatus` value when an update finishes.
+- **Ports and adapters:** the backend logic uses the external data only through port interfaces, and the adapters implement them.
+
+SOLID principles:
+
+- **Single responsibility:** each class has one task. For example, the Models only hold data, `MapController` only handles user actions, and each adapter fetches data from one service.
+- **Open/closed:** a new data source can be added as a new adapter without changing the estimation logic. For example, Tampere and Helsinki use different traffic sources through the same `IFlowSource` port.
+- **Interface segregation:** the backend has several small port interfaces, one for each kind of data, instead of one large interface.
+- **Dependency inversion:** `IParkereAPI` is defined on the UI side, and the backend implements it. The UI and the backend logic depend only on interfaces, and the concrete classes are chosen in `main.cpp`.
+
 ## 5. Division of labour
 
 ### 5.1 Responsibilities 2nd phase
@@ -306,6 +323,8 @@ During development the UI used a mock implementation with test data, so the UI c
 
 ### 5.3 Deviations from the planned division of labour
 
+There were no deviations from the planned division of labour. All work was done as agreed.
+
 ## 6. Use of AI tools
 
 | Member | Tool | Used for | How the output was used |
@@ -316,7 +335,7 @@ During development the UI used a mock implementation with test data, so the UI c
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
 ||| Template file generation, helping with API scripting ||
 
-<!-- Be specific: which parts were AI-assisted, what prompts were used in general terms, and what you changed. Keep logs/prompts available in case the TA asks. -->
+**Atte Toivanen:** The AI tools were useful. They made it easier to understand the application as a whole. On the other hand, AI produces a lot of code quickly, which can also make the code harder to understand.
 
 ## 7. Self-evaluation
 | Feature | Status  |
@@ -348,6 +367,8 @@ In addition there was unit testing created for the library.
 ### 7.2 Implementing features according to the plan
 
 For the math library the feature implementation has proceeded incrementally, starting from basic formulations and classes to creating more of the necessary logic components and formulas needed for the estimations.
+
+The UI was also implemented incrementally, in the order planned for the midterm submission. By the midterm, the OSM map, the data types, `IParkereAPI`, `MockParkereAPI`, `MapController`, the area, selection and status Models and most of the views were done, so the areas could be selected and the time changed using test data. After the midterm, the traffic layer (`TrafficStationListModel`, `MapLayersModel`), the parking facilities and the city selection were added, and the mock was replaced with the real backend. Because the UI depended only on `IParkereAPI`, the MVC structure stayed the same. The additions only needed new Models and views, one new method in `IParkereAPI` (`parkingFacilities()`) and the new `ICitySelector` interface. The only planned UI feature that was not implemented is the daily occupancy chart.
 
 ### 7.3 Changes to the original design
 
