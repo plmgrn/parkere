@@ -57,7 +57,7 @@ The data is combined by location and time.
 
 **Location.** Each traffic sensor has a position and a driving direction. A vehicle heading towards a parking area is a possible arrival, and a vehicle heading away from it is a possible departure. The weight of a sensor for an area is larger when the area is close to the sensor, lies in the driving direction and has a large capacity. Each area gets traffic from several sensors, not only the nearest one.
 
-**Time.** Traffic is handled in 5-minute time bins. For each bin, the backend sums the weighted arrivals and departures of each area. The running total is reduced by a typical resident profile that depends on the day type and time of day.
+**Time.** Traffic is handled in 5-minute time bins. For each bin, the backend sums the weighted arrivals and departures of each area. The Math library supports a resident-profile adjustment, but the application currently supplies an empty baseline table, so no such adjustment is applied.
 
 **Score.** The result is the estimated number of parked cars. The score is this number as a share of the area's capacity (0–100). The score is turned into a level: likely free, filling up or likely full. An area without a known capacity gets no score.
 
@@ -88,18 +88,33 @@ Where the libraries are used: Qt Quick and Qt Qml in the View, Models and Contro
 
 The application has a layered structure. The UI is at the top, the backend under it, the math library and shared domain types below the backend, and third-party libraries and external services at the bottom. The UI and backend depend on a separate shared contract (see below).
 
-![Component diagram](../media/screenshots/komponenttikaavio.drawio.png)
+```mermaid
+flowchart TB
+    UI[UI: View, Controller, Models] --> Contract[Shared contract]
+    UI --> Domain[Domain types]
+    Contract --> Domain
+    Domain --> Common[Common types]
+    BackendAPI[Backend API] --> Contract
+    BackendAPI --> App[Backend application]
+    App --> Math[Math modules]
+    App --> History[Estimate history]
+    App --> Ports[Backend ports]
+    Adapters[Data adapters] --> Ports
+    Adapters --> HTTP[HTTP helpers]
+    Math --> Domain
+    Math --> Common
+```
 
 The main CMake targets are:
 
 | Component | Type | Contents |
 |---|---|---|
 | `parkere` | Executable | UI (`model/`, `controller/`, `view/`), composition root, and shared contract |
-| `parkere_backend` | Static library | Internal integration layer: `api`, `app`, `history`, `ports`, `adapters` |
-| `parkere_math` | Static library | Occupancy estimation engine and its modules |
-| `parkere_domain` | Interface library | Qt-free domain values shared by the UI, backend, and math |
+| `parkere_backend` | Interface library (aggregate) | Aggregates the compiled backend API, app, history and adapter targets |
+| `parkere_math` | Interface library (aggregate) | Links the compiled Math module targets |
+| `parkere_domain` | Interface library | Qt-free domain values shared by the UI, backend, and Math |
 | `parkere_contract` | Interface library | Qt-free API interfaces and DTOs shared by Controller and backend |
-| `parkere_common` | Interface library | Standard-library error, result, and unit types |
+| `parkere_common` | Interface library | Standard-library types shared by backend and Math |
 | `parkere_http` | Static library | HTTP helpers and OpenSSL/zlib integration |
 | `parkere_vendor_headers` | Interface library | Bundled cpp-httplib and nlohmann/json include path |
 
@@ -112,18 +127,50 @@ The main CMake targets are:
 - `api`: `ParkereAPI` implements `IParkereAPI` for one city and acts as a facade for the rest of the backend. The application supports two cities, Helsinki and Tampere. `CityParkereAPI` holds one `ParkereAPI` per city, implements both `IParkereAPI` and `ICitySelector`, and forwards each call to the selected city.
 - `app`: application logic. `OccupancyEstimationService` collects the data through the ports, builds the input for the math library (`WeightsProvider`, `StepInputAssembler`), runs the estimation and converts the result for the UI (`EstimateProjector`, `ScoreLevelPolicy`).
 - `history`: `IEstimateHistoryStore` and its in-memory implementation store the calculated estimates.
-- `ports`: interfaces that the application logic needs from the outside world: `IPolygonSource`, `ISensorCatalog`, `IFlowSource`, `IDayContextProvider`, `IClock` and `IHttpClient`.
-- `adapters`: concrete implementations of the ports. Each adapter fetches data from one external service through `IHttpClient` and converts it to the backend's internal types.
+- `ports`: interfaces for the data and services needed by the application, including `IPolygonSource`, `IFacilitySource`, `ISensorCatalog`, `IFlowSource`, `IDayContextProvider`, `IClock` and `IHttpClient`.
+- `adapters`: concrete implementations of the ports. Data adapters fetch from external services through `IHttpClient` and convert responses to backend types.
 
-**Math library and domain types.** `parkere_math` calculates the occupancy estimates. It depends only on `parkere_domain`, not on the backend or Qt, so it can be built and tested on its own.
+**Math library and domain types.** `parkere_math` aggregates the estimation modules. They depend on `parkere_domain` and `parkere_common`, not on the backend or Qt.
 
-**Composition root.** `main.cpp` is the only place that knows the concrete classes. It creates the adapters, builds one backend for each city, combines them with `CityParkereAPI`, creates the Models and the Controller and passes them to QML. The rest of the code depends only on interfaces.
+**Composition root.** `main.cpp` creates the concrete data adapters, builds one backend for each city, combines them with `CityParkereAPI`, and passes the Controller and Models to QML. Some backend classes also use concrete collaborators; the Controller depends on shared API contracts.
 
 ### 4.2 Interaction example
 
 An interaction where the user sets the date and time in the user interface, which results in the occupancy estimates updating.
 
-![Sequence diagram](../media/screenshots/sekvenssi.drawio.png)
+```mermaid
+sequenceDiagram
+    actor User
+    participant View
+    participant Controller as MapController
+    participant Selection as SelectionModel
+    participant Areas as ParkingAreaListModel
+    participant API as CityParkereAPI
+    participant History as Estimate history
+    participant Stations as TrafficStationListModel
+    User->>View: Select date and time
+    View->>Controller: setSelectedTime(time)
+    Controller->>Selection: setSelectedTime(time)
+    Controller->>Areas: setSelectedTime(time)
+    loop For each parking area
+        Controller->>API: estimateFor(areaId, time)
+        API->>History: at(time)
+        alt No estimate at selected time
+            API->>History: latest()
+        end
+        API-->>Controller: Estimate or no result
+    end
+    Controller->>Areas: setEstimates(estimates)
+    Controller->>API: trafficStations(time)
+    API->>History: at(time)
+    History-->>API: Snapshot or no result
+    API-->>Controller: Traffic stations
+    Controller->>Stations: setStations(stations)
+    Controller->>Selection: Refresh selected item
+    Areas-->>View: Model updates
+    Stations-->>View: Model updates
+    Selection-->>View: Model updates
+```
 
 Changing the time does not call the external APIs. The estimates are read from the in-memory history. If there is no estimate for the selected time, the latest estimate is returned.
 
@@ -131,89 +178,67 @@ Changing the time does not call the external APIs. The estimates are read from t
 
 #### 4.3.1 Class diagram of the UI
 
-![UI class diagram](../media/screenshots/UI.drawio.png)
 ```mermaid
 classDiagram
-    class EstimationEngine
-    class EngineConfig
-    class ImputationPolicy
-    class StepInput
-    class StepResult
-    class EngineState
-    class RateToCountNormalizer
-    class ISensorPolygonMapper
-    class DirectionalKernelMapper
-    class SensorPolygonWeights
-    class WeightEntry
-    class IBaselineModel
-    class ProfileBaselineModel
-    class BaselineTable
-    class IStateEstimator
-    class AccumulatingEstimator
-    class ILastGoodFlowStore
-    class InMemoryLastGoodFlowStore
-    class RawFlowObservation
-    class DirectedSensor
-    class FlowObservation
-    class DataQuality
-    class TimeBin
-    class DayType
-    class Gaussian
-    class PolygonState
-    class PolygonEstimate
-    class Provenance
-    class ParkingPolygon
-    class GeoPoint
-    class FacilityRef
-    class Error
-    class Result
+    class View
+    class MapController
+    class IParkereAPI
+    class ICitySelector
+    class ParkingAreaListModel
+    class ParkingAreaFilterModel
+    class ParkingFacilityListModel
+    class TrafficStationListModel
+    class SelectionModel
+    class StatusModel
+    class MapLayersModel
 
-    EstimationEngine --> RateToCountNormalizer
-    RateToCountNormalizer --> FlowObservation
-    EstimationEngine --> SensorPolygonWeights
-    ISensorPolygonMapper <|.. DirectionalKernelMapper
-    DirectionalKernelMapper --> SensorPolygonWeights
-    DirectionalKernelMapper --> DirectedSensor
-    DirectionalKernelMapper --> ParkingPolygon
-    SensorPolygonWeights o-- WeightEntry
-    EstimationEngine --> IBaselineModel
-    IBaselineModel <|.. ProfileBaselineModel
-    ProfileBaselineModel --> BaselineTable
-    EstimationEngine --> IStateEstimator
-    IStateEstimator <|.. AccumulatingEstimator
-    EstimationEngine --> ILastGoodFlowStore
-    ILastGoodFlowStore <|.. InMemoryLastGoodFlowStore
-    StepInput o-- RawFlowObservation
-    StepInput --> TimeBin
-    StepInput --> DayType
-    RawFlowObservation --> DataQuality
-    RawFlowObservation --> TimeBin
-    FlowObservation --> DataQuality
-    FlowObservation --> TimeBin
-    FlowObservation --> Gaussian
-    EstimationEngine --> StepInput
-    EstimationEngine --> EngineConfig
-    EstimationEngine --> ImputationPolicy
-    EstimationEngine --> Result
-    EstimationEngine --> EngineState
-    EstimationEngine --> StepResult
-    EngineState o-- PolygonState
-    StepResult o-- EngineState
-    StepResult o-- PolygonEstimate
-    PolygonEstimate --> TimeBin
-    PolygonEstimate --> Gaussian
-    PolygonEstimate --> Provenance
-    ProfileBaselineModel --> ParkingPolygon
-    ParkingPolygon --> GeoPoint
-    ParkingPolygon o-- FacilityRef
-    Result --> Error
+    View --> MapController
+    View --> ParkingAreaFilterModel
+    View --> ParkingFacilityListModel
+    View --> TrafficStationListModel
+    View --> SelectionModel
+    View --> StatusModel
+    View --> MapLayersModel
+    MapController --> IParkereAPI
+    MapController --> ICitySelector
+    MapController --> ParkingAreaListModel
+    MapController --> ParkingFacilityListModel
+    MapController --> TrafficStationListModel
+    MapController --> SelectionModel
+    MapController --> StatusModel
+    MapController --> MapLayersModel
+    ParkingAreaFilterModel --|> QSortFilterProxyModel
+    ParkingAreaFilterModel --> ParkingAreaListModel : source
 ```
 
-`MapController` is the only class in the UI that uses the backend, and it uses it only through the `IParkereAPI` and `ICitySelector` interfaces. It handles the user actions coming from QML and updates the six Models. The Models do not know about the Controller or the backend. They only hold data and state, and QML binds to their properties and signals. `MockParkereAPI` implements `IParkereAPI` with generated test data, so the UI could be developed before the real backend was ready. `IParkereAPI` notifies its listeners with a `DataStatus` value when a data update finishes (Observer pattern). The diagram shows only the public methods that matter for the architecture.
+`MapController` uses the backend through `IParkereAPI` and `ICitySelector`. The six source and state Models are `ParkingAreaListModel`, `ParkingFacilityListModel`, `TrafficStationListModel`, `SelectionModel`, `StatusModel` and `MapLayersModel`. `ParkingAreaFilterModel` is a proxy over the area source Model, so the UI has seven Model objects. `IParkereAPI` notifies listeners with `DataStatus` when an update finishes.
 
 #### 4.3.2 Class diagram of the backend
 
-![Backend class diagram](../media/screenshots/bakcend.drawio.png)
+```mermaid
+classDiagram
+    class IParkereAPI
+    class ICitySelector
+    class CityParkereAPI
+    class ParkereAPI
+    class OccupancyEstimationService
+    class IEstimateHistoryStore
+    class IFacilitySource
+    class FintrafficFacilitySource
+    class EstimationPorts
+    class EstimationEngine
+
+    CityParkereAPI ..|> IParkereAPI
+    CityParkereAPI ..|> ICitySelector
+    ParkereAPI ..|> IParkereAPI
+    CityParkereAPI --> ParkereAPI : Helsinki and Tampere
+    ParkereAPI --> OccupancyEstimationService
+    ParkereAPI --> IEstimateHistoryStore
+    ParkereAPI --> IFacilitySource
+    FintrafficFacilitySource ..|> IFacilitySource
+    OccupancyEstimationService --> EstimationPorts
+    OccupancyEstimationService --> EstimationEngine
+```
 
 `ParkereAPI` implements `IParkereAPI` for one city. `CityParkereAPI` implements both `IParkereAPI` and `ICitySelector` and forwards each call to the `ParkereAPI` of the selected city.
 
@@ -231,7 +256,7 @@ When the UI calls `requestUpdate()`, `ParkereAPI` starts a background thread. On
 
 `ScoreLevelPolicy` turns a score into a backend occupancy level (`Low`, `Medium`, `High`, `Full`, with thresholds 40, 70 and 92). `ParkereAPI` converts these into the UI levels (`LikelyFree`, `FillingUp`, `LikelyFull`).
 
-The adapters implement the ports, and all of them except `SystemClock` fetch their data through `IHttpClient`. `HelsinkiTrafficSource` implements two ports (`ISensorCatalog` and `IFlowSource`). `FintrafficFacilitySource` has no port, and `ParkereAPI` uses it directly.
+The adapters implement the ports. `HelsinkiTrafficSource` implements both `ISensorCatalog` and `IFlowSource`. `FintrafficFacilitySource` implements `IFacilitySource`, which `ParkereAPI` accepts.
 
 ### 4.4 Information flow and internal interfaces
 
@@ -251,7 +276,7 @@ flowchart LR
     Mapper --> Weights[Attribution weights]
     Normalizer --> Engine[Estimation engine]
     Weights --> Engine
-    Baseline[Resident baseline] --> Engine
+    Baseline[Empty baseline: zero-change fallback] --> Engine
     PreviousState[Previous estimate state] --> Engine
     Engine --> Estimates[Per-polygon estimates]
     Estimates --> History[In-memory estimate history]
@@ -261,46 +286,63 @@ flowchart LR
 
 #### 4.4.2 Internal interfaces
 
-The diagram shows the internal interfaces of the application and which components provide and require them. A component that provides an interface is connected to it with a solid line. A component that requires an interface points to it with a dashed arrow, and the arrow's label tells what information flows through the interface.
+The diagram summarizes the main UI, backend and Math relationships. The table identifies each interface's definition, consumers and providers.
 
-![Internal interfaces](../media/screenshots/rajapinta.drawio.png)
+```mermaid
+flowchart LR
+    View -->|QML properties and invokables| Controller[MapController]
+    Controller -->|IParkereAPI, ICitySelector| Contract
+    Controller --> Models[Source and state Models]
+    Proxy[ParkingAreaFilterModel] -->|source Model| Areas[ParkingAreaListModel]
+    CityAPI[CityParkereAPI] -->|implements| Contract
+    ParkereAPI[ParkereAPI] -->|implements| Contract
+    Service[OccupancyEstimationService] -->|requires| Ports
+    Adapters -->|implement| Ports
+    Service -->|writes| History[Estimate history]
+    API[ParkereAPI] -->|reads| History
+    Service -->|runs| Math[EstimationEngine]
+```
 
 Most interfaces follow the dependency direction from the UI towards the external services. `UpdateListener` is the exception: `MapController` registers a callback, and `ParkereAPI` calls it with a `DataStatus` value when an update finishes (Observer pattern).
 
-The table lists each interface, where it is defined, which component requires it, which component provides it and what information flows through it. Implementations in parentheses exist but are not wired in `main.cpp`.
+The table lists each interface, where it is defined, which component requires it, which component provides it and what information flows through it.
 
 | Interface | Defined in | Required by | Provided by | Information |
 |---|---|---|---|---|
 | `Q_INVOKABLE` methods | `controller/MapController.h` | QML (View) | `MapController` | User actions: area selection, time, city, layers, refresh |
-| `Q_PROPERTY`, signals, roles | `model/*.h` | QML (View) | The six Models | Areas, estimates, selection, status, layer visibility |
-| `IParkereAPI` | `model/IParkereAPI.h` | `MapController`, `CityParkereAPI` | `CityParkereAPI`, `ParkereAPI`, (`MockParkereAPI`) | `ParkingArea`, `OccupancyEstimate`, `TrafficStation`, `ParkingFacility`, `DailyProfile` |
-| `ICitySelector` | `model/ICitySelector.h` | `MapController` | `CityParkereAPI` | City name |
-| `UpdateListener` | `model/IParkereAPI.h` (`std::function`) | `ParkereAPI` (calls it) | `MapController` (registers it) | `DataStatus` |
+| `Q_PROPERTY`, signals, roles | `model/*.h` | QML (View) | Six source/state Models; `ParkingAreaFilterModel` is a proxy | Areas, estimates, selection, status, layer visibility |
+| `IParkereAPI` | `contract/IParkereAPI.h` | `MapController` | `CityParkereAPI`, `ParkereAPI` | `ParkingArea`, `OccupancyEstimate`, `TrafficStation`, `ParkingFacility`, `DailyProfile` |
+| `ICitySelector` | `contract/ICitySelector.h` | `MapController` | `CityParkereAPI` | City selection |
+| `UpdateListener` | `contract/IParkereAPI.h` (`std::function`) | `ParkereAPI` (calls it) | `MapController` (registers it) | `DataStatus` |
 | `IEstimateHistoryStore` | `backend/history/` | `OccupancyEstimationService` (writes), `ParkereAPI` (reads) | `InMemoryEstimateHistory` | `BinSnapshot` |
-| `IPolygonSource` | `backend/ports/` | `OccupancyEstimationService` | `TamperePolygonSource`, `HelsinkiPolygonSource` | `ParkingPolygon` |
+| `IPolygonSource` | `backend/ports/` | `OccupancyEstimationService` | `TamperePolygonSource`, `HelsinkiPolygonSource` | `ParkingAreaData` |
+| `IFacilitySource` | `backend/ports/` | `ParkereAPI` | `FintrafficFacilitySource` | `ParkingFacilityData` |
 | `ISensorCatalog` | `backend/ports/` | `OccupancyEstimationService` | `DigitrafficSensorCatalog`, `HelsinkiTrafficSource` | `DirectedSensor` |
 | `IFlowSource` | `backend/ports/` | `OccupancyEstimationService` | `DigitrafficFlowSource`, `HelsinkiTrafficSource` | `RawFlowObservation` |
 | `IDayContextProvider` | `backend/ports/` | `OccupancyEstimationService` | `HolidayDayContextProvider` | `DayType` |
 | `IClock` | `backend/ports/` | `OccupancyEstimationService` | `SystemClock` | Current time |
 | `IHttpClient` | `backend/ports/` | Adapters | `HttplibHttpClient` | HTTP response body as text |
 | `ISensorPolygonMapper` | `math/attribution/` | `WeightsProvider` | `DirectionalKernelMapper` | `SensorPolygonWeights` |
-| `IFlowNormalizer`, `IBaselineModel`, `IStateEstimator`, `ILastGoodFlowStore` | `math/` | `EstimationEngine` | `RateToCountNormalizer`, `ProfileBaselineModel`, `AccumulatingEstimator`, `InMemoryLastGoodFlowStore` | Flow observations, baseline, polygon state, last good observation |
+| `IBaselineModel`, `IStateEstimator`, `ILastGoodFlowStore` | `math/baseline`, `math/estimation`, `math/engine` | `EstimationEngine` | `ProfileBaselineModel`, `AccumulatingEstimator`, `InMemoryLastGoodFlowStore` | Baseline, polygon state, last good observation |
+
+`EstimationEngine` uses the concrete `RateToCountNormalizer`; there is no `IFlowNormalizer` interface.
 
 ### 4.5 Components and responsibilities
 
 | Component | Responsibility |
 |---|---|
 | View (QML) | Shows the map, lists, panels and controls. Passes user actions to the Controller. |
-| Controller (`MapController`) | Handles user actions, gets data from `IParkereAPI` and updates the Models. |
+| Controller (`MapController`) | Handles user actions, uses `IParkereAPI` and `ICitySelector`, and updates the Models. |
 | Models | Hold the data and state that the View shows: areas, facilities, traffic stations, selection, status, layers. |
-| Backend `api` | Implements `IParkereAPI`. Starts updates and answers the UI's queries. Selects the city. |
+| Backend `api` | Implements `IParkereAPI` and `ICitySelector`. Starts updates and answers the UI's queries. |
 | Backend `app` | Runs the estimation for each time bin: collects the data, runs the math library, stores the result. |
 | Backend `history` | Stores the calculated estimates in memory. |
 | Backend `ports` | Interfaces for data the backend needs from outside. |
 | Backend `adapters` | Fetch data from the external services and convert it to the backend's types. |
 | Math library | Calculates the occupancy estimates from traffic data and parking areas. |
-| Domain | Data types shared by the UI and the math library. |
-| `parkere_api` | HTTP requests and JSON parsing. |
+| Domain | Data types shared by the UI, backend and Math. |
+| Common | Standard-library result, error, unit and shared policy types. |
+| `parkere_http` | HTTP helpers used by the backend adapters. |
 | `main.cpp` | Creates all objects and connects them. |
 
 ### 4.6 Internal structure of the components
@@ -309,7 +351,7 @@ The table lists each interface, where it is defined, which component requires it
 
 **Controller.** `MapController::start()` sets the selected time to the current hour and calls `refresh()`. `refresh()` sets `StatusModel` to loading and calls `requestUpdate()`. When the backend reports the result, the Controller moves it to the UI thread, updates the status and reloads areas, facilities, estimates and traffic stations. If the update failed, the previous data stays on screen. When the user changes the time, the Controller asks new estimates and traffic stations for that time. When the user changes the city, the Controller clears the Models and starts a new update.
 
-**Models.** `ParkingAreaListModel` combines areas and their estimates into rows and also handles filtering by search text, zone and payment type. `ParkingFacilityListModel` and `TrafficStationListModel` are simple lists. `SelectionModel`, `StatusModel` and `MapLayersModel` hold single values that QML binds to.
+**Models.** `ParkingAreaListModel` holds the unfiltered area rows and their estimates. `ParkingAreaFilterModel` is a `QSortFilterProxyModel` for search, zone and payment type. `ParkingFacilityListModel` and `TrafficStationListModel` hold lists; `SelectionModel`, `StatusModel` and `MapLayersModel` hold UI state. There are six source/state Models and one filter proxy.
 
 **Backend.** `requestUpdate()` runs the update in a background thread, so the UI does not freeze. The first update loads the areas and sensors. Every update then fetches the traffic data, runs the estimation and stores the result in the history (section 4.3.2). After that it fetches the parking facilities and notifies the listeners. The UI's queries only read the history.
 
@@ -320,8 +362,7 @@ This chapter covers design choices and provides insight to the rationale behind 
 
 #### 4.7.1 UI architecture: Model-View-Controller
 For the UI architecture, the group decided to use MVC. It separates the application into three main logical components: **model**, **view** and **controller**.
-This makes the code base easy to maintain. The **model** can be tested separately from the user interface. A big advantage is that the components of MVC can be developed simultaneously. In our case, this matters most
-at the boundary between the UI and the backend. Since the **controller** depends only on the **IParkereAPI** interface, the UI can be developed against **MockParkereAPI** while the backend is still being implemented. 
+This makes the code base easy to maintain. The **model** can be tested separately from the user interface. A big advantage is that the components of MVC can be developed simultaneously. In our case, this matters most at the boundary between the UI and the backend. Since the **controller** depends on the **IParkereAPI** and **ICitySelector** interfaces, the UI can be developed against **MockParkereAPI** while the backend is still being implemented.
 
 In Parkere, the **view** consists of the QML files, such as **ParkingMap.qml** etc. **The controller** is **MapController**, which handles all user actions such as selecting a parking area, changing the date and time and filtering and toggling map layers. 
 **The model** consists of C++ classes that hold the data and the state of the UI, such as **ParkingAreaListModel** etc. The UI forms a layer on top of the backend described in section **4.1**, and the **controller** is the only part of the UI that calls the backend. 
@@ -332,7 +373,7 @@ We abandoned this approach because the data side would have depended on the user
 To keep the structure intact, we follow these dependency rules:
 
 - The View may depend on the Controller and the Models.
-- The Controller may depend on the Models and `IParkereAPI`.
+- The Controller may depend on the Models, `IParkereAPI` and `ICitySelector`.
 - The Models depend on neither the Controller nor the View.
 - Nothing depends on the View.
   
@@ -342,7 +383,7 @@ For the UI development we decided to use Qt Quick. It works well with C++ applic
 OSM is a great choice for this project since it is free, and there is no API-key needed. OSM works great with Qt. MapPolygon is good to have and it works perfectly to picture the parking area. 
 The map is centered on Helsinki when the application is opened, and on the selected city when the user changes it.
 #### 4.7.4 Interface between UI and backend: IParkereAPI
-The UI depends only on the `IParkereAPI` interface, not on the backend classes. The backend implements the interface, and the implementation is chosen only in `main.cpp`.
+The Controller depends on the `IParkereAPI` and `ICitySelector` contracts, not on backend implementation classes. `CityParkereAPI` provides these interfaces, and `main.cpp` wires the concrete implementations.
 During development the UI used a mock implementation with test data, so the UI could be built before the backend was ready. The mock is no longer used.
 
 #### 4.7.5 Design patterns and principles
@@ -360,7 +401,19 @@ SOLID principles:
 - **Single responsibility:** each class has one task. For example, the Models only hold data, `MapController` only handles user actions, and each adapter fetches data from one service.
 - **Open/closed:** a new data source can be added as a new adapter without changing the estimation logic. For example, Tampere and Helsinki use different traffic sources through the same `IFlowSource` port.
 - **Interface segregation:** the backend has several small port interfaces, one for each kind of data, instead of one large interface.
-- **Dependency inversion:** `IParkereAPI` is defined on the UI side, and the backend implements it. The UI and the backend logic depend only on interfaces, and the concrete classes are chosen in `main.cpp`.
+- **Dependency inversion:** the Controller uses shared API contracts, and the estimation service uses backend ports. `main.cpp` wires the concrete implementations.
+
+#### 4.7.6 Backend components
+
+The backend separates the UI-facing API, application service, estimate history and data adapters. `ParkereAPI` serves one city's data, while `CityParkereAPI` selects between the Helsinki and Tampere APIs. `OccupancyEstimationService` gathers data through ports, runs Math and stores estimates in history.
+
+This keeps API queries and update orchestration separate from source parsing and estimation. Ports let the service use different city sources without depending on their implementations.
+
+#### 4.7.7 Domain and shared types
+
+The Domain module owns values shared by the UI, backend and Math, including parking geometry, area metadata and traffic values. These types use standard C++ types and contain no UI or external-I/O code. Common provides shared result, error and unit types.
+
+Keeping shared values in one module avoids duplicate definitions and lets each layer exchange the same data without depending on another layer's implementation. `ParkingPolygon` holds geometry; `ParkingAreaData` holds names and source metadata.
 
 ## 5. Division of labour
 
@@ -413,6 +466,7 @@ There were no deviations from the planned division of labour. All work was done 
 | Pietari Vähäkuopus | None | - | - |
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
 ||| Template file generation, helping with API scripting ||
+GitHub Copilot used for checking the diagrams and descriptions / naming / paths to be factual
 
 **Atte Toivanen:** The AI tools were useful. They made it easier to understand the application as a whole. On the other hand, AI produces a lot of code quickly, which can also make the code harder to understand.
 
@@ -423,7 +477,7 @@ There were no deviations from the planned division of labour. All work was done 
 | Parking areas as polygons on the map | Done |
 | Area details: payment type, paid hours, maximum parking time, permit | Done |
 | Parking facilities and their free spaces | Done |
-| Filtering by name, zone and payment type | Done |
+| Filtering by name, zone and payment type | Implemented; live data is incomplete |
 | Traffic layer | Done |
 | Loading and error status | Done |
 | Occupancy estimate | Done, but not fully reliable |
@@ -433,21 +487,21 @@ There were no deviations from the planned division of labour. All work was done 
 
 ### 7.1 Sticking to the original design
 The UI was implemented according to the MVC design described in section 4. The classes were named as planned, and the dependency rules hold in the code. 
-The model does not refer to the Controller or the View, and the Controller only knows the "ParkereAPI" interface. 
+The Models do not refer to the Controller or the View. The Controller uses the `IParkereAPI` and `ICitySelector` interfaces.
 
 "MockParkereAPI" was also implemented as planned. This allowed the UI to be developed even if the real backend was not ready. 
 
 The layered structure from section 4.1 has held as well. 
 
-For the math library, the initial idea of estimation formulas and the general design plan was followed. This allowed for easier implementation during this phase. The math library is a separate component, being usable as-is. The library has some shared classes that are used. And the flow of data out of the library is from a single point, providing easy usage for callers.
+For the Math library, the initial idea of estimation formulas and the general design plan was followed. This allowed for easier implementation during this phase. The Math library is a separate component. Its modules use shared Domain and Common types, and callers use `EstimationEngine` as the calculation entry point.
 
 In addition there was unit testing created for the library.
 
 ### 7.2 Implementing features according to the plan
 
-For the math library the feature implementation has proceeded incrementally, starting from basic formulations and classes to creating more of the necessary logic components and formulas needed for the estimations.
+For the Math library, implementation proceeded incrementally, from basic formulations and classes to the logic components and formulas needed for estimation. The calculation now runs through `EstimationEngine`; the backend supplies an empty baseline table.
 
-The UI was also implemented incrementally, in the order planned for the midterm submission. By the midterm, the OSM map, the data types, `IParkereAPI`, `MockParkereAPI`, `MapController`, the area, selection and status Models and most of the views were done, so the areas could be selected and the time changed using test data. After the midterm, the traffic layer (`TrafficStationListModel`, `MapLayersModel`), the parking facilities and the city selection were added, and the mock was replaced with the real backend. Because the UI depended only on `IParkereAPI`, the MVC structure stayed the same. The additions only needed new Models and views, one new method in `IParkereAPI` (`parkingFacilities()`) and the new `ICitySelector` interface. The only planned UI feature that was not implemented is the daily occupancy chart.
+The UI was also implemented incrementally, in the order planned for the midterm submission. By the midterm, the OSM map, the data types, `IParkereAPI`, `MockParkereAPI`, `MapController`, the area, selection and status Models and most of the views were done, so the areas could be selected and the time changed using test data. After the midterm, the traffic layer (`TrafficStationListModel`, `MapLayersModel`), the parking facilities and the city selection were added, and the mock was replaced with the real backend. Because the Controller depends on `IParkereAPI` and `ICitySelector`, the MVC structure stayed the same. The additions included new Models and views, `ParkingAreaFilterModel` as a proxy, one new method in `IParkereAPI` (`parkingFacilities()`) and `ICitySelector`. The only planned UI feature that was not implemented is the daily occupancy chart.
 
 ### 7.3 Changes to the original design
 
@@ -455,13 +509,16 @@ The UI was also implemented incrementally, in the order planned for the midterm 
 - **Backend structure.** The single `DataSource` interface (Strategy pattern) was split into several smaller port interfaces, one for each kind of data (section 4.1).
 - **Weather data and daily chart.** Not implemented, because there was not enough time.
 - **Occupancy estimate.** There was not enough time to make the estimate fully reliable. It is still shown, but it became a smaller part of the application. The UI focuses on other information about the areas, such as payment type, paid hours and maximum parking time.
-- **Filtering.** There is no separate `ParkingAreaFilterModel`. Filtering is done in `ParkingAreaListModel`.
+- **Filtering.** There is a separate `ParkingAreaFilterModel` proxy. It handles search, zone and payment-type filters over `ParkingAreaListModel`.
 - **MockParkereAPI.** It only provided test data and was used to build the UI at the start. It is no longer used, because the UI now uses the real backend.
 
 ### 7.4 Known issues
 
 - **Occupancy estimate.** There was not enough working vehicle data, so the math library cannot calculate the estimate reliably.
+- **Resident profile.** The application supplies an empty baseline table, so the resident-profile adjustment uses the zero-change fallback.
 - **Changing the time.** If there is no estimate for the selected time, the latest estimate is shown.
 - **No automatic update.** The data is updated only when the application starts, the city is changed or the user clicks refresh.
 - **Permit.** Permit information is available only for Helsinki.
-- **Filtering.** Filtering the parking areas by payment type only works for Tampere.
+- **Filtering.** The zone filter has no live zone values. Payment-type filtering works for Tampere, whose source provides common payment restrictions; Helsinki does not provide them.
+- **Helsinki area names.** The checked-in name table uses Parkkiopas IDs, while the Helsinki source looks up WFS feature IDs. The mapping needs verification.
+- **Math configuration.** The relationship between `kMaxCarryForward` and `EngineConfig::dailyResetTime` is unverified.
