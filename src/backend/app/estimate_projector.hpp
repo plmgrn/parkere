@@ -16,8 +16,8 @@ namespace parkere::backend {
 /**
  * @brief Converts math output (PolygonEstimate) into the UI-neutral BinSnapshot.
  *
- * Owns the score definition. Keep it isolated, the meaning of the score is still
- * an open decision (see COPILOT_TASKS.md, "Open decisions").
+ * Uses the agreed default score: mean demand as a share of capacity. The domain
+ * interpretation of that score remains unconfirmed.
  * @owner This class defines the current demand-to-capacity score projection.
  * @unverified The domain meaning of the projected score is not confirmed.
  */
@@ -28,7 +28,7 @@ public:
      * @param estimates Per-polygon engine output of one step.
      * @param polygons Polygons providing the capacity used for the score.
      * @return Snapshot whose polygons with missing or zero capacity have no score.
-     * @policy Keep score construction in this projector until its meaning is decided.
+     * @policy Keep the current score projection here until its domain meaning is confirmed.
      */
     [[nodiscard]] BinSnapshot project(
         const std::vector<::parkere::math::estimation::PolygonEstimate>& estimates,
