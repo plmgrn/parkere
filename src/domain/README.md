@@ -15,3 +15,6 @@ components.
   the latest availability report. The backend source and UI API use this
   Qt-free value; the contract layer provides its `ParkingFacility` name as an
   alias.
+- `traffic::DirectedSensor`, `traffic::RawFlowObservation`,
+  `traffic::DataQuality`, and `traffic::TimeBin` define shared traffic source
+  values. Math namespace aliases preserve existing math call sites.
