@@ -72,11 +72,30 @@ TEST(CityParkereAPI, routesDataAndUpdatesToSelectedCity) {
     api.requestUpdate();
     EXPECT_EQ(updatedCity, "Helsinki");
 
-    api.setCity("Tampere");
+    api.setCity(City::Tampere);
     const auto tampereStations = api.trafficStations({});
     ASSERT_EQ(tampereStations.size(), 1U);
     EXPECT_EQ(tampereStations.front().id, "Tampere");
     api.requestUpdate();
+    EXPECT_EQ(updatedCity, "Tampere");
+
+    api.setCity(City::Helsinki);
+    api.requestUpdate();
+    EXPECT_EQ(updatedCity, "Helsinki");
+}
+
+TEST(CityParkereAPI, ignoresUpdatesFromInactiveCity) {
+    TestCityApi helsinki{"Helsinki"};
+    TestCityApi tampere{"Tampere"};
+    CityParkereAPI api{CityParkereAPI::HelsinkiApi{helsinki},
+                       CityParkereAPI::TampereApi{tampere}};
+    std::string updatedCity;
+    api.addUpdateListener([&](const DataStatus& status) { updatedCity = status.message; });
+
+    api.setCity(City::Tampere);
+    helsinki.requestUpdate();
+    EXPECT_TRUE(updatedCity.empty());
+    tampere.requestUpdate();
     EXPECT_EQ(updatedCity, "Tampere");
 }
 
@@ -154,9 +173,29 @@ struct TestApplication {
         StepInputAssembler{},
         EstimateProjector{},
         history,
-        EngineConfig{minutes{5}, hours{4}}};
+        parkere::math::engine::EngineConfig{minutes{5}, hours{4}}};
     ParkereAPI api{history, service, ScoreLevelPolicy{}};
 };
+
+TEST(ParkereAPI, preservesSubsecondHistoryLookupBeforeEpoch) {
+    TestApplication application;
+    application.history.append({{sys_seconds{seconds{-1}}, seconds{1}},
+                                {{"area-1", 25.0, false, 0.0}}, {}});
+    application.history.append({{sys_seconds{seconds{0}}, seconds{1}},
+                                {{"area-1", 75.0, false, 0.0}}, {}});
+
+    const ::TimePoint time{milliseconds{-500}};
+    const auto estimate = application.api.estimateFor("area-1", time);
+    ASSERT_TRUE(estimate);
+    EXPECT_EQ(estimate->score, 25);
+    ASSERT_TRUE(estimate->sourceTime);
+    EXPECT_EQ(*estimate->sourceTime, sys_seconds{seconds{0}});
+
+    const auto snapshots = application.history.range(
+        ::TimePoint{milliseconds{-500}}, ::TimePoint{milliseconds{0}});
+    ASSERT_EQ(snapshots.size(), 1U);
+    EXPECT_EQ(snapshots.front().bin.start, sys_seconds{seconds{-1}});
+}
 
 DataStatus awaitUpdate(ParkereAPI& api) {
     struct WaitState {
