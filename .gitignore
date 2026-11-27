@@ -39,3 +39,5 @@ scripts/baseline/**
 .qtcreator/**
 
 out/
+
+tools/design-pdf/node_modules/

@@ -1,0 +1,43 @@
+name: Generate design PDF
+
+on:
+  push:
+    paths:
+      - docs/design-document.md
+      - tools/design-pdf/**
+      - .github/workflows/design-pdf.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: design-pdf-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tools/design-pdf/package-lock.json
+      - name: Install dependencies
+        working-directory: tools/design-pdf
+        run: npm ci
+      - name: Generate PDF
+        run: npm --prefix tools/design-pdf run generate
+      - name: Commit and push PDF
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add generated/design-document.pdf
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: regenerate design PDF"
+            git push
+          fi

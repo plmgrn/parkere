@@ -1,0 +1,13 @@
+{
+  "name": "parkere-design-pdf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "14.3.3",
+    "mermaid": "12.4.0",
+    "puppeteer": "25.19.0"
+  }
+}

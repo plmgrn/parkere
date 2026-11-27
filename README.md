@@ -11,12 +11,13 @@ The name comes from **Park + Tampere** and **"Park 'ere"**.
 3. [Installation](#installation)
 4. [Building and running](#building-and-running)
 5. [Tests](#tests)
-6. [Python scripts](#python-scripts)
-7. [Troubleshooting](#troubleshooting)
-8. [Project status and TODO](#project-status-and-todo)
-9. [Data sources](#data-sources)
-10. [Reference implementations](#reference-implementations)
-11. [License](#license)
+6. [Design document PDF](#design-document-pdf)
+7. [Python scripts](#python-scripts)
+8. [Troubleshooting](#troubleshooting)
+9. [Project status and TODO](#project-status-and-todo)
+10. [Data sources](#data-sources)
+11. [Reference implementations](#reference-implementations)
+12. [License](#license)
 
 ## Overview
 
@@ -334,6 +335,30 @@ The tests cover statistics and estimation math, geodesy, traffic normalization, 
 backend API behavior, and UI parking-payment schedules. Test fixtures use in-memory sources;
 GoogleTest is fetched when configuring tests, but the test cases themselves do not require live
 network access.
+
+## Design document PDF
+
+The Markdown source is `docs/design-document.md`; the generated PDF is
+`generated/design-document.pdf`. To regenerate it, install Node.js 22.12 or newer and run from the
+repository root:
+
+```bash
+npm --prefix tools/design-pdf ci
+npm --prefix tools/design-pdf run generate
+```
+
+The installation downloads Puppeteer's Chrome for Testing, which also needs its system
+libraries on Linux. Mermaid diagrams are rendered as SVG before printing. The generator
+exits with an error if a diagram cannot be rendered. To convert another Markdown file or
+write elsewhere, pass an input and output path after `--`:
+
+```bash
+node tools/design-pdf/generate.mjs path/to/input.md path/to/output.pdf
+```
+
+The GitHub Actions workflow regenerates and commits the PDF when the source or conversion
+tool changes; it can also be started manually on a branch. It needs permission to push to
+that branch.
 
 ## Python scripts
 
