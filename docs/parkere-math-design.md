@@ -8,11 +8,11 @@ The math domain is a library component for calculations: value types in, value t
 
 Parsing of data, presentation and other are not done by maths
 
-### What the math will calculate
-1. Normalisation of traffic flow data, to have simple values to estimate from
-2. Per polygon accumulation, based on measurement point mapping against parking polygons
-3. Resident baseline application, based on data gathered of work traffic
-4. Estimates with variance
+### Math responsibilities and implementation status
+1. Traffic-rate normalization into per-bin counts is implemented by `RateToCountNormalizer`.
+2. Per-polygon accumulation uses sensor-to-polygon weights from `DirectionalKernelMapper`.
+3. Baseline lookup and application are implemented, but the application supplies an empty table.
+4. Estimates carry uncertainty through the implemented calculation pipeline.
 
 
 ## 2. Sensor to polygon model
@@ -75,26 +75,32 @@ demand_j(t)   = cumNet_j(t) - residentChange_j(dayType, slot(t))
 freeSpaces_j  = capacity_j - demand_j(t)
 ```
 
-`residentChange` comes from the `BaselineTable`. Producing that table (typical profile, night plateau, regression) is a separate script task.
+`residentChange` comes from the `BaselineTable`. The application currently constructs an empty table,
+so the model's zero-change fallback is used. Populating and validating a resident profile remains future
+work.
 
 The profile is a level sampled at slot centers, not a per-bin increment. A profile slot width must be a whole multiple of the replay bin length. Linear interpolation is the default and wraps between Sunday and Monday; if either neighboring profile entry is absent, lookup falls back to the containing slot. `ProfileBaselineModel::hasEntry` distinguishes a missing entry (whose value remains zero) from a stored zero. Supply a day-type resolver when neighboring dates may be holidays.
 
 ## 5. Source folder structure
 
-Everything is inside `src/`, separated into reusable domain types and the optional math component. Shared types such as `GeoPoint` and `ParkingPolygon` are not math-owned, so UI and other application components can depend on them without depending on estimation code. Math includes resolve from the math component's include root, for example `#include "stats/gaussian.hpp"`. Shared includes use `#include "domain/parking/parking_polygon.hpp"`.
+Everything is inside `src/`, separated into reusable domain types, common types, and the required Math
+component. Shared types such as `GeoPoint` and `ParkingPolygon` are not Math-owned, so UI and other
+application components can depend on them without depending on estimation code. Math includes resolve
+from the Math component's include root, for example `#include "stats/gaussian.hpp"`. Shared includes
+use `#include "domain/parking/parking_polygon.hpp"`.
 
 ```
 src/
-  CMakeLists.txt                   always adds domain; gates math with PARKERE_BUILD_MATH
+  CMakeLists.txt                   adds domain, common, and math targets
   domain/
     CMakeLists.txt                 parkere_domain INTERFACE target
     geo/geo_point.hpp              parkere::geo::GeoPoint
     parking/
       facility_ref.hpp
       parking_polygon.hpp          parkere::parking::ParkingPolygon
+  common/                           shared errors, results, and unit wrappers
   math/
-    CMakeLists.txt                 parkere_math STATIC, C++20, links parkere_domain
-    common/                        errors, results, and unit wrappers
+    CMakeLists.txt                 parkere_math INTERFACE aggregate, links domain and common
     geo/                            geodesy operations on shared GeoPoint
     stats/                          Gaussian values and arithmetic
     timebase/                       bins, day types, and day slots
@@ -105,7 +111,8 @@ src/
     engine/                         pure math orchestration
 ```
 
-`parkere_domain` has no dependency on math. The optional `parkere_math` target depends on `parkere_domain`; consumers that only need shared types can link `parkere_domain` alone. Set `-DPARKERE_BUILD_MATH=OFF` to omit the math target.
+`parkere_math` is required by the backend and aggregates separate compiled Math module targets.
+It links `parkere_domain` and `parkere_common`; it is not an optional static library.
 
 Within the math component, module dependencies are one-way and acyclic:
 
@@ -149,9 +156,8 @@ output also includes class documentation and call graphs.
 The generated sequence diagram starts at `EstimationEngine::step` and follows one
 time-bin estimation through normalization, flow resolution, per-polygon state and
 baseline calculations, and result construction. It includes return types and
-expressions where clang-uml can resolve them. The repository has no production
-caller of the math library yet, so the external caller appears as the API boundary
-rather than as a source-code participant. Mapper and model setup are separate paths.
+expressions where clang-uml can resolve them. The backend estimation service is
+the production caller; mapper and model setup are separate paths.
 
 ```mermaid
 classDiagram
@@ -398,17 +404,9 @@ sequenceDiagram
 
 Daily reset: when the bin crosses `dailyResetTime`, `cumulativeNet` restarts from zero before the step is applied.
 
-## 8. Future / TODO
+## 8. Remaining work
 
-
-- [x] Scaffolding in src
-- [ ] Mapping of measurement points to parking polygons
-- [ ] Mathematical modeling of vehicle rate conversion to parking estimates per polygon
-- [ ] Refining the models and estimation structure, with baseline data, historics and other variables
-
-
-### In the future
-- [ ] Baseline parking spaces available per parking hall
-    - [ ] Using that to estimate per parking hall
-- [ ] More local database information on max traffic etc.
-- [ ] Other
+The directional mapper and rate-to-count normalization are implemented. The application does not yet
+provide a populated resident baseline, and estimate reliability has not been validated against
+ground-truth occupancy. Open implementation tasks are maintained in the repository's
+[TODO inventory](../TODO.md).

@@ -1,8 +1,7 @@
 # parkere
 
-Estimate and display the availability of public parking spaces around Tampere (and maybe other cities later).
-
-The name comes from **Park + Tampere** and **"Park 'ere"**.
+Parkere is a Qt Quick desktop application that displays parking-area availability estimates for Helsinki
+and Tampere. Helsinki is selected by default.
 
 ## Contents
 
@@ -14,38 +13,38 @@ The name comes from **Park + Tampere** and **"Park 'ere"**.
 6. [Design document PDF](#design-document-pdf)
 7. [Python scripts](#python-scripts)
 8. [Troubleshooting](#troubleshooting)
-9. [Project status and TODO](#project-status-and-todo)
-10. [Data sources](#data-sources)
+9. [Project status](#project-status)
+10. [Runtime data sources](#runtime-data-sources)
 11. [Reference implementations](#reference-implementations)
 12. [License](#license)
 
 ## Overview
 
-Parkere is a Qt 6 Qt Quick (QML) desktop application written in C++20. It shows an OpenStreetMap map and
-estimates how many public parking spaces are free in each area. The current prototype is wired to Helsinki.
-The UI includes a city selector for Helsinki and Tampere. Switching city updates the map center,
-clears the selected area, and loads the matching parking and traffic backend pipeline.
+Parkere is a Qt Quick (QML) desktop application written in C++20. It shows an OpenStreetMap map and an
+availability score for parking areas in Helsinki and Tampere. The score is an estimate, not a counted
+number of free spaces. Helsinki is selected by default. Switching city updates the map center, clears the
+selected area, and loads that city's parking and traffic data.
 
 How the estimate works at the moment:
 
-* Helsinki updates use Helsinki parking data, the HRI Helsinki traffic-count API and Nager.Date.
-* Tampere updates use Tampere parking polygons, Digitraffic road traffic and Nager.Date.
-* Hourly profile traffic is estimated from area-attributed arrivals and departures.
-* Precipitation is always zero until a weather source is integrated.
-* The traffic-light API is not part of the current estimation path.
+* Helsinki estimates use Helsinki parking areas, the City of Helsinki LAM API, and Finnish public holidays.
+* Tampere estimates use Tampere parking areas, Digitraffic traffic counts, and Finnish public holidays.
+* The backend attributes traffic to parking areas, normalizes traffic rates, calculates estimates, and
+  keeps estimate history in memory.
+* The application currently supplies an empty resident baseline, so resident-profile adjustment is not
+  applied.
 
 ### Architecture
 
 The application follows an MVC layout: QML views display the map and controls, C++ controllers
-handle user actions, and models expose parking and traffic state to the UI. `main.cpp` selects the
-API implementation and connects it to the controller. The controller calls `IParkereAPI`, defined
-with `ICitySelector` and Qt-free DTOs in `src/contract/`; concrete `ParkereAPI` and data-source
-implementations live in `src/backend/`. Parking polygons and estimates
-are loaded into `ParkingAreaListModel`, while map selection and details are managed by
-`SelectionModel`.
+handle user actions, and models expose parking and traffic state to the UI. `main.cpp` composes both
+city backends. `CityParkereAPI` routes calls to the selected city's `ParkereAPI`; the Controller depends
+on the shared `IParkereAPI` and `ICitySelector` contracts in `src/contract/`. `ParkingAreaListModel`
+holds source data and `ParkingAreaFilterModel` provides the filtered rows used by the map and list.
 
-Data flows from the backend HTTP adapters for Tampere and Digitraffic through the estimation
-engine, into `IParkereAPI`, and from `MapController` to the Qt models and QML views.
+For estimates, each city's parking-area and traffic sources feed the backend estimation service, which
+uses the Math modules and stores results in in-memory history. Fintraffic parking-facility reports use a
+separate path for facility markers and are not inputs to street-area estimates.
 
 ### How to read the map
 
@@ -56,21 +55,21 @@ Parking polygons use these occupancy colors:
 * **Amber:** filling up
 * **Red:** likely full
 
-The traffic overlay shows Digitraffic measurement stations when enabled. Selecting a parking
-polygon opens its details and occupancy estimate; the sidebar list and map use the same area model.
+The traffic overlay uses the selected city's measurement stations: Helsinki counters in Helsinki and
+Digitraffic stations in Tampere. Selecting a parking polygon opens its details and availability estimate;
+the sidebar list and map use the same filtered area model.
 
 In Helsinki and Tampere, **P** markers show Fintraffic car parking facilities linked to local hubs.
 Helsinki hubs are selected by city; Tampere hubs are selected by city or, if city is missing,
 by the Finnish hub name "Tampere" or a name beginning with "Tampere, ". Select one to see its
 facility status, capacity and, where available, reported park-and-ride spaces and observation time.
-Blue markers have a recent report with positive
-reported capacity; outlined markers do not. Readings older than 15 minutes (or more than five
-minutes in the future) are marked outdated or invalid; freshness is rechecked once per minute.
-Facilities without a reading remain visible.
+Markers use the same occupancy colors as parking areas. A recent report with usable capacity and
+available-space values is classified by the facility occupancy policy; missing, stale or unusable reports
+are shown as unknown. Reports older than 15 minutes or more than five minutes in the future are not
+considered recent; freshness is rechecked once per minute. Facilities without a reading remain visible.
 These reports are separate from the selected date and time and do not replace street-area estimates.
-The map uses the center of the facility's bounding box, which may not be its entrance.
-Data is refreshed with the normal update button. Provider license and attribution terms must be
-verified before release.
+The map uses the center of the facility's bounding box, which may not be its entrance. Data is refreshed
+with the normal update button.
 
 ## Requirements
 
@@ -78,8 +77,8 @@ Required on all platforms:
 
 * **Git**
 * **CMake 3.21 or newer** and **Ninja**
-* A **C++20 compiler** that matches the Qt kit (MinGW 64-bit on Windows, GCC on Linux)
-* **Qt 6.5 or newer** with these modules:
+* A **C++20 compiler** that matches the configured Qt kit (MinGW 64-bit on Windows, GCC on Linux)
+* **Qt** with these modules:
     * Qt Core, Qt Gui, Qt Qml
     * Qt Quick and Qt Quick Controls
     * Qt Location and Qt Positioning (additional libraries, needed for the map)
@@ -93,34 +92,31 @@ Tested with:
 
 | | Windows | Linux |
 |---|---|---|
-| Qt | 6.12.0 | 6.12.1 |
-| Compiler | MinGW 13.1 64-bit | GCC (`g++`) |
+| Preset | `basic-release` | `linux` |
+| Compiler | MinGW 64-bit | GCC (`g++`) |
 | vcpkg triplet | `x64-mingw-static-release` (host: `x64-windows-release`) | `x64-linux` |
 | Build directory | `build/basic-release` | `build/linux` |
 
-Linux build instructions currently target Ubuntu/Debian and the setup script checks for GCC
-through `c++`; the team has not yet recorded a specific distribution and GCC version for formal
-support. macOS has a preset in `CMakePresets.json`, but macOS builds are not yet verified or
-documented as officially supported.
+Linux setup instructions target Ubuntu/Debian and check for GCC through `c++`. A macOS preset exists,
+but macOS builds have not been verified or documented as officially supported.
 
 ### Installing Qt (all platforms)
 
 1. Download and run the [Qt Online Installer](https://www.qt.io/download-qt-installer) (a free Qt account is needed).
 2. Choose *Custom installation* and select:
-    * *Qt > Qt 6.x.x > MinGW 64-bit* (Windows) or *Desktop GCC 64-bit* (Linux)
-    * *Qt > Qt 6.x.x > Additional Libraries > Qt Location* and *Qt Positioning*
-    * *Qt > Build Tools > MinGW 13.1.0 64-bit* (Windows only), *CMake* and *Ninja*
+    * A Qt MinGW 64-bit kit (Windows) or Desktop GCC 64-bit kit (Linux)
+    * The *Qt Location* and *Qt Positioning* modules
+    * *MinGW 64-bit* (Windows only), *CMake* and *Ninja*
     * *Qt > Qt Creator* (selected by default)
 3. Finish the installation. Default locations are `C:\Qt` on Windows and `~/Qt` on Linux.
 
 If Qt is already installed but Qt Location or Qt Positioning is missing, run the Qt MaintenanceTool
-(`C:\Qt\MaintenanceTool.exe` on Windows), choose *Add or remove components*, check
-*Additional Libraries > Qt Location* and *Qt Positioning* and finish the update. If the project was already
-configured, delete the build folder before building again.
+(`C:\Qt\MaintenanceTool.exe` on Windows), choose *Add or remove components*, select those modules and
+finish the update. Then reconfigure with the project's preset. Remove the build directory only if
+reconfiguration cannot recover from stale CMake state.
 
-The Windows preset uses `C:/Qt/6.12.0/mingw_64` by default. If Qt is installed elsewhere, change the
-`QT_DIR` value once in `CMakePresets.json`. Keep the MinGW compiler in the preset matched to the Qt kit;
-do not mix MinGW and MSVC.
+The Windows preset contains the Qt kit path and matching compiler configuration. If Qt is installed
+elsewhere, update `QT_DIR` in `CMakePresets.json`; do not mix MinGW and MSVC.
 
 ## Installation
 
@@ -138,8 +134,7 @@ third_party\vcpkg\bootstrap-vcpkg.bat -disableMetrics
 
 The vcpkg folder and the built libraries (`vcpkg_installed/`) are ignored by git.
 
-The first configure builds OpenSSL from source. The release-only triplet avoids building a second Debug copy
-of each dependency, and later configures reuse vcpkg's binary cache.
+The first configure may build OpenSSL from source if vcpkg has no suitable binary-cache package. The release-only triplet avoids building a second Debug copy of each dependency, and later configures can reuse vcpkg's binary cache.
 
 The Qt kit uses MinGW, so vcpkg must build the libraries for MinGW too. This is done with the three options
 below. **Without the triplets vcpkg builds MSVC libraries, which do not link with the MinGW kit.**
@@ -153,8 +148,9 @@ below. **Without the triplets vcpkg builds MSVC libraries, which do not link wit
 The release triplet builds only Release libraries. Its static linkage puts zlib and OpenSSL into the
 executable, so no extra DLLs are needed.
 
-There is no Windows equivalent to `scripts/setup.sh`. Use `scripts/setup.ps1` to install or update
-vcpkg, then configure and build with the `basic-release` preset as described below.
+There is no Windows equivalent to `scripts/setup.sh`. `scripts/setup.ps1` clones and bootstraps vcpkg
+only when its executable is absent; it does not update an existing checkout or configure the project.
+Then configure and build with the `basic-release` preset as described below.
 
 ### Linux
 
@@ -182,11 +178,11 @@ sudo apt install \
 
 #### 2. Install Qt
 
-Install Qt with the Qt Online Installer (see above). Select a **Desktop GCC 64-bit** kit. A typical
-installation lives in:
+Install Qt with the Qt Online Installer (see above). Select a **Desktop GCC 64-bit** kit and set
+`QT_DIR` in the preset to that kit's path, for example:
 
 ```bash
-~/Qt/6.12.1/gcc_64/
+~/Qt/<installed-kit>/gcc_64/
 ```
 
 The installation must contain `lib/cmake/Qt6/Qt6Config.cmake` and the module folders:
@@ -210,10 +206,10 @@ chmod +x scripts/setup.sh   # only needed if the script is not executable
 ```
 
 The script looks for Qt in the standard Qt Online Installer location. If Qt is installed somewhere else,
-point it there with `QT_DIR` (where `x.x` is your installed version):
+set `QT_DIR` to the kit directory:
 
 ```bash
-QT_DIR="/path/to/Qt/6.x.x/gcc_64" ./scripts/setup.sh
+QT_DIR="/path/to/Qt/<installed-kit>/gcc_64" ./scripts/setup.sh
 ```
 
 What `scripts/setup.sh` does:
@@ -237,7 +233,7 @@ build command in the next section instead.
 The repository's `basic-release` preset already selects Ninja, Release mode, and the vcpkg triplets.
 
 1. Open the repository root's `CMakeLists.txt` in Qt Creator.
-2. Select the kit *Desktop Qt 6.12.0 MinGW 64-bit*. Its compiler must be MinGW 13.1, matching the preset.
+2. Select the Desktop MinGW 64-bit kit whose compiler matches the preset.
 3. Select the `basic-release` configure preset and configure the project. Do not add the vcpkg or Release
    settings again; they are already in the preset.
 4. Build and run the `parkere` target.
@@ -250,19 +246,19 @@ the Qt install path differs, update `QT_DIR` in `CMakePresets.json` before confi
 Open **Command Prompt (cmd)** in the repository root and run:
 
 ```bat
-set PATH=C:\Qt\6.12.0\mingw_64\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
+set PATH=<Qt-kit>\bin;C:\Qt\Tools\mingw1310_64\bin;C:\Qt\Tools\CMake_64\bin;C:\Qt\Tools\Ninja;%PATH%
 
 cmake --preset basic-release
 cmake --build --preset basic-release
 build\basic-release\src\parkere.exe
 ```
 
-The preset sets Qt's location, compiler, CMake, Ninja, and vcpkg options for configuration. The `PATH` line
-lets the executable find Qt DLLs when run from this window. If you change `QT_DIR` in the preset, update
-the corresponding Qt `bin` path in this line too. Configure once; reconfigure after changing `vcpkg.json`,
+The preset sets Qt's location, compiler, CMake, Ninja, and vcpkg options for configuration. Replace
+`<Qt-kit>` in the `PATH` line with the kit directory configured as `QT_DIR`; this lets the executable find
+Qt DLLs when run from this window. Configure once; reconfigure after changing `vcpkg.json`,
 the triplet, the compiler, or CMake settings. After changing code, `cmake --build --preset basic-release`
-is enough. The first configure can take several minutes while vcpkg downloads tools and builds OpenSSL;
-subsequent configures reuse the installed dependencies.
+is enough. The first configure can take several minutes while vcpkg downloads tools and installs
+dependencies; it may build OpenSSL from source if no suitable binary cache is available.
 
 ### Windows: VS Code
 
@@ -321,20 +317,15 @@ If you change the triplet or the compiler, configure a fresh build directory and
 Enable and run tests for the Linux build:
 
 ```bash
-cmake -S . -B build/linux -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_PREFIX_PATH="$QT_DIR" \
-    -DCMAKE_TOOLCHAIN_FILE="$PWD/third_party/vcpkg/scripts/buildsystems/vcpkg.cmake" \
-    -DVCPKG_TARGET_TRIPLET=x64-linux \
-    -DPARKERE_BUILD_TESTS=ON
+cmake --preset linux -DPARKERE_BUILD_TESTS=ON
 cmake --build build/linux --parallel
 ctest --test-dir build/linux --output-on-failure
 ```
 
-The tests cover statistics and estimation math, geodesy, traffic normalization, attribution,
-backend API behavior, and UI parking-payment schedules. Test fixtures use in-memory sources;
-GoogleTest is fetched when configuring tests, but the test cases themselves do not require live
-network access.
+The tests cover statistics and estimation math, geodesy, traffic normalization and attribution,
+Helsinki parking and traffic sources, Fintraffic facilities, backend API behavior, and UI payment
+schedules and facility models. Test fixtures use in-memory sources; GoogleTest is fetched when
+configuring tests, but the test cases themselves do not require live network access.
 
 ## Design document PDF
 
@@ -368,20 +359,20 @@ The scripts need `requests` (and `pandas` for the feasibility check):
 python -m pip install -r requirements.txt
 ```
 
-| Script | Purpose |
+| Selected script | Purpose |
 |---|---|
-| `scripts/check_apis.py` | Live checks of the Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Validates the JSON structure. Live readings can be empty for some measurement types or time windows. |
-| `scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
+| `scripts/python_scripts/check_apis.py` | Live checks of Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Readings can be empty for some measurement types or time windows. |
+| `scripts/python_scripts/export_tms_map.py` | Generates `scripts/tms_map/tms_map.html` and `scripts/tms_map/tms_stations.geojson`, showing Digitraffic stations and current Tampere traffic-light readings. |
 | `scripts/python_scripts/helsinki_parking_check.py` | Smoke test and response cheat sheet for Helsinki parking areas and parking statistics. |
-| `scripts/python_scripts/generate_helsinki_area_names.py` | Generates street-address display names for Helsinki parking areas (the Parkkiopas API has none) by reverse-geocoding each area's centroid with the Helsinki Servicemap address API. Areas sharing an address are numbered, e.g. "Kaartinkuja 3 (2)". Writes `src/backend/adapters/helsinki_area_names_data.cpp`, which is committed and compiled into the app. Re-run it when Parkkiopas adds new areas; takes about ten minutes. Areas missing from the table are shown as "Parking area" plus the start of their id. |
-| `scripts/python_scripts/helsinki_traffic_check.py` | Smoke test and response cheat sheet for HRI Helsinki traffic metadata, Helsinki/around-Helsinki sensor catalogs and latest-hour observations. |
+| `scripts/python_scripts/generate_helsinki_area_names.py` | Fetches Helsinki parking polygons from WFS and reverse-geocodes their centroids with the City of Helsinki Servicemap address API. It writes `src/backend/adapters/helsinki_area_names_data.cpp`; unmatched areas fall back to their feature ID. |
+| `scripts/python_scripts/helsinki_traffic_check.py` | Checks the City of Helsinki LAM API, HRI dataset metadata, and Digitraffic point data. |
+| `scripts/python_scripts/fintraffic_parking_check.py` | Checks Fintraffic parking-facility endpoints and representative responses. |
 
-Run them with `python scripts/python_scripts/<script>.py`.
+These are selected utilities; additional exploratory and diagnostic scripts are in `scripts/python_scripts/`.
+Run a script from the repository root with `python scripts/python_scripts/<script>.py`.
 
-Notes on `export_tms_map.py`: intersection markers use the published intersection coordinates, not the exact
+For `export_tms_map.py`, intersection markers use published intersection coordinates rather than exact
 detector locations. Devices without a matching location are reported.
-
-There is no `parking_check.py` or generated `report.md`/`samples/` tree in the repository yet.
 
 ## Troubleshooting
 
@@ -414,32 +405,10 @@ There is no `parking_check.py` or generated `report.md`/`samples/` tree in the r
 * Qt platform plugin errors mentioning `xcb`: install the X11/XCB packages in that section and
   verify that Qt is running with the matching Desktop GCC kit.
 
-## Project status and TODO
+## Project status
 
-### Open items
-
-- [ ] Find an API source for the **parking**-parking spaces
-  - Meaning areas marked P in the **map** are not retrieved from API as they might be privately owned
-- [ ] Ensure the API sources cite correct parking space locations (make sure the data is up-to-date)
-- [ ] Integrate a weather source (precipitation is currently always zero)
-
-### Done
-
-- [x] Decide on the map base and add it to the app (OpenStreetMap tiles)
-- [x] Check API functionality with live and test coverage
-- [x] Decide what to use for HTTP requests (header-only `cpp-httplib` is used through
-      `src/backend/adapters/httplib_http_client.*`)
-- [x] Choose the project license (GNU Affero General Public License v3)
-- [x] Decide the UI framework (Qt Quick)
-- [x] Decide how to form the estimation of available parking spaces
-    - [x] How to determine a baseline availability to compare against (there are always some cars parked,
-          but how many and where)
-    - [x] How to determine the portion of incoming traffic that uses public parking. This needs an estimate
-          of residents in the area versus visitors:
-        * Vehicles departing in the mornings (workers) can be compared with returning vehicle amounts. This
-          must account for weekdays, holiday season and similar variables.
-        * Another option is historical data analysis. Traffic data from 2010 onwards is available at
-          https://tie.digitraffic.fi/ui/tms/history/
+The application supports Helsinki and Tampere. Open work is tracked in the repository's
+[TODO inventory](TODO.md); this README does not duplicate its task checklist.
 
 ## Contributing
 
@@ -455,27 +424,41 @@ build directory.
 ## Known estimation limitations
 
 * The estimate lacks reliable street-parking occupancy ground truth.
-* Public population or residence data may be coarse and does not describe every visitor.
-* The current model does not map traffic flows to individual streets.
+* The resident baseline is not wired into the application. Population or residence data is a possible
+  future input, not a current model input.
+* The current directional mapper does not use a road network, so it does not resolve traffic paths along
+  individual streets.
 * Helsinki parking capacities are area-based estimates, not live availability. The dataset mainly
   covers central Helsinki and resident-parking zones, and includes restricted car spaces such as
   accessible and taxi parking. Area details show the source's parking class, hours, duration and
   resident permit when available. Check the signs on site; unclassified areas are excluded.
-* Helsinki parking IDs changed with the WFS source; estimates associated with old IDs do not apply
-  to the new areas. Payment schedules are not inferred from the Helsinki data.
-* Precipitation is always zero until a weather source is integrated.
-* Traffic-light data is not guaranteed to cover all parking areas or time periods.
+* The checked-in Helsinki area-name table uses WFS-style feature IDs, matching the source lookup.
+  Unmatched areas fall back to their feature ID. Payment schedules are not inferred from the Helsinki data.
+* Precipitation is currently zero because no weather source is integrated.
+* Facility reports and street-area estimates are separate; an available facility report is not a
+  ground-truth value for a street parking area.
 
-## Data sources
+## Runtime data sources
 
 | Source | Used for | Link |
 |---|---|---|
-| Digitraffic TMS | Road traffic measurement stations (vehicle counts, speeds) | https://www.digitraffic.fi/en/road-traffic/lam/ |
-| Tampere parking WFS | Parking area locations and capacities | https://data.tampere.fi/data/fi/dataset/tampereen-keskustan-maksulliset-pysakointialueet |
-| Helsinki parking WFS | Parking area locations and estimated capacities | https://hri.fi/data/fi/dataset/helsingin-kantakaupungin-ja-asukaspysakointivyohykkeiden-pysakointipaikat |
+| Helsinki City LAM API | Helsinki traffic measurement points and hourly vehicle counts | https://lamapi.azurewebsites.net/swagger/index.html |
+| Digitraffic TMS | Tampere traffic measurement stations and vehicle counts | https://www.digitraffic.fi/en/road-traffic/lam/ |
+| Tampere parking WFS | Parking area polygons and attributes; runtime WFS | https://geodata.tampere.fi/geoserver/ows |
+| Tampere parking catalog | Dataset description for the runtime WFS | https://data.tampere.fi/data/fi/dataset/tampereen-keskustan-maksulliset-pysakointialueet |
+| Helsinki parking WFS | Parking area polygons and estimated capacities; runtime WFS | https://kartta.hel.fi/ws/geoserver/avoindata/wfs |
+| Fintraffic parking API | Parking facilities and available-space reports | https://parking.fintraffic.fi/api/v1/ |
 | Nager.Date | Public holidays | https://date.nager.at/Api |
-| OpenStreetMap | Map tiles (and parking data in the Python checks) | https://www.openstreetmap.org/copyright |
-| Tampere traffic-light API | Detector data, used only in the Python scripts for now | https://data.tampere.fi/data/fi/dataset/tampereen-liikennevalorajapinta |
+| OpenStreetMap | Map tiles | https://www.openstreetmap.org/copyright |
+
+## Script-only data sources
+
+The selected Python utilities also query the [Tampere traffic-light API](https://data.tampere.fi/data/fi/dataset/tampereen-liikennevalorajapinta),
+the [Parkkiopas API](https://pubapi.parkkiopas.fi/public/v1/parking_area/?format=json) for checks, and the
+[City of Helsinki Servicemap](https://api.hel.fi/servicemap/v2/address/) for reverse-geocoding area names.
+The Helsinki traffic-check script also reads [HRI dataset metadata](https://hri.fi/data/api/action/package_show?id=helsingin-kantakaupungin-ja-asukaspysakointivyohykkeiden-pysakointipaikat);
+that metadata is not a runtime traffic source. These script-only services are not inputs to the
+application's current area-estimation pipeline.
 
 Helsinki parking data: City of Helsinki, Urban Environment Division / City Survey Services,
 original creator City of Helsinki, Urban Environment Division / Built Assets Management,
@@ -490,44 +473,48 @@ More links:
 
 ## Data attribution
 
-The application displays an OpenStreetMap basemap. The map plugin includes the attribution
-`© OpenStreetMap contributors`, as required for OSM tiles. Street-map data and parking estimates
-must not be represented as official availability guarantees.
+The map uses OpenStreetMap tiles. OSM requires visible attribution and a clear statement that its data
+is available under the Open Database License (ODbL); tile use is also subject to the
+[tile usage policy](https://operations.osmfoundation.org/policies/tiles/). `ParkingMap.qml` configures
+the copyright string, and attribution is visibly rendered in the running application.
+Parking estimates must not be represented as official availability guarantees.
 
-Before a release, verify and record the license/attribution terms for each live data provider
-(Digitraffic, Tampere WFS, Nager.Date and the Tampere traffic-light API) against the provider's
-current terms.
+### Provider terms
+
+This records the public terms and metadata.
+
+| Provider | Terms and attribution evidence |
+|---|---|
+| Helsinki City LAM API | The [published Swagger definition](https://lamapi.azurewebsites.net/swagger/v1/swagger.json) documents the public endpoints; it does not list a data license or reuse terms. |
+| Helsinki parking WFS | The [HRI dataset metadata](https://hri.fi/data/api/action/package_show?id=helsingin-kantakaupungin-ja-asukaspysakointivyohykkeiden-pysakointipaikat) states **CC BY 4.0** and identifies the City of Helsinki as maintainer. The [WFS capabilities](https://kartta.hel.fi/ws/geoserver/avoindata/wfs?service=WFS&request=GetCapabilities) reports no fees or access constraints. |
+| Tampere parking WFS | The [City of Tampere dataset page](https://data.tampere.fi/data/fi/dataset/tampereen-keskustan-maksulliset-pysakointialueet) identifies **Creative Commons Attribution 4.0** for the parking-area dataset. |
+| Digitraffic TMS | The [TMS documentation](https://www.digitraffic.fi/en/road-traffic/lam/) describes the traffic data. Its [API instructions](https://www.digitraffic.fi/en/support/instructions/) describe the `Digitraffic-User` header, prohibit personal information in that header, and document request limits. The pages checked do not state a data reuse license. |
+| Fintraffic Liipi parking API | The [Liipi service page](https://parking.fintraffic.fi/) identifies the service; the public API endpoint and documentation did not provide readable reuse terms during this check. |
+| Nager.Date | The [Terms of Service](https://date.nager.at/legal/termsofservice) currently resolve to Nager Holidays and state that private or non-profit API use is permitted, commercial use requires active sponsorship, and holiday data may not be used to publish or operate another holiday portal. The terms page says it was last updated 2023-09-15. |
+| Tampere traffic-light API (script-only) | The [City of Tampere dataset page](https://data.tampere.fi/data/fi/dataset/tampereen-liikennevalorajapinta) identifies **Creative Commons Attribution 4.0**. |
+| Parkkiopas (script-only) | The [public API response](https://pubapi.parkkiopas.fi/public/v1/parking_area/?format=json) provides data but does not state reuse terms. |
+| City of Helsinki Servicemap (script-only) | The [Address API documentation](https://api.hel.fi/servicemap/v2/address/) documents the endpoint but does not state a data reuse license. |
+
+The Helsinki parking dataset is attributed to the City of Helsinki and licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as stated in its HRI metadata.
+
+
 
 ## Reference implementations
 
-Other projects that use similar topics or data:
-
-* [Parkkikartta Tampere](https://avoindata.suomi.fi/data/en_GB/showcase/arkkikarttaampere)
-  ([website](https://parkkikartta.iiroaarn.io/))
-    * Only shows the parking spaces
-    * Broken (does not show all data)
-    * Weak UI readability
+* [Parkkikartta Tampere](https://parkkikartta.iiroaarn.io/)
 * [Parkkiin](https://parkkiin.com/en/free-parking-tampere)
-    * Full AI implementation (based on the UI look)
-    * UI/UX in the map view is not the best
 * [Parkopedia](https://fi.parkopedia.com/parking/tampere/)
-    * Nicer UI and options for different views
-    * Gives price data and travel estimates from the parking space to the destination
-    * Shows only paid parking
 
 ## License
 
 The repository is licensed under the **GNU Affero General Public License v3 (AGPL-3.0)**; the full
-license text is in [`LICENSE`](LICENSE). Repository ownership and the names of all contributors
-should be agreed on and documented jointly by the group.
+license text is in [`LICENSE`](LICENSE).
 
 Third-party components include:
 
-* Qt 6 (Core, Gui, Qml, Quick, Location and Positioning), distributed under its applicable Qt
+* Qt (Core, Gui, Qml, Quick, Location and Positioning), distributed under its applicable Qt
   license for the installed kit
 * cpp-httplib (`src/third_party/httplib.h`) and nlohmann/json (`src/third_party/json.hpp`)
 * zlib and OpenSSL, installed by vcpkg for HTTP and compressed-response support
 * GoogleTest, fetched only when `PARKERE_BUILD_TESTS=ON`
-
-Review the licenses shipped by each Qt kit and dependency before redistribution. Preserve the
-copyright and license notices included with vendored source files.

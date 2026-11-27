@@ -14,7 +14,7 @@
 namespace parkere::backend {
 
 /**
- * @brief Helsinki City traffic counters exposed by HRI's LAM API.
+ * @brief Helsinki City traffic counters exposed by the City's public LAM API.
  *
  * The endpoint provides point metadata separately from rolling latest-hour data.
  * Cardinal direction names are represented as stable direction identifiers.

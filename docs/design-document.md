@@ -45,7 +45,7 @@ The application displays an occupancy estimate where the available inputs allow 
 | Tampere parking areas (City of Tampere, GeoServer WFS) | Parking area polygons and attributes | GeoJSON via WFS | No credentials | Requested in WGS84 (EPSG:4326). The publisher's current data date and license have not been verified here. |
 | Helsinki parking areas (City of Helsinki, kartta.hel.fi WFS) | Parking area polygons and attributes | GeoJSON via WFS | No credentials | Requested in WGS84, in pages of 1000 features. The publisher's current data date has not been verified here. |
 | Digitraffic TMS (Fintraffic) | Tampere: sensor stations, directions and fixed-window vehicle counts | JSON | No credentials (`Digitraffic-User` header sent) | The application selects stations in its configured Tampere area; this is not a city-wide coverage guarantee. |
-| Helsinki traffic counters (HRI LAM API) | Helsinki: counting points, directions and hourly vehicle counts | JSON | No credentials | The adapter requests hourly records. The API's retention window has not been verified here. |
+| Helsinki traffic counters (City of Helsinki LAM API) | Helsinki: counting points, directions and hourly vehicle counts | JSON | No credentials | The adapter requests hourly records. The API's retention window has not been verified here. |
 | Fintraffic parking API | Parking facilities: location, capacity, reported free spaces | JSON | No credentials | Facilities are selected for Helsinki or Tampere. Free-space values are present only when a matching utilization report is returned. |
 | Nager.Date | Public holidays in Finland | JSON | No credentials | Used to pick the day type (weekday, Saturday, Sunday or holiday). |
 
@@ -59,7 +59,7 @@ The data is combined by location and time.
 
 **Time.** Traffic is handled in 5-minute time bins. For each bin, the backend sums the weighted arrivals and departures of each area. The Math library supports a resident-profile adjustment, but the application currently supplies an empty baseline table, so no such adjustment is applied.
 
-**Score.** The result is the estimated number of parked cars. The score is this number as a share of the area's capacity (0–100). The score is turned into a level: likely free, filling up or likely full. An area without a known capacity gets no score.
+**Score.** The UI displays an availability score from 0 to 100 and a corresponding level: likely free, filling up or likely full. It does not display a counted number of free spaces. An area without a known capacity gets no score.
 
 The details of the calculation are in `docs/parkere-math-design.md`.
 
@@ -499,14 +499,21 @@ In addition there was unit testing created for the library.
 
 ### 7.2 Implementing features according to the plan
 
-For the Math library, implementation proceeded incrementally, from basic formulations and classes to the logic components and formulas needed for estimation. The calculation now runs through `EstimationEngine`; the backend supplies an empty baseline table.
+The current estimate flow uses city-specific parking and traffic adapters, backend orchestration through
+`OccupancyEstimationService`, the Math modules, and in-memory estimate history. Helsinki uses its parking
+WFS and City LAM traffic source; Tampere uses its parking WFS and Digitraffic traffic counts. The engine
+normalizes traffic rates, applies sensor-to-area weights, carries eligible recent observations, advances
+per-area state, and produces estimates. The UI presents an availability score and level, not a count of
+free spaces. The service currently supplies an empty `BaselineTable`, so resident-profile adjustment is
+not populated. Fintraffic facility reports follow a separate path and do not supply the street-area
+baseline.
 
 The UI was also implemented incrementally, in the order planned for the midterm submission. By the midterm, the OSM map, the data types, `IParkereAPI`, `MockParkereAPI`, `MapController`, the area, selection and status Models and most of the views were done, so the areas could be selected and the time changed using test data. After the midterm, the traffic layer (`TrafficStationListModel`, `MapLayersModel`), the parking facilities and the city selection were added, and the mock was replaced with the real backend. Because the Controller depends on `IParkereAPI` and `ICitySelector`, the MVC structure stayed the same. The additions included new Models and views, `ParkingAreaFilterModel` as a proxy, one new method in `IParkereAPI` (`parkingFacilities()`) and `ICitySelector`. The only planned UI feature that was not implemented is the daily occupancy chart.
 
 ### 7.3 Changes to the original design
 
 
-- **Helsinki.** During the group's earlier API testing, the planned Tampere traffic-light source did not return usable measurement data. Helsinki traffic-counter data was then used for a second city. The current Tampere sensor catalog uses the configured local area and should not be read as complete city-wide coverage.
+- **City data sources.** Helsinki and Tampere use separate parking and traffic sources. The Tampere sensor catalog is restricted to its configured local area and should not be read as complete city-wide coverage. The traffic-light API is used by Python utilities, not by the application's current estimation path.
 - **Backend structure.** The single `DataSource` interface (Strategy pattern) was split into several smaller port interfaces, one for each kind of data (section 4.1).
 - **Weather data and daily chart.** Not implemented, because there was not enough time.
 - **Occupancy estimate.** The estimate has not been validated as a reliable measure of actual occupancy. It is still shown as indicative, while the UI also presents source-provided area restrictions and schedules.
@@ -515,11 +522,11 @@ The UI was also implemented incrementally, in the order planned for the midterm 
 
 ### 7.4 Known issues
 
-- **Occupancy estimate.** The estimate has not been validated as a reliable measure of actual occupancy. Some complete time bins may have incomplete traffic observations.
+- **Occupancy estimate.** The score has not been validated against ground-truth occupancy and is not a counted free-space total. Some complete time bins may have incomplete traffic observations.
 - **Resident profile.** The application supplies an empty baseline table, so the resident-profile adjustment uses the zero-change fallback.
 - **Changing the time.** If there is no estimate for the selected time, the latest estimate is shown.
 - **No automatic update.** The data is updated only when the application starts, the city is changed or the user clicks refresh.
 - **Permit.** Permit information is available only for Helsinki.
 - **Filtering.** The zone filter has no live zone values. Payment-type filtering works for Tampere, whose source provides common payment restrictions; Helsinki does not provide them.
-- **Helsinki area names.** The checked-in table uses WFS-style feature IDs, matching the key format used by the Helsinki source lookup. Whether each address label still matches the current source feature has not been verified.
+- **Helsinki area names.** The checked-in table is generated with WFS-style feature IDs, matching the key format used by the Helsinki source lookup. Whether every address label still describes the current source feature has not been independently verified.
 - **Math configuration.** The relationship between `kMaxCarryForward` and `EngineConfig::dailyResetTime` is unverified.
