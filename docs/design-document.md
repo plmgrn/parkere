@@ -24,38 +24,38 @@ Version: Final 27.11.2026
 
 ## 1. Overview
 
-Parkere is a map-based desktop application that helps a driver decide where to park in Helsinki or Tampere. It shows the city's parking areas on a map. For each area, the user can see whether it is paid or parking disc parking, the paid hours, the maximum parking time and whether a permit is needed. The map also shows parking facilities and their free spaces from Fintraffic.
+Parkere is a map-based desktop application that helps a driver decide where to park in Helsinki or Tampere. It shows the city's parking areas on a map. The information shown for an area depends on the city and source: available details include payment rules, schedules, maximum parking time and, for Helsinki, permit information. The map also shows parking facilities and free-space counts when Fintraffic provides a utilization report.
 
-The application also gives each area an occupancy estimate: "LIKELY FREE", "FILLING UP" or "LIKELY FULL". No open real-time occupancy data exist for most street parking, so the estimate is calculated by combining the parking area data with traffic volumes from Digitraffic (Tampere) and the City of Helsinki's traffic counters (Helsinki). Because of the limited time, the estimate is not fully reliable, so it is a smaller part of the application.
+The application displays an occupancy estimate where the available inputs allow one; otherwise, it shows that no estimate is available. The levels are "LIKELY FREE", "FILLING UP" and "LIKELY FULL". This implementation has no direct street-parking occupancy feed, so it estimates occupancy by combining parking-area data with traffic volumes from Digitraffic (Tampere) and the City of Helsinki's traffic counters (Helsinki). The estimate is indicative and has not been validated as a reliable measure of actual occupancy, so it is a smaller part of the application.
 
 ## 2. Use case and data sources
 
 ### 2.1 Use case
 
 1. The user opens the application. The map shows the parking areas of Helsinki. The user can switch the city to Tampere.
-2. The user clicks a parking area. The detail panel shows whether the area is paid or parking disc parking, the paid hours, the maximum parking time and whether a permit is needed. The panel also shows the occupancy estimate.
-3. The user filters the map, for example to show only parking disc areas or areas in a certain payment zone, and picks a parking area.
-4. The user switches to parking facilities and sees how many free spaces they have.
+2. The user clicks a parking area. The detail panel shows available payment rules, schedules and maximum parking time. Helsinki permit information is shown when provided. The panel also shows the occupancy estimate.
+3. The user filters the map by name and, in Tampere, payment type. A zone filter is implemented, but no live zone values are currently supplied.
+4. The user switches to parking facilities and sees free-space counts when a utilization report is available.
 5. The user turns on the traffic layer to see the measurement stations and their traffic volumes.
 
 ### 2.2 Data sources
 
-| Data source | Data used | Format | Authentication | Notes |
+| Data source | Data used | Format | Credentials sent by the application | Notes |
 |---|---|---|---|---|
-| Tampere parking areas (City of Tampere, GeoServer WFS) | Parking area polygons and attributes | GeoJSON via WFS | None | Static data, last updated 2019. Requested in WGS84 (EPSG:4326). License CC BY 4.0 |
-| Helsinki parking areas (City of Helsinki, kartta.hel.fi WFS) | Parking area polygons and attributes | GeoJSON via WFS | None | Requested in WGS84, in pages of 1000 features |
-| Digitraffic TMS (Fintraffic) | Tampere: sensor stations, directions and 5-minute vehicle counts | JSON | None (`Digitraffic-User` header sent) | Real-time data, main roads only |
-| Helsinki traffic counters (HRI LAM API) | Helsinki: counting points, directions and hourly vehicle counts | JSON | None | Latest hours only |
-| Fintraffic parking API | Parking facilities: location, capacity, free spaces | JSON | None | Both cities |
-| Nager.Date | Public holidays in Finland | JSON | None | Used to pick the day type (weekday, Saturday, Sunday or holiday) |
+| Tampere parking areas (City of Tampere, GeoServer WFS) | Parking area polygons and attributes | GeoJSON via WFS | No credentials | Requested in WGS84 (EPSG:4326). The publisher's current data date and license have not been verified here. |
+| Helsinki parking areas (City of Helsinki, kartta.hel.fi WFS) | Parking area polygons and attributes | GeoJSON via WFS | No credentials | Requested in WGS84, in pages of 1000 features. The publisher's current data date has not been verified here. |
+| Digitraffic TMS (Fintraffic) | Tampere: sensor stations, directions and fixed-window vehicle counts | JSON | No credentials (`Digitraffic-User` header sent) | The application selects stations in its configured Tampere area; this is not a city-wide coverage guarantee. |
+| Helsinki traffic counters (HRI LAM API) | Helsinki: counting points, directions and hourly vehicle counts | JSON | No credentials | The adapter requests hourly records. The API's retention window has not been verified here. |
+| Fintraffic parking API | Parking facilities: location, capacity, reported free spaces | JSON | No credentials | Facilities are selected for Helsinki or Tampere. Free-space values are present only when a matching utilization report is returned. |
+| Nager.Date | Public holidays in Finland | JSON | No credentials | Used to pick the day type (weekday, Saturday, Sunday or holiday). |
 
-The midterm plan also had FMI weather data and the Tampere traffic-light API. They are not used. The traffic-light API returned no measurement data, and there was not enough time to add the weather data.
+The midterm plan also had FMI weather data and the Tampere traffic-light API. They are not used. During the group's earlier API testing, the traffic-light API did not return usable measurement data, and there was not enough time to add weather data.
 
 ### 2.3 Combining the data
 
 The data is combined by location and time.
 
-**Location.** Each traffic sensor has a position and a driving direction. A vehicle heading towards a parking area is a possible arrival, and a vehicle heading away from it is a possible departure. The weight of a sensor for an area is larger when the area is close to the sensor, lies in the driving direction and has a large capacity. Each area gets traffic from several sensors, not only the nearest one.
+**Location.** Each traffic sensor has a position and a driving direction. A vehicle heading towards a parking area is a possible arrival, and a vehicle heading away from it is a possible departure. The weight of a sensor for an area is larger when the area is close to the sensor, lies in the driving direction and has a large capacity. An area's estimate can incorporate weighted contributions from multiple sensors, rather than only the nearest one.
 
 **Time.** Traffic is handled in 5-minute time bins. For each bin, the backend sums the weighted arrivals and departures of each area. The Math library supports a resident-profile adjustment, but the application currently supplies an empty baseline table, so no such adjustment is applied.
 
@@ -68,10 +68,10 @@ The details of the calculation are in `docs/parkere-math-design.md`.
 | Area | Technology | Version | Reason |
 |---|---|---|---|
 | Core language | C++ | C++20 | Backend uses `std::chrono` time zone support, math library uses `std::span` and `<numbers>` |
-| Build system | CMake, Ninja, MinGW-w64 GCC | CMake ≥ 3.21, Ninja ≥ 1.12.1, GCC 13.1.0 | |
-| Deployment | `windeployqt` (`parkere_deploy` target), static libgcc/libstdc++/winpthread | Qt 6 | Executable runs without a Qt or MinGW installation |
-| UI framework | Qt: Core, Gui, Qml, Quick, Location, Positioning | ≥ 6.5 (developed with 6.11.3) | See section 5.8 |
-| Map | Qt Location `osm` plugin, tiles from tile.openstreetmap.org | Qt ≥ 6.5 | See section 5.8 |
+| Build system | CMake, Ninja, MinGW-w64 GCC | CMake ≥ 3.21; Ninja and MinGW-w64 configured through `CMakePresets.json` | |
+| Deployment | `windeployqt` (`parkere_deploy` target), static libgcc/libstdc++/winpthread | Windows deployment bundle | The bundle includes Qt runtime components; no separate Qt or MinGW installation is required. |
+| UI framework | Qt: Core, Gui, Qml, Quick, Location, Positioning | Configured through `CMakePresets.json` | See section 4.7.2 |
+| Map | Qt Location `osm` plugin, tiles from tile.openstreetmap.org | Configured through `CMakePresets.json` | See section 4.7.3 |
 | HTTP client | cpp-httplib (single header, included in `src/third_party/`) | 0.64.0 | |
 | JSON | nlohmann/json (single header, included in `src/third_party/`) | 3.12.0 | |
 | TLS and compression | OpenSSL (linked statically), zlib; built with vcpkg | | Needed by cpp-httplib for HTTPS and gzip responses |
@@ -211,7 +211,7 @@ classDiagram
     ParkingAreaFilterModel --> ParkingAreaListModel : source
 ```
 
-`MapController` uses the backend through `IParkereAPI` and `ICitySelector`. The six source and state Models are `ParkingAreaListModel`, `ParkingFacilityListModel`, `TrafficStationListModel`, `SelectionModel`, `StatusModel` and `MapLayersModel`. `ParkingAreaFilterModel` is a proxy over the area source Model, so the UI has seven Model objects. `IParkereAPI` notifies listeners with `DataStatus` when an update finishes.
+`MapController` uses the backend through `IParkereAPI` and `ICitySelector`. The six source and state Models are `ParkingAreaListModel`, `ParkingFacilityListModel`, `TrafficStationListModel`, `SelectionModel`, `StatusModel` and `MapLayersModel`. `ParkingAreaFilterModel` is a proxy over the area source Model, so the UI has seven Model objects. The selected `ParkereAPI` reports update completion, and `CityParkereAPI` forwards the result to registered listeners as `DataStatus`.
 
 #### 4.3.2 Class diagram of the backend
 
@@ -252,7 +252,7 @@ When the UI calls `requestUpdate()`, `ParkereAPI` starts a background thread. On
 4. converts the result into a `BinSnapshot` with `EstimateProjector`,
 5. stores the snapshot in `IEstimateHistoryStore`.
 
-`ParkereAPI` answers the UI's queries (`estimateFor`, `trafficStations`, `dailyProfile`) by reading the history and does not calculate anything itself. Writing and reading are therefore separated through the history store.
+`ParkereAPI` reads estimate, traffic and profile snapshots from history, then converts or aggregates those values for the UI contract. It also serves the loaded parking areas and facilities from its in-memory data. The estimation service writes snapshots to history; the API does not run the estimation engine.
 
 `ScoreLevelPolicy` turns a score into a backend occupancy level (`Low`, `Medium`, `High`, `Full`, with thresholds 40, 70 and 92). `ParkereAPI` converts these into the UI levels (`LikelyFree`, `FillingUp`, `LikelyFull`).
 
@@ -353,7 +353,7 @@ The table lists each interface, where it is defined, which component requires it
 
 **Models.** `ParkingAreaListModel` holds the unfiltered area rows and their estimates. `ParkingAreaFilterModel` is a `QSortFilterProxyModel` for search, zone and payment type. `ParkingFacilityListModel` and `TrafficStationListModel` hold lists; `SelectionModel`, `StatusModel` and `MapLayersModel` hold UI state. There are six source/state Models and one filter proxy.
 
-**Backend.** `requestUpdate()` runs the update in a background thread, so the UI does not freeze. The first update loads the areas and sensors. Every update then fetches the traffic data, runs the estimation and stores the result in the history (section 4.3.2). After that it fetches the parking facilities and notifies the listeners. The UI's queries only read the history.
+**Backend.** `requestUpdate()` runs the update in a background thread, so the UI does not freeze. The first update loads the areas and sensors. Later updates call `onTick()`, which processes any pending complete time bins; it does not fetch traffic again when there is no new complete bin. For each processed bin, the service fetches traffic data, runs the estimation and stores the result in history (section 4.3.2). The update then fetches parking facilities and notifies listeners. Estimate, traffic and profile queries use history; area and facility queries use data held by `ParkereAPI`.
 
 **Math library.** `EstimationEngine::step()` takes the traffic observations of one time bin and the previous state, and returns the new state and an estimate for each area. The calculation is described in `docs/parkere-math-design.md`.
 
@@ -378,10 +378,9 @@ To keep the structure intact, we follow these dependency rules:
 - Nothing depends on the View.
   
 #### 4.7.2 UI technology: Qt Quick
-For the UI development we decided to use Qt Quick. It works well with C++ applications and is widely considered the "industry standard". Qt Quick uses QML, which is a declarative language that allows user interfaces to be described in terms of their visual components and how they interact and relate with one another. It is a highly readable language that was designed to enable components to be interconnected in a dynamic manner, and it allows components to be easily reused and customized within a user interface.
+For the UI development we decided to use Qt Quick because it integrates with the C++ application. QML is declarative: it describes visual components and their relationships, and allows UI components to be reused and customized.
 #### 4.7.3 Map base: OpenStreetMap via Qt Location
-OSM is a great choice for this project since it is free, and there is no API-key needed. OSM works great with Qt. MapPolygon is good to have and it works perfectly to picture the parking area. 
-The map is centered on Helsinki when the application is opened, and on the selected city when the user changes it.
+The application uses Qt Location's `osm` plugin with `tile.openstreetmap.org` as its tile host. No API key is configured by the application; tile use remains subject to the provider's usage policy and attribution requirements. `ParkingMap.qml` draws parking areas using `MapPolygon`. The map opens centered on Helsinki and moves to the selected city when the user changes it.
 #### 4.7.4 Interface between UI and backend: IParkereAPI
 The Controller depends on the `IParkereAPI` and `ICitySelector` contracts, not on backend implementation classes. `CityParkereAPI` provides these interfaces, and `main.cpp` wires the concrete implementations.
 During development the UI used a mock implementation with test data, so the UI could be built before the backend was ready. The mock is no longer used.
@@ -398,7 +397,7 @@ Design patterns used:
 
 SOLID principles:
 
-- **Single responsibility:** each class has one task. For example, the Models only hold data, `MapController` only handles user actions, and each adapter fetches data from one service.
+- **Single responsibility:** components are intended to have focused responsibilities. `MapController` handles user actions and coordinates API and Model updates. Models store UI-facing state and also perform some presentation-oriented transformations, such as evaluating area payment schedules and facility occupancy levels. Each data adapter handles a specific external source.
 - **Open/closed:** a new data source can be added as a new adapter without changing the estimation logic. For example, Tampere and Helsinki use different traffic sources through the same `IFlowSource` port.
 - **Interface segregation:** the backend has several small port interfaces, one for each kind of data, instead of one large interface.
 - **Dependency inversion:** the Controller uses shared API contracts, and the estimation service uses backend ports. `main.cpp` wires the concrete implementations.
@@ -427,6 +426,8 @@ Keeping shared values in one module avoids duplicate definitions and lets each l
 | Otto Palmgren | Math library backend, further API testing |
 
 ### 5.2 Contributions
+
+The contribution assignments below are the group's account of its work.
 
 **Atte Toivanen**
 - Design document
@@ -464,9 +465,8 @@ There were no deviations from the planned division of labour. All work was done 
 | Atte Toivanen | Claude (Anthropic), Claude Code (Anthropic) | In the first phase, Claude was used for the initial Markdown template of this document (made the initial document headers etc) and for checking API documentation (formats, endpoints, authentication). In the second phase, Claude Code was used mainly for coding. It was given prompts about small, clearly defined parts of the application at a time, for example a single UI element, instead of larger features at once. This included ParkingTypes.h, IParkereAPI.h, MockParkereAPI, MapController and the Models, and the initial version of the UI. Claude Code was also used for the final version of this design document. The document had grown very large, and Claude Code helped remove content that was no longer needed, such as material that belonged only to the midterm submission. | All generated code and text was reviewed by me and edited where needed. |
 | Tatu Paukkeri | Figma agent, Figma Make, GitHub Copilot (Automatic model selection) | Figma agent/make was used in drafting the first design of the application from the group's topic and data sources, and in creating the prototype from the design and design document. GitHub Copilot was used for generating code and debugging when creating the UI (view). Prompts targeted small parts/components/features of the application that were defined in the design document. | Generated code was reviewed and edited (when needed) by me/group |
 | Pietari Vähäkuopus | None | - | - |
-| Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
-||| Template file generation, helping with API scripting ||
-GitHub Copilot used for checking the diagrams and descriptions / naming / paths to be factual
+| Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools. API scripting and checking diagrams, descriptions, naming and paths. Also general agentic coding workflow, where code was generated with assistance of co-pilot as was needed | In Python scripts that were used for API testing |
+
 
 **Atte Toivanen:** The AI tools were useful. They made it easier to understand the application as a whole. On the other hand, AI produces a lot of code quickly, which can also make the code harder to understand.
 
@@ -475,9 +475,9 @@ GitHub Copilot used for checking the diagrams and descriptions / naming / paths 
 |---|---|
 | OSM map of Helsinki and Tampere, city selection | Done |
 | Parking areas as polygons on the map | Done |
-| Area details: payment type, paid hours, maximum parking time, permit | Done |
-| Parking facilities and their free spaces | Done |
-| Filtering by name, zone and payment type | Implemented; live data is incomplete |
+| Area details: available payment rules, schedules and maximum parking time; Helsinki permit information | Done, where source data is provided |
+| Parking facilities and their free spaces | Implemented; free-space reports are not available for every facility |
+| Filtering by name, zone and payment type | Implemented; payment type is available for Tampere and live zone values are absent |
 | Traffic layer | Done |
 | Loading and error status | Done |
 | Occupancy estimate | Done, but not fully reliable |
@@ -505,20 +505,21 @@ The UI was also implemented incrementally, in the order planned for the midterm 
 
 ### 7.3 Changes to the original design
 
-- **Helsinki.** In Tampere, Digitraffic TMS measures traffic only on the main roads. The traffic-light API, which was planned as the source for vehicle counts on the city centre streets, returned no measurement data. Helsinki has its own traffic counters in the city, so Helsinki was added as a second city.
+
+- **Helsinki.** During the group's earlier API testing, the planned Tampere traffic-light source did not return usable measurement data. Helsinki traffic-counter data was then used for a second city. The current Tampere sensor catalog uses the configured local area and should not be read as complete city-wide coverage.
 - **Backend structure.** The single `DataSource` interface (Strategy pattern) was split into several smaller port interfaces, one for each kind of data (section 4.1).
 - **Weather data and daily chart.** Not implemented, because there was not enough time.
-- **Occupancy estimate.** There was not enough time to make the estimate fully reliable. It is still shown, but it became a smaller part of the application. The UI focuses on other information about the areas, such as payment type, paid hours and maximum parking time.
+- **Occupancy estimate.** The estimate has not been validated as a reliable measure of actual occupancy. It is still shown as indicative, while the UI also presents source-provided area restrictions and schedules.
 - **Filtering.** There is a separate `ParkingAreaFilterModel` proxy. It handles search, zone and payment-type filters over `ParkingAreaListModel`.
 - **MockParkereAPI.** It only provided test data and was used to build the UI at the start. It is no longer used, because the UI now uses the real backend.
 
 ### 7.4 Known issues
 
-- **Occupancy estimate.** There was not enough working vehicle data, so the math library cannot calculate the estimate reliably.
+- **Occupancy estimate.** The estimate has not been validated as a reliable measure of actual occupancy. Some complete time bins may have incomplete traffic observations.
 - **Resident profile.** The application supplies an empty baseline table, so the resident-profile adjustment uses the zero-change fallback.
 - **Changing the time.** If there is no estimate for the selected time, the latest estimate is shown.
 - **No automatic update.** The data is updated only when the application starts, the city is changed or the user clicks refresh.
 - **Permit.** Permit information is available only for Helsinki.
 - **Filtering.** The zone filter has no live zone values. Payment-type filtering works for Tampere, whose source provides common payment restrictions; Helsinki does not provide them.
-- **Helsinki area names.** The checked-in name table uses Parkkiopas IDs, while the Helsinki source looks up WFS feature IDs. The mapping needs verification.
+- **Helsinki area names.** The checked-in table uses WFS-style feature IDs, matching the key format used by the Helsinki source lookup. Whether each address label still matches the current source feature has not been verified.
 - **Math configuration.** The relationship between `kMaxCarryForward` and `EngineConfig::dailyResetTime` is unverified.
