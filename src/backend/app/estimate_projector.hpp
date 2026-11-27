@@ -7,9 +7,9 @@
 
 #include <vector>
 
-#include "backend/common/parking_types.hpp"
-#include "backend/history/occupancy_snapshot.hpp"
-#include "math/estimation/polygon_estimate.hpp"
+#include "../common/parking_types.hpp"
+#include "history/occupancy_snapshot.hpp"
+#include "estimation/polygon_estimate.hpp"
 
 namespace parkere::backend {
 
