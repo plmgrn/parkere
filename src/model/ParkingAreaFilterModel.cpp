@@ -11,8 +11,6 @@
 
 /**
  * @brief Creates a filter Model for the given source Model.
- * @param sourceModel The unfiltered parking area Model.
- * @param parent The QObject parent.
  */
 ParkingAreaFilterModel::ParkingAreaFilterModel(ParkingAreaListModel& sourceModel,
                                                QObject* parent)

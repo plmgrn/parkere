@@ -23,8 +23,6 @@ DigitrafficFlowSource::DigitrafficFlowSource(IHttpClient& http)
 
 /**
  * @brief Fetches fixed-window flows matching a bin and marks stale reports faulty.
- * @param bin Requested time bin.
- * @return Matching observations, or an error for invalid response data.
  */
 Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const TimeBin& bin) {
     using namespace std::chrono;
@@ -50,24 +48,14 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
     if (!payload.is_object() || !payload.contains("stations") || !payload["stations"].is_array())
         return Error{Error::Code::InvalidArgument, "Digitraffic flow response has no station list"};
 
-    /**
-     * @brief Parses an ISO-like timestamp with an explicit UTC offset.
-     * @param text Timestamp to parse.
-     * @return System time, or empty when the timestamp is invalid.
-     */
+    // Parses `text`, an ISO-like timestamp with an explicit UTC offset; invalid fields return empty.
     const auto parseTimestamp = [](std::string_view text) -> std::optional<TimePoint> {
         if (text.size() < 20 || text[4] != '-' || text[7] != '-' || text[10] != 'T'
             || text[13] != ':' || text[16] != ':') {
             return std::nullopt;
         }
 
-        /**
-         * @brief Parses an exact-width integer field from a timestamp.
-         * @param offset Start offset in the timestamp.
-         * @param length Number of characters to parse.
-         * @param value Receives the parsed integer.
-         * @return Whether the complete field was parsed.
-         */
+        // Parses `length` characters at `offset` into `value`; succeeds only when the full field parses.
         // Fixed fields fit the minimum length above; offset fields require the full zone suffix.
         // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
         const auto parsePart = [text](std::size_t offset, std::size_t length, int& value) {
@@ -133,11 +121,7 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
         return localAsUtc - minutes{offsetMinutes};
     };
 
-    /**
-     * @brief Normalizes a numeric or string station ID.
-     * @param value JSON station identifier.
-     * @return Non-empty representable station ID, or empty for other JSON types.
-     */
+    // Converts a string or integer JSON ID to text; unsupported JSON types return empty.
     const auto stationId = [](const nlohmann::json& value) -> std::optional<std::string> {
         if (value.is_string())
             return value.get<std::string>();
@@ -168,12 +152,7 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
                 return Error{Error::Code::InvalidArgument, "Digitraffic sensor value is malformed"};
 
             const std::string name = sensor["name"].get<std::string>();
-            /**
-             * @brief Tests whether a sensor name matches a flow base or suffix.
-             * @param candidate Sensor name from the response.
-             * @param base Unsuffixed flow sensor name.
-             * @return Whether the candidate is supported.
-             */
+            // Matches `candidate` to `base` or a supported `_MS1`/`_MS2` suffix.
             const auto matchesFlowName = [](std::string_view candidate, std::string_view base) {
                 return candidate == base
                     || (candidate.size() == base.size() + 4

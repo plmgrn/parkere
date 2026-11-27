@@ -211,15 +211,12 @@ namespace parkere::math::attribution {
 
         /**
          * @brief Creates a mapper using the default reachability multiplier.
-         * @param config Distance, angular, range, threshold, and capacity settings.
          */
         DirectionalKernelMapper::DirectionalKernelMapper(DirectionalKernelConfig config)
             : DirectionalKernelMapper(config, defaultReachability) {}
 
         /**
          * @brief Creates a mapper using the supplied reachability multiplier.
-         * @param config Distance, angular, range, threshold, and capacity settings.
-         * @param reachability Per-sensor, per-polygon multiplier in [0, 1].
          */
         DirectionalKernelMapper::DirectionalKernelMapper(
             DirectionalKernelConfig config,
@@ -229,9 +226,6 @@ namespace parkere::math::attribution {
 
         /**
          * @brief Builds normalized arrival and departure weights for each directed sensor.
-         * @param sensors Directed measurement points with unique ID and direction pairs.
-         * @param polygons Parking areas to receive weights.
-         * @return The constructed weights or an InvalidArgument error for invalid values.
          */
         common::Result<SensorPolygonWeights> DirectionalKernelMapper::build(
             std::span<const traffic::DirectedSensor> sensors,

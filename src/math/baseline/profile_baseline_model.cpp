@@ -155,12 +155,6 @@ stats::Gaussian valueOrZero(const std::optional<stats::Gaussian>& value) {
 
 /**
  * @brief Creates a profile model after validating slot and replay cadence.
- * @param table Indexed profile values.
- * @param slotWidth Profile slot width.
- * @param binLength Replay cadence.
- * @param interpolation Step or linear interpolation.
- * @param dayTypeResolver Calendar resolver for neighboring slot instants.
- * @return A configured model or InvalidArgument for incompatible durations.
  */
 common::Result<std::shared_ptr<const ProfileBaselineModel>> ProfileBaselineModel::create(
     BaselineTable table,
@@ -227,10 +221,6 @@ bool ProfileBaselineModel::hasEntry(
 
 /**
  * @brief Returns the profile level or zero when the lookup entry is missing.
- * @param polygon The parking polygon being estimated.
- * @param bin The time interval being estimated.
- * @param dayType The caller-resolved day type for this bin's date.
- * @return The interpolated resident-change Gaussian or an error.
  */
 common::Result<stats::Gaussian> ProfileBaselineModel::residentChange(
     const parkere::parking::ParkingPolygon& polygon,

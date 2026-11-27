@@ -37,7 +37,6 @@ public:
      * @brief Writes a message at the given severity.
      * @param level The message severity.
      * @param message The message text, valid for the duration of this call.
-     * @return Nothing.
      */
     virtual void log(LogLevel level, std::string_view message) = 0;
 };

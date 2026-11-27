@@ -15,9 +15,6 @@ namespace parkere::backend {
 
 /**
  * @brief Projects estimates into a UI-neutral snapshot.
- * @param estimates Per-polygon engine output of one step.
- * @param polygons Polygons providing the capacity used for the score.
- * @return Snapshot with projected occupancy and traffic values.
  */
 BinSnapshot EstimateProjector::project(
     const std::vector<::parkere::math::estimation::PolygonEstimate>& estimates,

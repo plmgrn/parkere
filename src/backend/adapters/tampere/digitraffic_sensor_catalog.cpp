@@ -66,11 +66,7 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         return Error{Error::Code::InvalidArgument, "Digitraffic constants response has no station list"};
     }
 
-    /**
-     * @brief Normalizes a numeric or string station ID.
-     * @param value JSON station identifier.
-     * @return Non-empty representable station ID, or empty for other JSON types.
-     */
+    // Converts a string or integer JSON ID to text; unsupported JSON types return empty.
     const auto stationId = [](const nlohmann::json& value) -> std::optional<std::string> {
         if (value.is_string())
             return value.get<std::string>();
@@ -105,12 +101,7 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         }
     }
 
-    /**
-     * @brief Measures the great-circle distance to the clamped bounding-box point.
-     * @param lon Longitude in degrees.
-     * @param lat Latitude in degrees.
-     * @return Approximate distance in kilometres.
-     */
+    // Measures distance in kilometres from lon/lat degrees to the nearest bbox point.
     const auto distanceToBoundingBoxKm = [this](double lon, double lat) {
         constexpr double earthRadiusKm = 6371.0;
         constexpr double degreesToRadians = std::numbers::pi / 180.0;

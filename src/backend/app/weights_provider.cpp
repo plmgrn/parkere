@@ -21,9 +21,6 @@ WeightsProvider::WeightsProvider(ISensorPolygonMapper& mapper)
 
 /**
  * @brief Gets cached weights or builds and caches them for new inputs.
- * @param sensors Directed sensors used by the mapper.
- * @param polygons Parking polygons used by the mapper.
- * @return Cached or newly mapped weights, or the mapper error.
  */
 Result<SensorPolygonWeights> WeightsProvider::weightsFor(
     const std::vector<DirectedSensor>& sensors,
@@ -43,9 +40,6 @@ Result<SensorPolygonWeights> WeightsProvider::weightsFor(
 
 /**
  * @brief Creates an exact key for mapper inputs while preserving polygon order.
- * @param sensors Directed sensors; their order does not affect the key.
- * @param polygons Parking polygons; their order affects weight indices.
- * @return A serialized key representing the supplied topology.
  */
 std::string WeightsProvider::topologyKey(const std::vector<DirectedSensor>& sensors,
                                          const std::vector<ParkingPolygon>& polygons) {
