@@ -1,22 +1,18 @@
 /**
  * @file data_quality.hpp
- * @brief Defines quality statuses for traffic observations.
+ * @brief Declares the math namespace alias for traffic quality statuses.
  */
 
 #pragma once
 
+#include "domain/traffic/data_quality.hpp"
+
 namespace parkere::math::traffic {
 
 /**
- * @brief Describes the quality status of a traffic measurement.
+ * @brief Math namespace alias for the domain traffic quality type.
+ * @owner The definition is in domain/traffic/data_quality.hpp.
  */
-enum class DataQuality {
-    /** @brief The source measurement is usable without imputation. */
-    Ok,
-    /** @brief The value was carried forward from an earlier measurement. */
-    Imputed,
-    /** @brief The source measurement is not usable as an authoritative value. */
-    Faulty,
-};
+using DataQuality = ::parkere::traffic::DataQuality;
 
 }  // namespace parkere::math::traffic

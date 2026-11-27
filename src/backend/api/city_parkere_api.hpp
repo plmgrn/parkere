@@ -7,15 +7,16 @@
 
 #include "contract/ICitySelector.h"
 #include "contract/IParkereAPI.h"
+#include "common/logger.hpp"
 
 #include <memory>
-#include <string>
 
 namespace parkere::backend {
 
 /**
  * @brief Routes API calls and update notifications to the selected city.
- * @note The wrapped APIs must outlive this facade.
+ * @policy Borrows wrapped APIs and logger; owns ListenerState with shared_ptr.
+ * Callbacks hold weak_ptr references and dispatch temporarily promotes them.
  */
 class CityParkereAPI final : public IParkereAPI, public ICitySelector {
 public:
@@ -34,14 +35,17 @@ public:
      * @brief Creates a facade for the two city APIs.
      * @param helsinki API used for Helsinki.
      * @param tampere API used for Tampere.
+     * @param logger Thread-safe application logger.
      */
-    CityParkereAPI(HelsinkiApi helsinki, TampereApi tampere);
+    CityParkereAPI(HelsinkiApi helsinki,
+                   TampereApi tampere,
+                   ::parkere::common::ILogger& logger);
 
     /**
      * @brief Selects which city API supplies data.
-     * @param city Supported city name; other names are ignored.
+     * @param city Supported city to select.
      */
-    void setCity(const std::string& city) override;
+    void setCity(City city) override;
 
     /**
      * @brief Gets all parking areas for the selected city.
@@ -68,7 +72,7 @@ public:
      * @param time Requested time.
      * @return The estimate, or empty when unavailable.
      */
-    [[nodiscard]] std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
+    [[nodiscard]] std::optional<::OccupancyEstimate> estimateFor(const ::ParkingAreaId& areaId,
                                                                  ::TimePoint time) const override;
 
     /**
@@ -77,7 +81,8 @@ public:
      * @param date A moment in the requested day.
      * @return The profile, or an empty profile when unavailable.
      */
-    [[nodiscard]] ::DailyProfile dailyProfile(const std::string& areaId, ::TimePoint date) const override;
+    [[nodiscard]] ::DailyProfile dailyProfile(const ::ParkingAreaId& areaId,
+                                              ::TimePoint date) const override;
 
     /**
      * @brief Requests an update from the selected city API.
@@ -93,6 +98,7 @@ public:
 private:
     /**
      * @brief Stores callback state so source callbacks do not capture this facade.
+     * @policy The facade owns the state; callbacks temporarily promote weak references during dispatch.
      */
     struct ListenerState;
 
@@ -109,7 +115,7 @@ private:
      * @param status Update result.
      */
     static void dispatchListenerCallbacks(const std::weak_ptr<ListenerState>& weakState,
-                                          const char* city,
+                                          City city,
                                           const DataStatus& status);
 
     IParkereAPI& helsinki_;

@@ -13,6 +13,7 @@ class ParkingAreaListModel;
 /**
  * @brief Filters parking areas by text, zone, and payment type.
  * @note The source model remains unfiltered for Controller lookups.
+ * @policy Borrows the source Model; it must outlive this proxy Model.
  */
 class ParkingAreaFilterModel : public QSortFilterProxyModel {
     Q_OBJECT

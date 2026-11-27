@@ -9,6 +9,7 @@
 #include "backend/app/occupancy_estimation_service.hpp"
 #include "backend/history/i_estimate_history_store.hpp"
 #include "backend/ports/i_facility_source.hpp"
+#include "common/logger.hpp"
 
 #include <mutex>
 #include <thread>
@@ -20,8 +21,8 @@ namespace parkere::backend {
 
 /**
  * @brief Serves the UI from estimate history and initialized topology.
- * @note The history store and estimation service must outlive this API.
- * The API's update worker is joined during destruction.
+ * @policy Borrows history, service, logger, and optional facility source; all
+ * must outlive the API. The API owns its update worker and joins it on destruction.
  */
 class ParkereAPI final : public IParkereAPI {
 public:
@@ -30,11 +31,13 @@ public:
      * @param history Read-only estimate history.
      * @param estimationService Service that initializes and advances estimates.
      * @param levels Policy mapping backend scores to UI occupancy levels.
+     * @param logger Thread-safe application logger.
      * @param facilities Optional facility source, which must outlive this API.
      */
     ParkereAPI(IEstimateHistoryStore& history,
                OccupancyEstimationService& estimationService,
                ScoreLevelPolicy levels,
+               ::parkere::common::ILogger& logger,
                IFacilitySource* facilities = nullptr);
 
     /**
@@ -72,7 +75,7 @@ public:
      * @param time Requested time.
      * @return The estimate, or empty when unavailable.
      */
-    [[nodiscard]] std::optional<::OccupancyEstimate> estimateFor(const std::string& areaId,
+    [[nodiscard]] std::optional<::OccupancyEstimate> estimateFor(const ::ParkingAreaId& areaId,
                                                                  ::TimePoint time) const override;
 
     /**
@@ -83,8 +86,11 @@ public:
      * @note Snapshot values are duration-weighted by their local-time midpoint.
      * Repeated daylight-saving hours share one hour value; precipitation is zero
      * until a weather source is connected.
+     * @policy Daily boundaries and hour grouping use the process-local calendar.
+     * @unverified Precipitation remains a zero placeholder because no weather source is connected.
      */
-    [[nodiscard]] ::DailyProfile dailyProfile(const std::string& areaId, ::TimePoint date) const override;
+    [[nodiscard]] ::DailyProfile dailyProfile(const ::ParkingAreaId& areaId,
+                                              ::TimePoint date) const override;
 
     /**
      * @brief Starts an asynchronous update unless one is already in progress.
@@ -109,6 +115,8 @@ private:
     IEstimateHistoryStore& history_;   //read-only use
     OccupancyEstimationService& estimationService_;
     ScoreLevelPolicy levels_;          //score to level conversion
+    /** @brief Injected application logger, which outlives this API. */
+    ::parkere::common::ILogger& logger_;
     mutable std::mutex areasMutex_;
     std::vector<ParkingAreaData> loadedAreas_;
     IFacilitySource* facilitySource_;

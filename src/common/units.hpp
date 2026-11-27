@@ -10,6 +10,7 @@ namespace parkere::common {
 /**
  * @brief Represents a vehicle count.
  * @note The stored numeric value is measured in vehicles.
+ * @owner This is the shared vehicle-count unit type.
  */
 struct Vehicles {
     /**
@@ -31,6 +32,7 @@ private:
 /**
  * @brief Represents a traffic rate.
  * @note The stored numeric value is measured in vehicles per hour.
+ * @owner This is the shared vehicles-per-hour unit type.
  */
 struct RateVehPerHour {
     /**
@@ -52,6 +54,7 @@ private:
 /**
  * @brief Represents a distance.
  * @note The stored numeric value is measured in meters.
+ * @owner This is the shared meter unit type.
  */
 struct Meters {
     /**
@@ -73,6 +76,7 @@ private:
 /**
  * @brief Represents an angle.
  * @note The stored numeric value is measured in degrees.
+ * @owner This is the shared degree unit type.
  */
 struct Degrees {
     /**

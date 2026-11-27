@@ -35,6 +35,7 @@ public:
      *         is unknown are still returned.
      * @note An unknown heading is represented by NaN in DirectedSensor::headingDeg; the
      *       mapper ignores sensors with non-finite headings.
+     * @owner DirectedSensor is defined in domain/traffic/directed_sensor.hpp.
      */
     virtual Result<std::vector<DirectedSensor>> fetchSensors() = 0;
 };

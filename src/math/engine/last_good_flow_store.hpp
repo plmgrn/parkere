@@ -21,6 +21,7 @@ class ILastGoodFlowStore {
 public:
     /**
      * @brief Identifies a sensor and direction using the shared attribution key type.
+     * @policy Reuses SensorPolygonWeights::SensorKey instead of defining another key.
      */
     using FlowKey = attribution::SensorPolygonWeights::SensorKey;
 

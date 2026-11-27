@@ -1,9 +1,9 @@
-PROJECT_NAME           = "Parkere math"
+PROJECT_NAME           = "Parkere"
 OUTPUT_DIRECTORY       = "@PROJECT_BINARY_DIR@/math-api"
-INPUT                  = "@PROJECT_SOURCE_DIR@/src/math" \
-                         "@PROJECT_SOURCE_DIR@/src/domain"
-FILE_PATTERNS          = *.hpp *.cpp
+INPUT                  = "@PROJECT_SOURCE_DIR@/src"
+FILE_PATTERNS          = *.hpp *.cpp *.h
 RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */third_party/*
 EXTRACT_ALL            = YES
 EXTRACT_PRIVATE        = YES
 EXTRACT_STATIC         = YES
@@ -18,4 +18,8 @@ CALLER_GRAPH           = YES
 DOT_IMAGE_FORMAT       = svg
 INTERACTIVE_SVG        = YES
 DOT_GRAPH_MAX_NODES    = 100
+ALIASES               += "assumption=\xrefitem assumption \"Assumption\" \"Assumptions\""
+ALIASES               += "policy=\xrefitem policy \"Policy\" \"Policies\""
+ALIASES               += "unverified=\xrefitem unverified \"Unverified\" \"Unverified items\""
+ALIASES               += "owner=\xrefitem owner \"Owner\" \"Single owners\""
 QUIET                  = YES

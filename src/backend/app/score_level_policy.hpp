@@ -1,53 +1,30 @@
-#pragma once
-
 /**
  * @file score_level_policy.hpp
- * @brief Declares score thresholds and backend occupancy classification.
+ * @brief Provides backend names for the common score-level policy.
  */
 
-#include <optional>
+#pragma once
+
+#include "common/score_level_policy.hpp"
 
 namespace parkere::backend {
 
 /**
- * @brief Backend-side occupancy classes.
- * @note ParkereAPI maps these categories to the UI's level type.
+ * @brief Backend compatibility name for a common score category.
+ * @note The category definition is owned by `parkere::common::ScoreLevel`.
  */
-enum class OccupancyLevel { Unknown, Low, Medium, High, Full };
+using OccupancyLevel = ::parkere::common::ScoreLevel;
 
 /**
- * @brief Score thresholds separating the occupancy levels.
- * @note Thresholds must be finite and satisfy 0 < mediumFrom < highFrom
- * < fullFrom <= 100.
+ * @brief Backend compatibility name for the common score thresholds.
+ * @note The threshold definition is owned by `parkere::common::ScoreLevelThresholds`.
  */
-struct LevelThresholds {
-    double mediumFrom{40.0};
-    double highFrom{70.0};
-    double fullFrom{92.0};
-};
+using LevelThresholds = ::parkere::common::ScoreLevelThresholds;
 
 /**
- * @brief Single place that turns a 0..100 score into a level.
+ * @brief Backend compatibility name for the common score policy.
+ * @note The policy definition is owned by `parkere::common::ScoreLevelPolicy`.
  */
-class ScoreLevelPolicy {
-public:
-    /**
-     * @brief Creates a policy with validated thresholds.
-     * @param thresholds The score boundaries for the occupancy levels.
-     * @throws std::invalid_argument If the thresholds are non-finite, out of range,
-     *         or not strictly increasing.
-     */
-    explicit ScoreLevelPolicy(LevelThresholds thresholds = {});
-
-    /**
-     * @brief Classifies an occupancy score.
-     * @param score Score in the expected range 0 to 100, or empty if unavailable.
-     * @return Unknown for an empty or non-finite score; otherwise its configured level.
-     */
-    [[nodiscard]] OccupancyLevel levelFor(std::optional<double> score) const;
-
-private:
-    LevelThresholds thresholds_;
-};
+using ScoreLevelPolicy = ::parkere::common::ScoreLevelPolicy;
 
 } // namespace parkere::backend

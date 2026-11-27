@@ -26,6 +26,7 @@ Item {
      * @brief Converts an occupancy level to its display label.
      * @param level The occupancy-level value.
      * @return The corresponding label, or "NO ESTIMATE".
+     * @policy Display levels come from ScoreLevelPolicy through the API.
      */
     function levelName(level) {
         if (level === 1)

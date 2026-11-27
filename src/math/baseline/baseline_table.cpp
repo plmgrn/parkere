@@ -17,7 +17,7 @@ BaselineTable::BaselineTable(std::vector<ResidentChange> entries) {
 }
 
 common::Result<ResidentChange> BaselineTable::find(
-    const std::string& polygonId,
+    const parkere::parking::ParkingAreaId& polygonId,
     timebase::DayType dayType,
     std::size_t slot) const {
     const auto found = entries_.find({polygonId, dayType, slot});
@@ -37,7 +37,7 @@ common::Result<ResidentChange> BaselineTable::find(
  * @return True when the table contains this key.
  */
 bool BaselineTable::hasEntry(
-    const std::string& polygonId,
+    const parkere::parking::ParkingAreaId& polygonId,
     timebase::DayType dayType,
     std::size_t slot) const {
     return entries_.contains({polygonId, dayType, slot});

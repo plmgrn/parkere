@@ -16,6 +16,7 @@ namespace parkere::common {
 /**
  * @brief Holds either a successful value or an Error.
  * @tparam T Type of the successful value.
+ * @owner This is the canonical shared success-or-error result type.
  */
 template <typename T>
 class Result {
@@ -54,6 +55,7 @@ private:
 
 /**
  * @brief Holds success or an Error for an operation without a value.
+ * @owner This specialization is the canonical shared no-value result type.
  */
 template <>
 class Result<void> {

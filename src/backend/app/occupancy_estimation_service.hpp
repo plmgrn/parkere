@@ -49,7 +49,10 @@ struct ServiceStatus {
     std::size_t totalAreas{0};
 };
 
-/** @brief The collaborators of the service, grouped to keep the constructor readable. */
+/**
+ * @brief The collaborators of the service, grouped to keep the constructor readable.
+ * @policy Holds non-owning references; each port must outlive the service.
+ */
 struct EstimationPorts {
     IPolygonSource& polygons;
     ISensorCatalog& sensors;
@@ -65,6 +68,8 @@ struct EstimationPorts {
  * Call initialize() and onTick() from one worker thread, never from the UI thread.
  * Topology and status accessors return synchronized copies. Estimate readers use
  * IEstimateHistoryStore rather than accessing the engine state.
+ * @policy The service uniquely owns its engine and mutable estimation state.
+ * @policy Borrows the ports and history store; they must outlive the service.
  */
 class OccupancyEstimationService {
 public:

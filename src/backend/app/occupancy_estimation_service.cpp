@@ -164,7 +164,7 @@ Status OccupancyEstimationService::onTick() {
         std::vector<SensorTraffic> traffic;
         traffic.reserve(observations.size());
         for (const RawFlowObservation& observation : observations) {
-            if (observation.quality == parkere::math::traffic::DataQuality::Ok) {
+            if (observation.quality == parkere::traffic::DataQuality::Ok) {
                 traffic.push_back({
                     observation.sensorId,
                     observation.direction,

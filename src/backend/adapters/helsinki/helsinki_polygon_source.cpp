@@ -9,7 +9,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <iostream>
 #include <limits>
 #include <optional>
 #include <set>
@@ -63,8 +62,10 @@ ParkingCategory parkingCategory(int parkingClass, const std::string& type)
 
 } // namespace
 
-HelsinkiPolygonSource::HelsinkiPolygonSource(IHttpClient& http)
-    : http_(http) {}
+HelsinkiPolygonSource::HelsinkiPolygonSource(
+    IHttpClient& http,
+    ::parkere::common::ILogger& logger)
+    : http_(http), logger_(logger) {}
 
 /**
  * @brief Fetches and converts Helsinki parking polygons.
@@ -461,7 +462,12 @@ Result<std::vector<ParkingAreaData>> HelsinkiPolygonSource::fetchAreas()
                 if (!label.empty())
                     area.name += " (" + label + ")";
             }
-            area.polygon = {id, centroid, capacity, {}, std::move(largestRing)};
+            area.polygon = {
+                parkere::parking::ParkingAreaId{id},
+                centroid,
+                capacity,
+                {},
+                std::move(largestRing)};
             area.helsinkiParkingInfo = std::move(parkingInfo);
             areas.push_back(std::move(area));
         }
@@ -469,8 +475,11 @@ Result<std::vector<ParkingAreaData>> HelsinkiPolygonSource::fetchAreas()
         offset += returned;
     } while (offset < *totalFeatures);
 
-    for (const auto& category : unknownCategories)
-        std::clog << "Helsinki WFS skipped unrecognized parking category: " << category << '\n';
+    for (const auto& category : unknownCategories) {
+        logger_.log(
+            ::parkere::common::LogLevel::Warning,
+            "Helsinki WFS skipped unrecognized parking category: " + category);
+    }
 
     return areas;
 }

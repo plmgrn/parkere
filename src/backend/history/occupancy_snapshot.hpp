@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "backend/common/time_types.hpp"
+#include "domain/parking/parking_ids.hpp"
 
 namespace parkere::backend {
 
@@ -20,7 +21,8 @@ namespace parkere::backend {
  * dependency on the UI contract. ParkereAPI converts at the very edge.
  */
 struct PolygonOccupancy {
-    std::string polygonId;                 //matches ParkingPolygon id
+    /** @policy Refers to the canonical identifier defined by ParkingAreaId. */
+    parkere::parking::ParkingAreaId polygonId;
     std::optional<double> score;           //0..100, empty means Unknown (e.g. capacity missing)
     bool imputed{false};                   //true if inputs were carried or inflated by the engine
     double trafficVolume{0.0};             //estimated area-attributed arrivals and departures, vehicles per hour
@@ -28,6 +30,7 @@ struct PolygonOccupancy {
 
 /** @brief Valid measured flow for one sensor direction and one bin. */
 struct SensorTraffic {
+    /** @policy Pairs with direction to identify SensorPolygonWeights::SensorKey. */
     std::string sensorId;
     int direction{0};
     double volume{0.0};                     //vehicles per hour

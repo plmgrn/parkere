@@ -35,6 +35,8 @@ public:
      * @param bin the time bin to fetch observations for
      * @return observations of every sensor-direction that reported for the bin.
      *         Missing sensors are simply absent, the engine detects and imputes them.
+     * @policy This port exposes raw rates; conversion to counts belongs to math traffic.
+     * @owner RawFlowObservation is defined in domain/traffic/raw_flow_observation.hpp.
      */
     virtual Result<std::vector<RawFlowObservation>> fetchBin(const TimeBin& bin) = 0;
 };

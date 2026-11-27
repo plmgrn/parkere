@@ -48,7 +48,7 @@ public:
      * @param time The requested time.
      * @return The estimate, or an empty optional if unavailable.
      */
-    [[nodiscard]] std::optional<OccupancyEstimate> estimateFor(const std::string& areaId,
+    [[nodiscard]] std::optional<OccupancyEstimate> estimateFor(const ParkingAreaId& areaId,
                                                                TimePoint time) const override;
 
     /**
@@ -57,7 +57,8 @@ public:
      * @param date Any moment in the requested day.
      * @return The profile, or one with no hours if unavailable.
      */
-    [[nodiscard]] DailyProfile dailyProfile(const std::string& areaId, TimePoint date) const override;
+    [[nodiscard]] DailyProfile dailyProfile(const ParkingAreaId& areaId,
+                                            TimePoint date) const override;
 
     /**
      * @brief Schedules an asynchronous mock update.
@@ -97,7 +98,7 @@ private:
      * @param areaId The parking-area identifier.
      * @return Its index, or -1 if it is unknown.
      */
-    [[nodiscard]] int areaIndex(const std::string& areaId) const;
+    [[nodiscard]] int areaIndex(const ParkingAreaId& areaId) const;
 
     /**
      * @brief Calculates a station's mock traffic volume.

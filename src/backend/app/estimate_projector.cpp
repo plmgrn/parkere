@@ -8,9 +8,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <map>
 #include <optional>
-#include <string>
-#include <unordered_map>
 
 namespace parkere::backend {
 
@@ -23,8 +22,7 @@ namespace parkere::backend {
 BinSnapshot EstimateProjector::project(
     const std::vector<::parkere::math::estimation::PolygonEstimate>& estimates,
     const std::vector<ParkingPolygon>& polygons) const {
-    std::unordered_map<std::string, const ParkingPolygon*> polygonsById;
-    polygonsById.reserve(polygons.size());
+    std::map<parkere::parking::ParkingAreaId, const ParkingPolygon*> polygonsById;
     for (const ParkingPolygon& polygon : polygons)
         polygonsById.emplace(polygon.id, &polygon);
 

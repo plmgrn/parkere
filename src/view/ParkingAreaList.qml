@@ -128,6 +128,7 @@ Item {
              * @brief Gets the display color for an occupancy level.
              * @param level The occupancy-level value.
              * @return The corresponding color.
+             * @policy Display levels come from ScoreLevelPolicy through the API.
              */
             function areaColor(level) {
                 if (level === 1)
@@ -143,6 +144,7 @@ Item {
              * @brief Gets the display label for an occupancy level.
              * @param level The occupancy-level value.
              * @return The corresponding label, or "NO ESTIMATE".
+             * @policy Display levels come from ScoreLevelPolicy through the API.
              */
             function availabilityName(level) {
                 if (level === 1)

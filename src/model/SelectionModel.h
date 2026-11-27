@@ -10,6 +10,9 @@
 #include <QString>
 #include <QVariantMap>
 
+class ParkingAreaListModel;
+class ParkingFacilityListModel;
+
 /**
  * @brief Stores the selected parking area and date/time for the View.
  */
@@ -51,12 +54,14 @@ public:
      */
     [[nodiscard]] QDateTime selectedTime() const;
 
-    /**
-     * @brief Updates the selected area and its QML values.
-     * @param areaId The area or facility identifier.
-     * @param data Its values under the QML role names.
-     */
-    void setSelectedArea(const QString& areaId, const QVariantMap& data);
+    /** @brief Selects an area from the source Model, or clears an unknown selection. */
+    void selectArea(const QString& areaId, const ParkingAreaListModel& areas);
+
+    /** @brief Selects a facility from the source Model, or clears an unknown selection. */
+    void selectFacility(const QString& facilityId, const ParkingFacilityListModel& facilities);
+
+    /** @brief Reports whether the current selection is a facility. */
+    [[nodiscard]] bool isFacility() const;
 
     /**
      * @brief Clears the selected area.
@@ -77,7 +82,12 @@ signals:
     void selectedTimeChanged();
 
 private:
+    enum class SelectionKind { None, Area, Facility };
+
+    void setSelection(const QString& id, const QVariantMap& data, SelectionKind kind);
+
     QString selectedAreaId_;
     QVariantMap selectedArea_;
     QDateTime selectedTime_;
+    SelectionKind kind_{SelectionKind::None};
 };

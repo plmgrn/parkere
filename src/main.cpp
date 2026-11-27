@@ -1,13 +1,15 @@
-#include <chrono>
-
 #include <QCoreApplication>
 #include <QDebug>
 #include <QGuiApplication>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QQmlApplicationEngine>
 #include <QTimer>
 #include <QUrl>
 #include <QVariant>
 
+#include "common/logger.hpp"
+#include "common/parkere_config.hpp"
 #include "backend/adapters/helsinki/helsinki_traffic_source.hpp"
 #include "backend/adapters/fintraffic_facility_source.hpp"
 #include "backend/adapters/holiday_day_context_provider.hpp"
@@ -38,13 +40,59 @@
 #include <QFile>
 #include <QTextStream>
 #include <QDateTime>
+#include <string>
 
 namespace {
+
+/**
+ * @brief Routes injected application messages through Qt's message system.
+ * @note The file sink is installed by main before application logging begins.
+ * @policy Stack-owned in main; its lifetime covers every injected logger reference.
+ */
+class QtLogger final : public ::parkere::common::ILogger {
+public:
     /**
-     * Qt message handler that appends every log line to parkere.log
-     * in the working directory (GUI-subsystem exes have no console).
+     * @brief Sends a message to the configured Qt message handler.
+     * @param level The application message severity.
+     * @param message The message text.
+     * @return Nothing.
      */
-    void fileMessageHandler(QtMsgType, const QMessageLogContext&, const QString& message) {
+    void log(::parkere::common::LogLevel level, std::string_view message) override
+    {
+        const QString text = QString::fromStdString(std::string(message));
+        switch (level) {
+        case ::parkere::common::LogLevel::Info:
+            qInfo().noquote() << text;
+            break;
+        case ::parkere::common::LogLevel::Warning:
+            qWarning().noquote() << text;
+            break;
+        case ::parkere::common::LogLevel::Error:
+            qCritical().noquote() << text;
+            break;
+        }
+    }
+};
+
+    /**
+     * @brief Appends Qt messages to parkere.log in the working directory.
+     * @param type Qt message severity, unused by this sink.
+     * @param context Qt message context, unused by this sink.
+     * @param message Message text to append.
+     * @return Nothing.
+     * @owner This is the process-wide sink for Qt messages.
+     * @policy Injected application messages are forwarded through Qt; QML and
+     * framework messages reach this handler directly.
+     */
+    void fileMessageHandler(QtMsgType type,
+                            const QMessageLogContext& context,
+                            const QString& message) {
+        Q_UNUSED(type);
+        Q_UNUSED(context);
+
+        // Qt can invoke the handler from the UI and backend threads.
+        static QMutex messageMutex;
+        const QMutexLocker lock(&messageMutex);
         QFile file("parkere.log");
         if (!file.open(QIODevice::Append | QIODevice::Text)) {
             return; //nothing sensible to do if logging itself fails
@@ -55,34 +103,39 @@ namespace {
 } // namespace
 
 namespace {
-
-constexpr std::size_t kHistoryCapacity = 576;        //estimates kept in memory (2 days of 5 min bins)
-constexpr std::chrono::minutes kBinLength{5};        //time resolution of the estimation engine
-constexpr std::chrono::hours kMaxCarryForward{4};    //how long a last-good flow may be reused
+namespace config = parkere::common::config;
 
 /**
+ * @brief Composes the Helsinki backend from concrete adapters and services.
  * Composition root for the backend: the only place where concrete adapters are
  * chosen and wired to the ports they implement.
  *
  * Members are declared in dependency order because they hold references to
  * each other, so the object is neither copyable nor movable.
+ * @policy Owns collaborators by value in declaration order; services borrow adapters that outlive them.
  */
 class HelsinkiBackendComposition {
 public:
-    HelsinkiBackendComposition()
-        : polygons_(http_),
+    /**
+     * @brief Creates the Helsinki backend composition.
+     * @param logger Injected thread-safe application logger.
+     */
+    explicit HelsinkiBackendComposition(::parkere::common::ILogger& logger)
+        : polygons_(http_, logger),
           facilities_(http_),
           traffic_(http_),
           dayContext_(http_),
           mapper_(parkere::math::attribution::DirectionalKernelConfig{}),
-          history_(kHistoryCapacity),
+          history_(config::kHistoryCapacityBins),
           estimationService_({polygons_, traffic_, traffic_, dayContext_, clock_},
                              parkere::backend::WeightsProvider{mapper_},
                              parkere::backend::StepInputAssembler{},
                              parkere::backend::EstimateProjector{},
                              history_,
-                             parkere::math::engine::EngineConfig{kBinLength, kMaxCarryForward}),
-          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}, &facilities_) {}
+                             parkere::math::engine::EngineConfig{
+                                 config::kEstimationBinLength, config::kMaxCarryForward}),
+          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{},
+               logger, &facilities_) {}
 
     HelsinkiBackendComposition(const HelsinkiBackendComposition&) = delete;
     HelsinkiBackendComposition& operator=(const HelsinkiBackendComposition&) = delete;
@@ -111,23 +164,33 @@ private:
     parkere::backend::ParkereAPI api_;
 };
 
+/**
+ * @brief Composes the Tampere backend from concrete adapters and services.
+ * @policy Owns collaborators by value in declaration order; services borrow adapters that outlive them.
+ */
 class TampereBackendComposition {
 public:
-    TampereBackendComposition()
+    /**
+     * @brief Creates the Tampere backend composition.
+     * @param logger Injected thread-safe application logger.
+     */
+    explicit TampereBackendComposition(::parkere::common::ILogger& logger)
         : polygons_(http_),
           facilities_(http_, parkere::backend::FintrafficFacilitySource::City::Tampere),
           sensors_(http_, {{23.68, 61.47, 23.86, 61.54}}, 30.0),
           flows_(http_),
           dayContext_(http_),
           mapper_(parkere::math::attribution::DirectionalKernelConfig{}),
-          history_(kHistoryCapacity),
+          history_(config::kHistoryCapacityBins),
           estimationService_({polygons_, sensors_, flows_, dayContext_, clock_},
                              parkere::backend::WeightsProvider{mapper_},
                              parkere::backend::StepInputAssembler{},
                              parkere::backend::EstimateProjector{},
                              history_,
-                             parkere::math::engine::EngineConfig{kBinLength, kMaxCarryForward}),
-          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{}, &facilities_) {}
+                             parkere::math::engine::EngineConfig{
+                                 config::kEstimationBinLength, config::kMaxCarryForward}),
+          api_(history_, estimationService_, parkere::backend::ScoreLevelPolicy{},
+               logger, &facilities_) {}
 
     TampereBackendComposition(const TampereBackendComposition&) = delete;
     TampereBackendComposition& operator=(const TampereBackendComposition&) = delete;
@@ -153,7 +216,12 @@ private:
     parkere::backend::ParkereAPI api_;
 };
 
-/** The QML-facing models; grouped so they can be exposed to QML in one place. */
+/**
+ * @brief Groups the QML-facing Models for exposure to the View.
+ * @note The injected logger must outlive these Models.
+ * @policy Owns each Model by value. `areas` is declared before the proxy so it
+ * outlives it. The QML engine receives non-owning pointers.
+ */
 struct UiModels {
     ParkingAreaListModel areas;
     ParkingAreaFilterModel filteredAreas;
@@ -163,8 +231,12 @@ struct UiModels {
     SelectionModel selection;
     StatusModel status;
 
-    UiModels()
-        : filteredAreas(areas) {}
+    /**
+     * @brief Creates the UI Models and injects their required logger.
+     * @param logger Thread-safe application logger.
+     */
+    explicit UiModels(::parkere::common::ILogger& logger)
+        : filteredAreas(areas), facilities(logger) {}
 };
 
 /**
@@ -186,20 +258,24 @@ void exposeToQml(QQmlApplicationEngine& engine, MapController& controller, UiMod
 } // namespace
 
 int main(int argc, char* argv[]) {
+    /** @policy Installs the process-wide Qt message handler defined above. */
     qInstallMessageHandler(fileMessageHandler); //route all Qt logging to parkere.log
-    qInfo() << "parkere starting";               //proves main() was reached at all
+    QtLogger logger;
+    logger.log(::parkere::common::LogLevel::Info, "parkere starting");
 
     QGuiApplication app(argc, argv);
 
     // Backend wiring and UI models; both outlive the QML engine
-    HelsinkiBackendComposition helsinkiBackend;
-    TampereBackendComposition tampereBackend;
+    HelsinkiBackendComposition helsinkiBackend(logger);
+    TampereBackendComposition tampereBackend(logger);
     parkere::backend::CityParkereAPI cityBackend(
         parkere::backend::CityParkereAPI::HelsinkiApi{helsinkiBackend.api()},
-        parkere::backend::CityParkereAPI::TampereApi{tampereBackend.api()});
-    UiModels models;
+        parkere::backend::CityParkereAPI::TampereApi{tampereBackend.api()},
+        logger);
+    UiModels models(logger);
     MapController mapController(cityBackend,
                                 cityBackend,
+                                logger,
                                 models.areas,
                                 models.facilities,
                                 models.selection,
@@ -212,8 +288,13 @@ int main(int argc, char* argv[]) {
     // Log which QML file failed instead of exiting silently with -1
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
-        [](const QUrl& url) {
-            qCritical() << "QML object creation failed for" << url;
+        [&logger](const QUrl& url) {
+            QString message;
+            QDebug output(&message);
+            output << "QML object creation failed for" << url;
+            logger.log(
+                ::parkere::common::LogLevel::Error,
+                message.toStdString());
             QCoreApplication::exit(-1);
         },
         Qt::QueuedConnection);
@@ -223,11 +304,13 @@ int main(int argc, char* argv[]) {
 
     // Start data loading from the event loop so the window is shown first; a throwing
     // adapter must not take the whole app down without a message
-    QTimer::singleShot(0, &mapController, [&mapController]() {
+    QTimer::singleShot(0, &mapController, [&mapController, &logger]() {
         try {
             mapController.start();
         } catch (const std::exception& e) {
-            qCritical() << "mapController.start() threw:" << e.what(); //shows which adapter failed
+            logger.log(
+                ::parkere::common::LogLevel::Error,
+                std::string{"mapController.start() threw: "} + e.what());
         }
     });
 

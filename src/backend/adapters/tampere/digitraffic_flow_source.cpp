@@ -29,7 +29,7 @@ DigitrafficFlowSource::DigitrafficFlowSource(IHttpClient& http)
 Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const TimeBin& bin) {
     using namespace std::chrono;
     using parkere::common::RateVehPerHour;
-    using parkere::math::traffic::DataQuality;
+    using parkere::traffic::DataQuality;
 
     if (bin.length <= seconds::zero())
         return Error{Error::Code::InvalidArgument, "Traffic bin length must be positive"};

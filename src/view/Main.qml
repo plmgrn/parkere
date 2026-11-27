@@ -220,6 +220,7 @@ ApplicationWindow {
         visible: window.selectionModel.hasSelection
                  && window.selectionModel.selectedArea.isFacility === true
         facility: window.selectionModel.selectedArea
+        facilityModel: window.facilityModel
         onCloseRequested: window.mapController.clearSelection()
     }
 

@@ -5,14 +5,16 @@
 
 #include "backend/api/parkere_api.hpp"
 
+#include "common/time_utils.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <ctime>
 #include <exception>
-#include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace parkere::backend {
@@ -58,35 +60,13 @@ double confidenceFor(::TimePoint sourceTime, ::TimePoint now) {
  * @brief Converts a system time point to the process-local calendar time.
  * @param time System-clock time point.
  * @return Local calendar representation of the time point.
+ * @note The platform conversion is owned by common/time_utils.hpp.
  */
 std::tm localCalendarTime(::TimePoint time) {
-    const std::time_t value = std::chrono::system_clock::to_time_t(time);
     std::tm local{};
-#ifdef _WIN32
-    if (localtime_s(&local, &value) != 0)
+    if (!::parkere::common::time::toLocalCalendarTime(time, local))
         throw std::runtime_error("Unable to convert time to local calendar time");
-#else
-    if (localtime_r(&value, &local) == nullptr)
-        throw std::runtime_error("Unable to convert time to local calendar time");
-#endif
     return local;
-}
-
-/**
- * @brief Converts local calendar midnight to a system time point.
- * @param localDate Local calendar date; its time-of-day fields are ignored.
- * @return System time point for local midnight.
- */
-::TimePoint localMidnight(std::tm localDate) {
-    localDate.tm_hour = 0;
-    localDate.tm_min = 0;
-    localDate.tm_sec = 0;
-    localDate.tm_isdst = -1;
-    const std::time_t value = std::mktime(&localDate);
-    if (value == static_cast<std::time_t>(-1))
-        throw std::runtime_error("Unable to determine local calendar-day boundary");
-    return std::chrono::time_point_cast<::TimePoint::duration>(
-        std::chrono::system_clock::from_time_t(value));
 }
 
 /**
@@ -98,7 +78,7 @@ std::tm localCalendarTime(::TimePoint time) {
  * @param levels Policy mapping the score to an occupancy level.
  * @return The UI estimate, or empty when the score is unavailable or invalid.
  */
-std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
+std::optional<::OccupancyEstimate> toEstimate(const ::ParkingAreaId& areaId,
                                               ::TimePoint time,
                                               ::TimePoint sourceTime,
                                               const PolygonOccupancy& polygon,
@@ -117,10 +97,12 @@ std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
 ParkereAPI::ParkereAPI(IEstimateHistoryStore& history,
                        OccupancyEstimationService& estimationService,
                        ScoreLevelPolicy levels,
+                       ::parkere::common::ILogger& logger,
                        IFacilitySource* facilities)
     : history_(history),
       estimationService_(estimationService),
       levels_(levels),
+      logger_(logger),
       facilitySource_(facilities) {}
 
 ParkereAPI::~ParkereAPI() {
@@ -149,8 +131,7 @@ std::vector<::ParkingFacility> ParkereAPI::parkingFacilities() const {
 }
 
 std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) const {
-    const TimePoint historyTime = std::chrono::time_point_cast<std::chrono::seconds>(time);
-    const auto snapshot = history_.at(historyTime);
+    const auto snapshot = history_.at(time);
 
     if (!snapshot)
         return {};//returns empy if history is empty
@@ -194,10 +175,9 @@ std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) cons
     return result;
 }
 
-std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& areaId,
+std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const ::ParkingAreaId& areaId,
                                                            ::TimePoint time) const {
-    const TimePoint historyTime = std::chrono::time_point_cast<std::chrono::seconds>(time);
-    auto snapshot = history_.at(historyTime);
+    auto snapshot = history_.at(time);
     if (!snapshot)
         snapshot = history_.latest();
     if (!snapshot)
@@ -213,17 +193,17 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
     return toEstimate(areaId, time, snapshot->bin.end(), *polygon, levels_);
 }
 
-::DailyProfile ParkereAPI::dailyProfile(const std::string& areaId, ::TimePoint date) const {
+::DailyProfile ParkereAPI::dailyProfile(const ::ParkingAreaId& areaId, ::TimePoint date) const {
     ::DailyProfile profile;
     profile.areaId = areaId;
 
     const std::tm localDate = localCalendarTime(date);
     const TimePoint historyStart = std::chrono::time_point_cast<TimePoint::duration>(
-        localMidnight(localDate));
+        ::parkere::common::time::localMidnight(localDate));
     std::tm nextLocalDate = localDate;
     ++nextLocalDate.tm_mday;
     const TimePoint historyEnd = std::chrono::time_point_cast<TimePoint::duration>(
-        localMidnight(nextLocalDate));
+        ::parkere::common::time::localMidnight(nextLocalDate));
     const auto snapshots = history_.range(historyStart, historyEnd);
 
     /**
@@ -375,7 +355,8 @@ void ParkereAPI::requestUpdate() {
 
 void ParkereAPI::addUpdateListener(UpdateListener listener) {
     if (!listener) {
-        std::cerr << "ParkereAPI: ignored an empty update listener\n";
+        logger_.log(::parkere::common::LogLevel::Warning,
+                    "ParkereAPI: ignored an empty update listener");
         return;
     }
 
@@ -393,9 +374,11 @@ void ParkereAPI::notifyListeners(const DataStatus& status) {
         try {
             listener(status);
         } catch (const std::exception& error) {
-            std::cerr << "ParkereAPI update listener threw: " << error.what() << '\n';
+            logger_.log(::parkere::common::LogLevel::Error,
+                        std::string{"ParkereAPI update listener threw: "} + error.what());
         } catch (...) {
-            std::cerr << "ParkereAPI update listener threw a non-standard exception\n";
+            logger_.log(::parkere::common::LogLevel::Error,
+                        "ParkereAPI update listener threw a non-standard exception");
         }
     }
 }

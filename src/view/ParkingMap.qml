@@ -67,27 +67,6 @@ Map {
         zoomLevel = Math.max(zoomLevel, 17)
     }
 
-    //todo: move this occupancy calculation into the math module
-    /**
-     * @brief Classifies facility occupancy from its latest report.
-     * @param spacesAvailable The reported number of available spaces.
-     * @param capacity The reported facility capacity.
-     * @param recentReport Whether the report is recent and valid.
-     * @return The occupancy level from 0 (unknown) through 3.
-     * @note Classification thresholds are 50% and 80% occupancy.
-     */
-    function facilityLevel(spacesAvailable, capacity, recentReport) {
-        if (!recentReport || capacity <= 0)
-            return 0
-
-        var occupancy = 100 * (capacity - spacesAvailable) / capacity
-        if (occupancy < 50)
-            return 1
-        if (occupancy < 80)
-            return 2
-        return 3
-    }
-
     plugin: Plugin {
         name: "osm"
 
@@ -195,9 +174,10 @@ Map {
                 if (!utilizationTime || spacesAvailable < 0 || reportedCapacity <= 0)
                     return false
                 const age = map.currentTimeMs - utilizationTime.getTime()
-                return !isNaN(age) && age >= -300000 && age <= 900000
+                return !isNaN(age)
+                       && map.facilityModel.isFacilityReportRecent(age)
             }
-            readonly property int level: map.facilityLevel(
+            readonly property int level: map.facilityModel.facilityOccupancyLevel(
                                              spacesAvailable, reportedCapacity, recentReport)
             coordinate: position
             anchorPoint.x: facilityBadge.width / 2

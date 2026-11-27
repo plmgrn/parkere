@@ -31,7 +31,7 @@ public:
     /**
      * @brief Creates a provider using the given mapper.
      * @param mapper Strategy that computes the weights.
-     * @note The mapper must outlive this provider.
+     * @policy Borrows the mapper; it must outlive this provider.
      */
     explicit WeightsProvider(ISensorPolygonMapper& mapper);
 

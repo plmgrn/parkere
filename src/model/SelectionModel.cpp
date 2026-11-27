@@ -4,6 +4,8 @@
  */
 
 #include "model/SelectionModel.h"
+#include "model/ParkingAreaListModel.h"
+#include "model/ParkingFacilityListModel.h"
 
 SelectionModel::SelectionModel(QObject* parent)
     : QObject(parent)
@@ -30,18 +32,45 @@ QDateTime SelectionModel::selectedTime() const
     return selectedTime_;
 }
 
-void SelectionModel::setSelectedArea(const QString& areaId, const QVariantMap& data)
+void SelectionModel::selectArea(const QString& areaId, const ParkingAreaListModel& areas)
 {
-    if (areaId == selectedAreaId_ && data == selectedArea_)
+    const QVariantMap data = areas.areaData(areaId);
+    if (data.isEmpty()) {
+        clearSelection();
         return;
-    selectedAreaId_ = areaId;
+    }
+    setSelection(areaId, data, SelectionKind::Area);
+}
+
+void SelectionModel::selectFacility(const QString& facilityId,
+                                    const ParkingFacilityListModel& facilities)
+{
+    const QVariantMap data = facilities.facilityData(facilityId);
+    if (data.isEmpty()) {
+        clearSelection();
+        return;
+    }
+    setSelection(facilityId, data, SelectionKind::Facility);
+}
+
+bool SelectionModel::isFacility() const
+{
+    return kind_ == SelectionKind::Facility;
+}
+
+void SelectionModel::setSelection(const QString& id, const QVariantMap& data, SelectionKind kind)
+{
+    if (id == selectedAreaId_ && data == selectedArea_ && kind == kind_)
+        return;
+    selectedAreaId_ = id;
     selectedArea_ = data;
+    kind_ = kind;
     emit selectedAreaChanged();
 }
 
 void SelectionModel::clearSelection()
 {
-    setSelectedArea(QString(), QVariantMap());
+    setSelection(QString(), QVariantMap(), SelectionKind::None);
 }
 
 void SelectionModel::setSelectedTime(const QDateTime& time)

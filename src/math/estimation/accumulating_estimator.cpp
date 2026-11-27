@@ -13,6 +13,7 @@ namespace parkere::math::estimation {
  * @param arrivals The estimated arrivals for the bin.
  * @param departures The estimated departures for the bin.
  * @return The next polygon state with the updated cumulative net flow.
+ * @policy Uses the independence assumption defined by Gaussian::add and Gaussian::subtract.
  */
 PolygonState AccumulatingEstimator::advance(
     const PolygonState& state,

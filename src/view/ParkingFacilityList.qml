@@ -71,7 +71,8 @@ Item {
                     if (!utilizationTime || spacesAvailable < 0 || reportedCapacity <= 0)
                         return false
                     const age = facilityList.currentTimeMs - utilizationTime.getTime()
-                    return !isNaN(age) && age >= -300000 && age <= 900000
+                    return !isNaN(age)
+                           && facilityList.model.isFacilityReportRecent(age)
                 }
 
                 width: facilityView.width
