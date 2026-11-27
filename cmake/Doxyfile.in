@@ -1,7 +1,7 @@
 PROJECT_NAME           = "Parkere"
 OUTPUT_DIRECTORY       = "@PROJECT_BINARY_DIR@/math-api"
 INPUT                  = "@PROJECT_SOURCE_DIR@/src"
-FILE_PATTERNS          = *.hpp *.cpp *.h
+FILE_PATTERNS          = *.hpp *.cpp *.h *.dox
 RECURSIVE              = YES
 EXCLUDE_PATTERNS       = */third_party/*
 EXTRACT_ALL            = YES
