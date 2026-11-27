@@ -202,8 +202,24 @@ lib/cmake/Qt6Positioning/
 git clone https://github.com/plmgrn/parkere.git
 cd parkere
 chmod +x scripts/setup.sh   # only needed if the script is not executable
+```
+
+**Fresh clones may contain an empty `third_party/vcpkg` directory.** The setup script treats that
+directory as an existing checkout and cannot bootstrap it. If the directory is empty, clone vcpkg
+into it before running the script:
+
+```bash
+git clone https://github.com/microsoft/vcpkg.git third_party/vcpkg
+```
+
+Then run:
+
+```bash
 ./scripts/setup.sh
 ```
+
+If the directory is not empty but `bootstrap-vcpkg.sh` is missing, see [Linux troubleshooting](#linux-1);
+do not overwrite its contents.
 
 The script looks for Qt in the standard Qt Online Installer location. If Qt is installed somewhere else,
 set `QT_DIR` to the kit directory:
@@ -396,6 +412,13 @@ detector locations. Devices without a matching location are reported.
   find "$HOME/Qt" -name Qt6Config.cmake
   ```
 * `scripts/setup.sh: Permission denied`: run `chmod +x scripts/setup.sh`.
+* `third_party/vcpkg/bootstrap-vcpkg.sh: No such file or directory`: the repository tracks
+  `third_party/vcpkg` as a Git submodule without a `.gitmodules` entry, so a fresh clone may leave
+  an empty directory there. The setup script skips cloning whenever the directory exists. From the
+  repository root, inspect it with `ls -la third_party/vcpkg`. If it is empty, run
+  `git clone https://github.com/microsoft/vcpkg.git third_party/vcpkg` and rerun `./scripts/setup.sh`
+  (with `QT_DIR` set if needed). If it is not empty, inspect or back up its contents before resolving
+  the incomplete checkout; the clone command requires an empty destination.
 
 ### All platforms
 
