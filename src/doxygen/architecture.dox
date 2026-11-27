@@ -1,0 +1,143 @@
+/**
+ * @mainpage Parkere architecture
+ *
+ * Parkere separates the Qt UI, backend integration, reusable domain values,
+ * estimation math, and infrastructure. `main.cpp` is the composition root.
+ *
+ * @dot
+ * digraph parkere_architecture {
+ *   rankdir=LR;
+ *   view -> controller;
+ *   view -> model;
+ *   controller -> model;
+ *   controller -> contract;
+ *   model -> contract;
+ *   contract -> domain;
+ *   domain -> common;
+ *   backend_api -> backend_app;
+ *   backend_api -> backend_history;
+ *   backend_api -> backend_ports;
+ *   backend_api -> contract;
+ *   backend_app -> backend_ports;
+ *   backend_app -> backend_history;
+ *   backend_app -> math;
+ *   backend_app -> domain;
+ *   backend_app -> common;
+ *   math -> domain;
+ *   math -> common;
+ *   backend_adapters -> backend_ports;
+ *   backend_adapters -> vendor;
+ *   main -> controller;
+ *   main -> backend_api;
+ *   main -> backend_adapters;
+ *   main -> http;
+ * }
+ * @enddot
+ *
+ * Dependency direction is toward stable values and interfaces. Domain and
+ * Common do not depend on UI or backend implementation. Math depends on Domain
+ * and Common, not on backend or UI. Backend application services use ports,
+ * history, Domain, Common, and Math. Adapters implement ports and isolate
+ * external systems. The composition root is the only layer that wires the UI
+ * to concrete backend implementations.
+ *
+ * The View is QML and is not included in the C++ Doxygen input. Its module
+ * group describes its architectural role; class graphs are generated for the
+ * documented C++ declarations.
+ */
+
+/** @defgroup parkere_ui UI
+ * @brief QML View, C++ Controller, and UI Models.
+ */
+
+/** @defgroup parkere_controller Controller
+ * @brief Handles UI actions and coordinates Models through the shared contract.
+ */
+
+/** @defgroup parkere_model Model
+ * @brief Exposes UI state and domain data to the View.
+ */
+
+/** @defgroup parkere_view View
+ * @brief QML presentation layer; QML files are not parsed by Doxygen.
+ */
+
+/** @defgroup parkere_contract Contract
+ * @brief Qt-free interfaces and DTOs shared by the UI and backend.
+ */
+
+/** @defgroup parkere_domain Domain
+ * @brief Shared geographic, parking, and traffic value types.
+ */
+
+/** @defgroup parkere_common Common
+ * @brief Shared standard-library utilities and policies.
+ */
+
+/** @defgroup parkere_math Math
+ * @brief Reusable geodesy and occupancy-estimation components.
+ */
+
+/** @defgroup parkere_math_geo Math Geo
+ * @brief Geographic calculations used by estimation.
+ */
+
+/** @defgroup parkere_math_stats Math Statistics
+ * @brief Statistical value types and operations.
+ */
+
+/** @defgroup parkere_math_timebase Math Timebase
+ * @brief Time-bin and day-type calculations.
+ */
+
+/** @defgroup parkere_math_traffic Math Traffic
+ * @brief Traffic observation and normalization components.
+ */
+
+/** @defgroup parkere_math_attribution Math Attribution
+ * @brief Sensor-to-parking-polygon attribution.
+ */
+
+/** @defgroup parkere_math_baseline Math Baseline
+ * @brief Resident baseline profiles.
+ */
+
+/** @defgroup parkere_math_estimation Math Estimation
+ * @brief Per-polygon state estimation.
+ */
+
+/** @defgroup parkere_math_engine Math Engine
+ * @brief Coordinates per-bin estimation steps.
+ */
+
+/** @defgroup parkere_backend Backend
+ * @brief API, application services, ports, history, and external adapters.
+ */
+
+/** @defgroup parkere_backend_api Backend API
+ * @brief Implements the UI-facing API and city selection.
+ */
+
+/** @defgroup parkere_backend_app Backend Application
+ * @brief Orchestrates data acquisition and estimation.
+ */
+
+/** @defgroup parkere_backend_history Backend History
+ * @brief Stores estimate snapshots for API queries.
+ */
+
+/** @defgroup parkere_backend_ports Backend Ports
+ * @brief Interfaces required by backend application services.
+ */
+
+/** @defgroup parkere_backend_adapters Backend Adapters
+ * @brief Implements backend ports for external data sources.
+ */
+
+/** @defgroup parkere_http HTTP
+ * @brief HTTP utilities and transport integration.
+ */
+
+/** @defgroup parkere_third_party Third-party headers
+ * @brief Bundled dependencies excluded from generated API documentation.
+ */
