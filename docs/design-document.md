@@ -353,7 +353,7 @@ During development the UI used a mock implementation with test data, so the UI c
 |---|---|
 | Tatu Paukkeri | UI (view) |
 | Atte Toivanen | UI (model, view, controller) |
-| Pietari Vähäkuopus | |
+| Pietari Vähäkuopus | HTTP and JSON library selection |
 | Otto Palmgren | Math library backend, further API testing |
 
 ### 5.2 Contributions
@@ -381,7 +381,7 @@ During development the UI used a mock implementation with test data, so the UI c
 
 **Pietari Vähäkuopus**
 - Design document: architecture chapter and diagrams
-- API layer: cpp-httplib and nlohmann/json
+- API layer: selecting and testing cpp-httplib and nlohmann/json
 
 ### 5.3 Deviations from the planned division of labour
 
@@ -390,8 +390,8 @@ During development the UI used a mock implementation with test data, so the UI c
 | Member | Tool | Used for | How the output was used |
 |---|---|---|---|
 | Atte Toivanen | Claude (Anthropic), Claude Code (Anthropic) | In the first phase, Claude was used for the initial Markdown template of this document (made the initial document headers etc) and for checking API documentation (formats, endpoints, authentication). In the second phase, Claude Code was used mainly for coding. It was given prompts about small, clearly defined parts of the application at a time, for example a single UI element, instead of larger features at once. This included ParkingTypes.h, IParkereAPI.h, MockParkereAPI, MapController and the Models, and the initial version of the UI. Claude Code was also used for the final version of this design document. The document had grown very large, and Claude Code helped remove content that was no longer needed, such as material that belonged only to the midterm submission. | All generated code and text was reviewed by me and edited where needed. |
-| Tatu Paukkeri | Figma agent, Figma Make, GitHub Copilot (Automatic model selection) | Drafting the first design of the application from the group's topic and data sources (Figma AI); creating the prototype from the design and design document (Figma AI); help with creating the UI (Copilot) | Reviewed and edited by the group |
-| Pietari Vähäkuopus | [tool / none] | | |
+| Tatu Paukkeri | Figma agent, Figma Make, GitHub Copilot (Automatic model selection) | Figma agent/make was used in drafting the first design of the application from the group's topic and data sources, and in creating the prototype from the design and design document. GitHub Copilot was used for generating code and debugging when creating the UI (view). Prompts targeted small parts/components/features of the application that were defined in the design document. | Generated code was reviewed and edited (when needed) by me/group |
+| Pietari Vähäkuopus | None | - | - |
 | Otto Palmgren | Claude, GitHub copilot (Automatic model selection) | Claude for some templating / planning API sources. Copilot for helping with demo script generation, along with default inline coding help tools | In python scripts that were used for API testing |
 ||| Template file generation, helping with API scripting ||
 
@@ -442,6 +442,5 @@ For the math library the feature implementation has proceeded incrementally, sta
 - **Occupancy estimate.** There was not enough working vehicle data, so the math library cannot calculate the estimate reliably.
 - **Changing the time.** If there is no estimate for the selected time, the latest estimate is shown.
 - **No automatic update.** The data is updated only when the application starts, the city is changed or the user clicks refresh.
-- **Unused fields.** The detail panel shows the daily outlook, traffic and precipitation fields, but they never get data.
-- **Save place.** The button does nothing.
 - **Permit.** Permit information is available only for Helsinki.
+- **Filtering.** Filtering the parking areas by payment type only works for Tampere.
