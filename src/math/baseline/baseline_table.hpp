@@ -6,8 +6,8 @@
 #pragma once
 
 #include "baseline/resident_change.hpp"
-#include "common/result.hpp"
-#include "domain/parking/parking_ids.hpp"
+#include "result.hpp"
+#include "parking/parking_ids.hpp"
 
 #include <cstddef>
 #include <map>

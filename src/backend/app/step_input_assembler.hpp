@@ -7,9 +7,9 @@
 
 #include <vector>
 
-#include "backend/common/time_types.hpp"
-#include "backend/common/traffic_types.hpp"
-#include "math/engine/step_input.hpp"
+#include "../common/time_types.hpp"
+#include "../common/traffic_types.hpp"
+#include "engine/step_input.hpp"
 
 namespace parkere::backend {
 

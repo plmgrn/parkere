@@ -1,12 +1,12 @@
-#include "controller/MapController.h"
+#include "MapController.h"
 
-#include "common/time_utils.hpp"
-#include "model/ParkingAreaListModel.h"
-#include "model/ParkingFacilityListModel.h"
-#include "model/SelectionModel.h"
-#include "model/StatusModel.h"
-#include "model/TrafficStationListModel.h"
-#include "model/MapLayersModel.h"
+#include "time_utils.hpp"
+#include "ParkingAreaListModel.h"
+#include "ParkingFacilityListModel.h"
+#include "SelectionModel.h"
+#include "StatusModel.h"
+#include "TrafficStationListModel.h"
+#include "MapLayersModel.h"
 
 #include <QDebug>
 #include <QMetaObject>

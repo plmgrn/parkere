@@ -5,8 +5,8 @@
 
 #pragma once
 
-#include "common/units.hpp"
-#include "domain/geo/geo_point.hpp"
+#include "units.hpp"
+#include "../geo/geo_point.hpp"
 
 #include <string>
 

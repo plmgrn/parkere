@@ -3,7 +3,7 @@
  * @brief Implements data-update status state.
  */
 
-#include "model/StatusModel.h"
+#include "StatusModel.h"
 
 StatusModel::StatusModel(QObject* parent)
     : QObject(parent)

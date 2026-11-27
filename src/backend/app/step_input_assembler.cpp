@@ -3,7 +3,7 @@
  * @brief Implements assembly of inputs for a math estimation step.
  */
 
-#include "backend/app/step_input_assembler.hpp"
+#include "app/step_input_assembler.hpp"
 
 #include <utility>
 

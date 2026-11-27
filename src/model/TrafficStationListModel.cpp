@@ -3,7 +3,7 @@
  * @brief Implements the traffic-station list Model.
  */
 
-#include "model/TrafficStationListModel.h"
+#include "TrafficStationListModel.h"
 
 #include <QGeoCoordinate>
 

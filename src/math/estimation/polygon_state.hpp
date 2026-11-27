@@ -6,7 +6,7 @@
 #pragma once
 
 #include "stats/gaussian.hpp"
-#include "domain/parking/parking_ids.hpp"
+#include "parking/parking_ids.hpp"
 
 namespace parkere::math::estimation {
 

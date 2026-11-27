@@ -3,7 +3,7 @@
  * @brief Implements the Fintraffic parking-facility source.
  */
 
-#include "backend/adapters/fintraffic_facility_source.hpp"
+#include "adapters/fintraffic_facility_source.hpp"
 
 #include "json.hpp"
 

@@ -3,7 +3,7 @@
  * @brief Implements the unfiltered parking-area list Model.
  */
 
-#include "model/ParkingAreaListModel.h"
+#include "ParkingAreaListModel.h"
 
 #include <QDateTime>
 #include <QGeoCoordinate>

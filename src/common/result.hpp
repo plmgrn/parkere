@@ -5,7 +5,7 @@
  * @brief Defines success-or-error result types shared by library components.
  */
 
-#include "common/error.hpp"
+#include "error.hpp"
 
 #include <optional>
 #include <utility>

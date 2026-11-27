@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "domain/traffic/data_quality.hpp"
+#include "../../domain/traffic/data_quality.hpp"
 
 namespace parkere::math::traffic {
 

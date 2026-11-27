@@ -7,9 +7,9 @@
 
 #include <vector>
 
-#include "common/logger.hpp"
-#include "backend/ports/i_http_client.hpp"
-#include "backend/ports/i_polygon_source.hpp"
+#include "logger.hpp"
+#include "ports/i_http_client.hpp"
+#include "ports/i_polygon_source.hpp"
 
 namespace parkere::backend {
 

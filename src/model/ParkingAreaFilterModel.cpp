@@ -3,9 +3,9 @@
  * @brief Implements parking-area filtering for the map and list Views.
  */
 
-#include "model/ParkingAreaFilterModel.h"
+#include "ParkingAreaFilterModel.h"
 
-#include "model/ParkingAreaListModel.h"
+#include "ParkingAreaListModel.h"
 
 #include <algorithm>
 

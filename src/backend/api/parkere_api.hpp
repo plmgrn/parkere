@@ -5,17 +5,17 @@
  * @brief Declares the real UI-facing parking API implementation.
  */
 
-#include "backend/app/score_level_policy.hpp"
-#include "backend/app/occupancy_estimation_service.hpp"
-#include "backend/history/i_estimate_history_store.hpp"
-#include "backend/ports/i_facility_source.hpp"
-#include "common/logger.hpp"
+#include "app/score_level_policy.hpp"
+#include "app/occupancy_estimation_service.hpp"
+#include "history/i_estimate_history_store.hpp"
+#include "ports/i_facility_source.hpp"
+#include "logger.hpp"
 
 #include <mutex>
 #include <thread>
 #include <vector>
 
-#include "contract/IParkereAPI.h"
+#include "IParkereAPI.h"
 
 namespace parkere::backend {
 

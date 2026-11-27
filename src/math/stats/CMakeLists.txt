@@ -1,1 +1,4 @@
-target_sources(parkere_math PRIVATE gaussian.cpp)
+add_library(parkere_math_stats STATIC gaussian.cpp)
+target_compile_features(parkere_math_stats PUBLIC cxx_std_20)
+target_include_directories(parkere_math_stats PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(parkere_math_stats PRIVATE parkere_build_options)

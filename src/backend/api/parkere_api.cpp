@@ -3,9 +3,9 @@
  * @brief Implements the UI-facing API over backend history and services.
  */
 
-#include "backend/api/parkere_api.hpp"
+#include "api/parkere_api.hpp"
 
-#include "common/time_utils.hpp"
+#include "time_utils.hpp"
 
 #include <algorithm>
 #include <array>

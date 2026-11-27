@@ -3,7 +3,7 @@
  * @brief Implements the bounded in-memory estimate history.
  */
 
-#include "backend/history/in_memory_estimate_history.hpp"
+#include "history/in_memory_estimate_history.hpp"
 
 #include <algorithm>
 #include <utility>

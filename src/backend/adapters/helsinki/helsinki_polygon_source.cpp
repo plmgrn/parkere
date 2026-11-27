@@ -3,7 +3,7 @@
  * @brief Implements the Helsinki parking-polygon source.
  */
 
-#include "backend/adapters/helsinki/helsinki_polygon_source.hpp"
+#include "adapters/helsinki/helsinki_polygon_source.hpp"
 
 #include "json.hpp"
 

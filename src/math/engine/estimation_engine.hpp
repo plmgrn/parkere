@@ -7,15 +7,15 @@
 
 #include "attribution/sensor_polygon_weights.hpp"
 #include "baseline/i_baseline_model.hpp"
-#include "common/result.hpp"
+#include "result.hpp"
 #include "engine/engine_config.hpp"
 #include "engine/imputation_policy.hpp"
 #include "engine/last_good_flow_store.hpp"
 #include "engine/step_input.hpp"
 #include "engine/step_result.hpp"
 #include "estimation/i_state_estimator.hpp"
-#include "domain/parking/parking_polygon.hpp"
-#include "traffic/rate_to_count_normalizer.hpp"
+#include "parking/parking_polygon.hpp"
+#include "../traffic/rate_to_count_normalizer.hpp"
 
 #include <memory>
 #include <vector>

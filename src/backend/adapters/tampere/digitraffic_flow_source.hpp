@@ -7,8 +7,8 @@
 
 #include <vector>
 
-#include "backend/ports/i_http_client.hpp"
-#include "backend/ports/i_flow_source.hpp"
+#include "ports/i_http_client.hpp"
+#include "ports/i_flow_source.hpp"
 
 namespace parkere::backend {
 

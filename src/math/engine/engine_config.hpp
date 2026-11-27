@@ -5,7 +5,7 @@
  * @brief Declares the engine's time-bin and daily-reset configuration.
  */
 
-#include "common/parkere_config.hpp"
+#include "parkere_config.hpp"
 
 #include <chrono>
 

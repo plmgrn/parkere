@@ -1,1 +1,4 @@
-# Header-only module.
+add_library(parkere_math_timebase INTERFACE)
+target_compile_features(parkere_math_timebase INTERFACE cxx_std_20)
+target_include_directories(parkere_math_timebase INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(parkere_math_timebase INTERFACE parkere_domain)

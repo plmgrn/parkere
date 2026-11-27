@@ -6,9 +6,9 @@
  */
 
 #include "attribution/sensor_polygon_weights.hpp"
-#include "common/result.hpp"
-#include "domain/parking/parking_polygon.hpp"
-#include "traffic/directed_sensor.hpp"
+#include "result.hpp"
+#include "parking/parking_polygon.hpp"
+#include "../traffic/directed_sensor.hpp"
 
 #include <span>
 

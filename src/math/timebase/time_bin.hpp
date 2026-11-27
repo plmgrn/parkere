@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "domain/traffic/time_bin.hpp"
+#include "../../domain/traffic/time_bin.hpp"
 
 namespace parkere::math::timebase {
 

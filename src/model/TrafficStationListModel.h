@@ -5,7 +5,7 @@
  * @brief Declares the Qt list Model for traffic stations.
  */
 
-#include "contract/ParkingTypes.h"
+#include "ParkingTypes.h"
 
 #include <QAbstractListModel>
 #include <vector>

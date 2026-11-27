@@ -8,7 +8,7 @@
 #include "estimation/provenance.hpp"
 #include "stats/gaussian.hpp"
 #include "timebase/time_bin.hpp"
-#include "domain/parking/parking_ids.hpp"
+#include "parking/parking_ids.hpp"
 
 namespace parkere::math::estimation {
 

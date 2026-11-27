@@ -1,8 +1,8 @@
 #pragma once
 
-#include "contract/IParkereAPI.h"
-#include "contract/ICitySelector.h"
-#include "common/logger.hpp"
+#include "IParkereAPI.h"
+#include "ICitySelector.h"
+#include "logger.hpp"
 
 #include <QDateTime>
 #include <QObject>

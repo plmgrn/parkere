@@ -8,8 +8,8 @@
 #include <array>
 #include <vector>
 
-#include "backend/ports/i_http_client.hpp"
-#include "backend/ports/i_sensor_catalog.hpp"
+#include "ports/i_http_client.hpp"
+#include "ports/i_sensor_catalog.hpp"
 
 namespace parkere::backend {
 

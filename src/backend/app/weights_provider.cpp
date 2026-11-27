@@ -3,7 +3,7 @@
  * @brief Implements cached sensor-to-polygon weight construction.
  */
 
-#include "backend/app/weights_provider.hpp"
+#include "app/weights_provider.hpp"
 
 #include <algorithm>
 #include <bit>

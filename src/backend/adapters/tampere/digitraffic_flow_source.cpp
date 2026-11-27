@@ -3,7 +3,7 @@
  * @brief Implements Digitraffic fixed-window flow retrieval.
  */
 
-#include "backend/adapters/tampere/digitraffic_flow_source.hpp"
+#include "adapters/tampere/digitraffic_flow_source.hpp"
 
 #include "json.hpp"
 

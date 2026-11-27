@@ -5,9 +5,9 @@
 
 #pragma once
 
-#include "common/units.hpp"
-#include "domain/traffic/data_quality.hpp"
-#include "domain/traffic/time_bin.hpp"
+#include "units.hpp"
+#include "data_quality.hpp"
+#include "time_bin.hpp"
 
 #include <string>
 

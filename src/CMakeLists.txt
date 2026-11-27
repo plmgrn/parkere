@@ -24,11 +24,8 @@ add_subdirectory(third_party)
 
 add_subdirectory(http)
 
-if(PARKERE_BUILD_MATH)
-    add_subdirectory(math)
-endif()
+add_subdirectory(math)
 
-#Needs to be last in compiling to link correctly
 add_subdirectory(backend)
 
 qt_add_executable(parkere
@@ -68,8 +65,11 @@ qt_add_executable(parkere
 target_compile_features(parkere PRIVATE cxx_std_20)
 
 target_include_directories(parkere PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/controller
+    ${CMAKE_CURRENT_SOURCE_DIR}/model
 )
+
+target_link_libraries(parkere PRIVATE parkere_build_options)
 
 qt_add_qml_module(parkere
     URI Parkere
@@ -99,6 +99,7 @@ endif()
 target_link_libraries(parkere PRIVATE
     parkere_http
     parkere_backend
+    parkere_math_engine
     parkere_contract
     Qt6::Core
     Qt6::Gui

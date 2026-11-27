@@ -5,7 +5,7 @@
  * @brief Defines parking types exposed by backend ports.
  */
 
-#include "domain/parking/parking_area_data.hpp"
+#include "parking/parking_area_data.hpp"
 
 namespace parkere::backend {
 
