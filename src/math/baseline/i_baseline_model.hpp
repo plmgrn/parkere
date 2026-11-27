@@ -5,8 +5,8 @@
 
 #pragma once
 
-#include "common/result.hpp"
-#include "domain/parking/parking_polygon.hpp"
+#include "result.hpp"
+#include "parking/parking_polygon.hpp"
 #include "stats/gaussian.hpp"
 #include "timebase/day_type.hpp"
 #include "timebase/time_bin.hpp"

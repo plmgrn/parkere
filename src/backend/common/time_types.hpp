@@ -7,8 +7,8 @@
 
 #include <chrono>
 
-#include "domain/traffic/time_bin.hpp"
-#include "math/timebase/day_type.hpp"
+#include "traffic/time_bin.hpp"
+#include "timebase/day_type.hpp"
 
 namespace parkere::backend {
 

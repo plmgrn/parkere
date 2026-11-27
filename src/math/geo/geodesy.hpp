@@ -5,8 +5,8 @@
  * @brief Declares geographic distance and bearing calculations.
  */
 
-#include "common/units.hpp"
-#include "domain/geo/geo_point.hpp"
+#include "units.hpp"
+#include "geo/geo_point.hpp"
 
 namespace parkere::math::geo {
 

@@ -7,9 +7,9 @@
 
 #include <vector>
 
-#include "backend/common/result.hpp"
-#include "backend/common/time_types.hpp"
-#include "backend/common/traffic_types.hpp"
+#include "../common/result.hpp"
+#include "../common/time_types.hpp"
+#include "../common/traffic_types.hpp"
 
 namespace parkere::backend {
 

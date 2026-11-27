@@ -16,6 +16,7 @@ add_library(parkere_http STATIC ${HTTP_SOURCES})
 
 # consumers include "httplib.h" directly, so the include dir is public
 target_include_directories(parkere_http PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(parkere_http PRIVATE parkere_build_options)
 
 target_link_libraries(parkere_http PUBLIC
     parkere_vendor_headers

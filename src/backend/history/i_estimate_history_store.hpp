@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-#include "backend/history/occupancy_snapshot.hpp"
+#include "history/occupancy_snapshot.hpp"
 
 namespace parkere::backend {
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "domain/parking/parking_polygon.hpp"
+#include "parking_polygon.hpp"
 
 #include <optional>
 #include <string>

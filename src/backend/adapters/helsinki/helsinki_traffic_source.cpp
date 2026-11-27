@@ -3,7 +3,7 @@
  * @brief Implements Helsinki traffic metadata and flow retrieval.
  */
 
-#include "backend/adapters/helsinki/helsinki_traffic_source.hpp"
+#include "adapters/helsinki/helsinki_traffic_source.hpp"
 
 #include "json.hpp"
 

@@ -5,9 +5,9 @@
 
 #pragma once
 
-#include "domain/geo/geo_point.hpp"
-#include "domain/parking/facility_ref.hpp"
-#include "domain/parking/parking_ids.hpp"
+#include "../geo/geo_point.hpp"
+#include "facility_ref.hpp"
+#include "parking_ids.hpp"
 
 #include <optional>
 #include <vector>

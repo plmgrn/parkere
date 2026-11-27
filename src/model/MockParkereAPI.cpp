@@ -5,8 +5,8 @@
 
 #include "MockParkereAPI.h"
 
-#include "common/score_level_policy.hpp"
-#include "common/time_utils.hpp"
+#include "score_level_policy.hpp"
+#include "time_utils.hpp"
 
 #include <QTimer>
 

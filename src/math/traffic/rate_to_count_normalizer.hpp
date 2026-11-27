@@ -5,10 +5,10 @@
 
 #pragma once
 
-#include "common/result.hpp"
+#include "result.hpp"
 #include "timebase/time_bin.hpp"
-#include "traffic/flow_observation.hpp"
-#include "traffic/raw_flow_observation.hpp"
+#include "flow_observation.hpp"
+#include "raw_flow_observation.hpp"
 
 #include <span>
 #include <vector>

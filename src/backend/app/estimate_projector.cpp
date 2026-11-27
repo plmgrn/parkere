@@ -3,7 +3,7 @@
  * @brief Implements conversion from math estimates to backend snapshots.
  */
 
-#include "backend/app/estimate_projector.hpp"
+#include "app/estimate_projector.hpp"
 
 #include <algorithm>
 #include <chrono>

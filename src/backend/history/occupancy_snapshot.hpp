@@ -9,8 +9,8 @@
 #include <string>
 #include <vector>
 
-#include "backend/common/time_types.hpp"
-#include "domain/parking/parking_ids.hpp"
+#include "../common/time_types.hpp"
+#include "parking/parking_ids.hpp"
 
 namespace parkere::backend {
 

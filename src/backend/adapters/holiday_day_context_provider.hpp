@@ -9,8 +9,8 @@
 #include <string>
 #include <vector>
 
-#include "backend/ports/i_day_context_provider.hpp"
-#include "backend/ports/i_http_client.hpp"
+#include "ports/i_day_context_provider.hpp"
+#include "ports/i_http_client.hpp"
 
 namespace parkere::backend {
 

@@ -3,7 +3,7 @@
  * @brief Implements map-layer visibility state.
  */
 
-#include "model/MapLayersModel.h"
+#include "MapLayersModel.h"
 
 MapLayersModel::MapLayersModel(QObject* parent)
     : QObject(parent)

@@ -7,7 +7,7 @@
 
 #include "stats/gaussian.hpp"
 #include "timebase/time_bin.hpp"
-#include "traffic/data_quality.hpp"
+#include "data_quality.hpp"
 
 #include <string>
 

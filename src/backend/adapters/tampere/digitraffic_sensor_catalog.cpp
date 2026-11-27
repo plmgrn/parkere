@@ -3,7 +3,7 @@
  * @brief Implements Digitraffic sensor metadata retrieval.
  */
 
-#include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
+#include "adapters/tampere/digitraffic_sensor_catalog.hpp"
 
 #include "json.hpp"
 

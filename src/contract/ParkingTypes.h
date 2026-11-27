@@ -5,7 +5,7 @@
  * @brief Defines Qt-free data types shared by the UI and backend contract.
  */
 
-#include "domain/parking/parking_area_data.hpp"
+#include "parking/parking_area_data.hpp"
 
 #include <chrono>
 #include <optional>

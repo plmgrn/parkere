@@ -3,9 +3,9 @@
  * @brief Implements the parking-facility list Model.
  */
 
-#include "model/ParkingFacilityListModel.h"
-#include "common/facility_occupancy_policy.hpp"
-#include "common/facility_freshness_policy.hpp"
+#include "ParkingFacilityListModel.h"
+#include "facility_occupancy_policy.hpp"
+#include "facility_freshness_policy.hpp"
 
 #include <QDebug>
 #include <QDateTime>

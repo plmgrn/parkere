@@ -9,11 +9,11 @@
 #include <string>
 #include <vector>
 
-#include "backend/common/parking_types.hpp"
-#include "backend/common/result.hpp"
-#include "backend/common/traffic_types.hpp"
-#include "math/attribution/i_sensor_polygon_mapper.hpp"
-#include "math/attribution/sensor_polygon_weights.hpp"
+#include "../common/parking_types.hpp"
+#include "../common/result.hpp"
+#include "../common/traffic_types.hpp"
+#include "attribution/i_sensor_polygon_mapper.hpp"
+#include "attribution/sensor_polygon_weights.hpp"
 
 namespace parkere::backend {
 

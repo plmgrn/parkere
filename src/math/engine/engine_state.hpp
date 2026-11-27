@@ -6,7 +6,7 @@
  */
 
 #include "estimation/polygon_state.hpp"
-#include "domain/parking/parking_polygon.hpp"
+#include "parking/parking_polygon.hpp"
 
 #include <vector>
 

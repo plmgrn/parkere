@@ -3,7 +3,7 @@
  * @brief Implements the Tampere parking-polygon source.
  */
 
-#include "backend/adapters/tampere/tampere_polygon_source.hpp"
+#include "adapters/tampere/tampere_polygon_source.hpp"
 
 #include "json.hpp"
 

@@ -5,8 +5,8 @@
  * @brief Defines traffic types exposed by backend ports.
  */
 
-#include "domain/traffic/directed_sensor.hpp"
-#include "domain/traffic/raw_flow_observation.hpp"
+#include "../../domain/traffic/directed_sensor.hpp"
+#include "../../domain/traffic/raw_flow_observation.hpp"
 
 namespace parkere::backend {
 

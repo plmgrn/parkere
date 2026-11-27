@@ -6,7 +6,7 @@
  */
 
 #include "attribution/sensor_polygon_weights.hpp"
-#include "traffic/flow_observation.hpp"
+#include "../traffic/flow_observation.hpp"
 
 #include <map>
 #include <mutex>

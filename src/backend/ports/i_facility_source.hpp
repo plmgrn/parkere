@@ -7,8 +7,8 @@
 
 #include <vector>
 
-#include "backend/common/result.hpp"
-#include "domain/parking/parking_facility_data.hpp"
+#include "../common/result.hpp"
+#include "parking/parking_facility_data.hpp"
 
 namespace parkere::backend {
 

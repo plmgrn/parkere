@@ -5,8 +5,8 @@
  * @brief Declares the Qt list Model for parking facilities.
  */
 
-#include "contract/ParkingFacility.h"
-#include "common/logger.hpp"
+#include "ParkingFacility.h"
+#include "logger.hpp"
 
 #include <QAbstractListModel>
 #include <QVariantMap>

@@ -3,7 +3,7 @@
  * @brief Implements Finnish public-holiday day classification.
  */
 
-#include "backend/adapters/holiday_day_context_provider.hpp"
+#include "adapters/holiday_day_context_provider.hpp"
 
 #include "json.hpp"
 

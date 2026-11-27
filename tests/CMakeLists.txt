@@ -19,6 +19,7 @@ add_executable(parkere_math_tests
     engine/estimation_engine_test.cpp)
 target_compile_features(parkere_math_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_math_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(parkere_math_tests PRIVATE parkere_build_options)
 target_link_libraries(parkere_math_tests PRIVATE parkere_math GTest::gtest_main)
 
 add_executable(parkere_backend_tests
@@ -30,12 +31,20 @@ target_include_directories(parkere_backend_tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/src
 )
-target_link_libraries(parkere_backend_tests PRIVATE parkere_backend GTest::gtest_main)
+target_link_libraries(parkere_backend_tests PRIVATE
+    parkere_build_options
+    parkere_backend
+    GTest::gtest_main
+)
 
 add_executable(parkere_fintraffic_tests backend/fintraffic_facility_source_test.cpp)
 target_compile_features(parkere_fintraffic_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_fintraffic_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(parkere_fintraffic_tests PRIVATE parkere_backend GTest::gtest_main)
+target_link_libraries(parkere_fintraffic_tests PRIVATE
+    parkere_build_options
+    parkere_backend
+    GTest::gtest_main
+)
 
 add_executable(parkere_ui_tests
     ui/payment_schedule_test.cpp
@@ -46,6 +55,8 @@ add_executable(parkere_ui_tests
 target_compile_features(parkere_ui_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_ui_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(parkere_ui_tests PRIVATE
+    parkere_build_options
+    parkere_contract
     parkere_domain
     Qt6::Core
     Qt6::Positioning

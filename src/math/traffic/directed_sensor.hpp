@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "domain/traffic/directed_sensor.hpp"
+#include "../../domain/traffic/directed_sensor.hpp"
 
 namespace parkere::math::traffic {
 

@@ -3,9 +3,9 @@
  * @brief Implements selected-area and selected-time state.
  */
 
-#include "model/SelectionModel.h"
-#include "model/ParkingAreaListModel.h"
-#include "model/ParkingFacilityListModel.h"
+#include "SelectionModel.h"
+#include "ParkingAreaListModel.h"
+#include "ParkingFacilityListModel.h"
 
 SelectionModel::SelectionModel(QObject* parent)
     : QObject(parent)

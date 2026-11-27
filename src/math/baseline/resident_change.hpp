@@ -7,7 +7,7 @@
 
 #include "stats/gaussian.hpp"
 #include "timebase/day_type.hpp"
-#include "domain/parking/parking_ids.hpp"
+#include "parking/parking_ids.hpp"
 
 #include <cstddef>
 

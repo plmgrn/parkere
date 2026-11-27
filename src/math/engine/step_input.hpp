@@ -7,7 +7,7 @@
 
 #include "timebase/day_type.hpp"
 #include "timebase/time_bin.hpp"
-#include "traffic/raw_flow_observation.hpp"
+#include "../traffic/raw_flow_observation.hpp"
 
 #include <vector>
 
