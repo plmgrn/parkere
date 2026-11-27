@@ -223,8 +223,6 @@ Result<std::vector<DirectedSensor>> HelsinkiTrafficSource::fetchSensors() {
 
 /**
  * @brief Fetches hourly traffic observations matching a bin's start time.
- * @param bin Requested time bin.
- * @return Matching observations, or an error for an invalid response.
  */
 Result<std::vector<RawFlowObservation>> HelsinkiTrafficSource::fetchBin(const TimeBin& bin) {
     using parkere::common::RateVehPerHour;

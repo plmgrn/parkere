@@ -254,8 +254,6 @@ std::vector<DirectedSensor> OccupancyEstimationService::sensors() const {
 
 /**
  * @brief Finds the newest bin whose end is no later than now.
- * @param now Current time used to determine the complete bin.
- * @return The newest complete bin.
  */
 TimeBin OccupancyEstimationService::latestCompleteBin(TimePoint now) const {
     using namespace std::chrono;

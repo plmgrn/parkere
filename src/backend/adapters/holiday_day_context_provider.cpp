@@ -21,8 +21,6 @@ HolidayDayContextProvider::HolidayDayContextProvider(IHttpClient& http)
 
 /**
  * @brief Resolves local day type, fetching and caching that year's Finnish holidays.
- * @param bin Time bin whose local date is classified.
- * @return Day type or an error if holiday data cannot be fetched or parsed.
  */
 Result<DayType> HolidayDayContextProvider::dayTypeFor(const TimeBin& bin) {
     using namespace std::chrono;

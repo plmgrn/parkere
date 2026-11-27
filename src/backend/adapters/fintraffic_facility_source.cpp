@@ -76,8 +76,6 @@ Result<std::vector<ParkingFacilityData>> FintrafficFacilitySource::fetchFaciliti
 
 /**
  * @brief Fetches facilities selected for one city.
- * @param selectedCity City whose hubs and facilities are returned.
- * @return Facilities with utilization data when available, or an error.
  */
 Result<std::vector<ParkingFacilityData>> FintrafficFacilitySource::fetchFacilities(City selectedCity) {
     const auto hubs = fetchCollection(http_, "hubs");

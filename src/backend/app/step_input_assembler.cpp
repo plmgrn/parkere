@@ -11,10 +11,6 @@ namespace parkere::backend {
 
 /**
  * @brief Creates the engine input without modifying or filtering observations.
- * @param observations Raw observations of the bin.
- * @param bin The time bin being processed.
- * @param dayType Local day type of the bin.
- * @return The assembled engine input.
  */
 StepInput StepInputAssembler::assemble(std::vector<RawFlowObservation> observations,
                                        const TimeBin& bin,

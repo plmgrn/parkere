@@ -38,6 +38,8 @@ public:
      * @brief Fetches general Tampere parking areas.
      * @return Parsed area data or an error for an invalid response.
      * @unverified Polygon holes and additional components are not preserved.
+     * @unverified The local ring-area and centroid calculation is not verified
+     * against the Math geometry helpers.
      */
     Result<std::vector<ParkingAreaData>> fetchAreas() override;
 

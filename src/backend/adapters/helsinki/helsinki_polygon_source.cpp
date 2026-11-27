@@ -69,7 +69,6 @@ HelsinkiPolygonSource::HelsinkiPolygonSource(
 
 /**
  * @brief Fetches and converts Helsinki parking polygons.
- * @return Parsed area data or the first transport/validation error.
  */
 Result<std::vector<ParkingAreaData>> HelsinkiPolygonSource::fetchAreas()
 {
@@ -213,11 +212,7 @@ Result<std::vector<ParkingAreaData>> HelsinkiPolygonSource::fetchAreas()
                                  std::string("Helsinki WFS field is not a string: ") + field};
                 }
             }
-            /**
-             * @brief Reads an optional WFS string property.
-             * @param field Property name.
-             * @return A non-empty string when present, otherwise empty.
-             */
+            // Reads a WFS property by field name; missing, null, and empty values return empty.
             const auto optionalString = [&properties](const char* field)
                 -> std::optional<std::string> {
                 const auto value = properties.find(field);

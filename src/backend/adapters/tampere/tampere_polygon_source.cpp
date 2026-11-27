@@ -21,7 +21,6 @@ TamperePolygonSource::TamperePolygonSource(IHttpClient& http)
 
 /**
  * @brief Fetches WFS GeoJSON and converts general parking features.
- * @return Parsed area data or the first transport/validation error.
  */
 Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
     const std::string url =
@@ -45,11 +44,7 @@ Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
         return Error{Error::Code::InvalidArgument, "Parking WFS response is not a GeoJSON FeatureCollection"};
     }
 
-    /**
-     * @brief Parses and validates a closed GeoJSON outer ring.
-     * @param ring GeoJSON ring value.
-     * @return Ring vertices without the repeated closing vertex, or an error.
-     */
+    // Parses a closed GeoJSON ring and returns vertices without its repeated closing vertex.
     const auto parseRing = [](const nlohmann::json& ring)
         -> Result<std::vector<parkere::geo::GeoPoint>> {
         if (!ring.is_array() || ring.size() < 4)
@@ -82,12 +77,7 @@ Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
         return vertices;
     };
 
-    /**
-     * @brief Computes planar shoelace area and centroid for a ring.
-     * @param vertices Ring vertices without the closing vertex.
-     * @return Absolute doubled area and centroid, or empty for invalid/zero area.
-     * @unverified Equivalence with math geo geometry is not established.
-     */
+    // Computes planar area and centroid for lon/lat vertices; invalid or zero-area rings return empty.
     const auto ringAreaAndCentroid = [](const std::vector<parkere::geo::GeoPoint>& vertices)
         -> std::optional<std::pair<double, parkere::geo::GeoPoint>> {
         double twiceArea = 0.0;
@@ -142,11 +132,7 @@ Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
                 return Error{Error::Code::InvalidArgument,
                              std::string("Parking WFS restriction is not a string: ") + field};
         }
-        /**
-         * @brief Reads an optional WFS string property.
-         * @param field Property name.
-         * @return A non-empty string when present, otherwise empty.
-         */
+        // Reads a WFS property by field name; missing or null values return empty.
         const auto optionalString = [&properties](const char* field)
             -> std::optional<std::string> {
             const auto value = properties.find(field);
@@ -251,8 +237,6 @@ Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
 
 /**
  * @brief Checks whether the WFS category is general parking.
- * @param kohteenTyyppi WFS feature type.
- * @return Whether the value is in the accepted general-parking allow-list.
  */
 bool TamperePolygonSource::isGeneralParkingType(const std::string& kohteenTyyppi) {
     return kohteenTyyppi == "pysäköintialue"
