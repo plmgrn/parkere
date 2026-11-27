@@ -1,16 +1,30 @@
-#include "backend/api/parkere_api.hpp"
-#include "backend/adapters/fintraffic_facility_source.hpp"
+/**
+ * @file parkere_api.cpp
+ * @brief Implements the UI-facing API over backend history and services.
+ */
+
+#include "api/parkere_api.hpp"
+
+#include "time_utils.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <ctime>
 #include <exception>
 #include <limits>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace parkere::backend {
 namespace {
 
-/** Converts backend estimate classes to the existing UI contract. */
+/**
+ * @brief Maps backend occupancy levels to the UI's coarser categories.
+ * @param level Backend occupancy level.
+ * @return Corresponding UI occupancy level.
+ */
 ::OccupancyLevel toUiLevel(backend::OccupancyLevel level) {
     switch (level) {
     case backend::OccupancyLevel::Unknown:
@@ -26,6 +40,12 @@ namespace {
     return ::OccupancyLevel::Unknown;
 }
 
+/**
+ * @brief Decreases confidence as the source estimate becomes older.
+ * @param sourceTime Time when the source bin ended.
+ * @param now Current system time.
+ * @return Confidence from zero to one.
+ */
 double confidenceFor(::TimePoint sourceTime, ::TimePoint now) {
     constexpr auto confidenceLifetime = std::chrono::hours{5};
     const auto age = std::max(now - sourceTime, ::TimePoint::duration::zero());
@@ -36,8 +56,29 @@ double confidenceFor(::TimePoint sourceTime, ::TimePoint now) {
     return std::clamp(1.0 - ageSeconds / lifetimeSeconds, 0.0, 1.0);
 }
 
-/** Converts a stored polygon score to the UI estimate, preserving the requested instant. */
-std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
+/**
+ * @brief Converts a system time point to the process-local calendar time.
+ * @param time System-clock time point.
+ * @return Local calendar representation of the time point.
+ * @note The platform conversion is owned by common/time_utils.hpp.
+ */
+std::tm localCalendarTime(::TimePoint time) {
+    std::tm local{};
+    if (!::parkere::common::time::toLocalCalendarTime(time, local))
+        throw std::runtime_error("Unable to convert time to local calendar time");
+    return local;
+}
+
+/**
+ * @brief Converts a stored polygon score to the UI estimate.
+ * @param areaId Parking-area identifier.
+ * @param time Requested estimate time.
+ * @param sourceTime End of the history bin used for the estimate.
+ * @param polygon Stored estimate for the polygon.
+ * @param levels Policy mapping the score to an occupancy level.
+ * @return The UI estimate, or empty when the score is unavailable or invalid.
+ */
+std::optional<::OccupancyEstimate> toEstimate(const ::ParkingAreaId& areaId,
                                               ::TimePoint time,
                                               ::TimePoint sourceTime,
                                               const PolygonOccupancy& polygon,
@@ -46,7 +87,7 @@ std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
         return std::nullopt;
 
     const int score = static_cast<int>(std::lround(*polygon.score));
-    const auto level = levels.levelFor(*polygon.score);
+    const auto level = levels.levelFor(polygon.score);
     const double confidence = confidenceFor(sourceTime, std::chrono::system_clock::now());
     return ::OccupancyEstimate{areaId, score, toUiLevel(level), time, sourceTime, confidence};
 }
@@ -56,10 +97,12 @@ std::optional<::OccupancyEstimate> toEstimate(const std::string& areaId,
 ParkereAPI::ParkereAPI(IEstimateHistoryStore& history,
                        OccupancyEstimationService& estimationService,
                        ScoreLevelPolicy levels,
-                       FintrafficFacilitySource* facilities)
+                       ::parkere::common::ILogger& logger,
+                       IFacilitySource* facilities)
     : history_(history),
       estimationService_(estimationService),
       levels_(levels),
+      logger_(logger),
       facilitySource_(facilities) {}
 
 ParkereAPI::~ParkereAPI() {
@@ -68,33 +111,35 @@ ParkereAPI::~ParkereAPI() {
 }
 
 std::vector<::ParkingArea> ParkereAPI::parkingAreas() const {
-    std::lock_guard<std::mutex> lock(areasMutex_);
+    const std::lock_guard<std::mutex> lock(areasMutex_);
 
     std::vector<::ParkingArea> areas;
-    areas.reserve(loadedPolygons_.size());
-    for (const auto& polygon : loadedPolygons_) {
+    areas.reserve(loadedAreas_.size());
+    for (const ParkingAreaData& areaData : loadedAreas_) {
         ::ParkingArea area;
-        area.name = polygon.displayName;
         area.zone.clear();
         area.paymentType = PaymentType::Unknown;
-        area.polygon = polygon;
+        area.data = areaData;
         areas.push_back(area);
     }
     return areas;
 }
 
 std::vector<::ParkingFacility> ParkereAPI::parkingFacilities() const {
-    std::lock_guard<std::mutex> lock(areasMutex_);
+    const std::lock_guard<std::mutex> lock(areasMutex_);
     return loadedFacilities_;
 }
 
 std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) const {
-    const TimePoint historyTime = std::chrono::time_point_cast<std::chrono::seconds>(time);
-    const auto snapshot = history_.at(historyTime);
+    const auto snapshot = history_.at(time);
 
     if (!snapshot)
         return {};//returns empy if history is empty
 
+    const std::vector<DirectedSensor> sensors = estimationService_.sensors();
+    /**
+     * @brief Holds a station's UI data and accumulated directional volume.
+     */
     struct StationVolume {
         ::TrafficStation station;
         double volume{0.0};
@@ -103,12 +148,12 @@ std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) cons
     std::vector<StationVolume> stations;
     for (const SensorTraffic& traffic : snapshot->traffic) {
         const auto sensor = std::find_if(
-            estimationService_.sensors().begin(),
-            estimationService_.sensors().end(),
+            sensors.begin(),
+            sensors.end(),
             [&](const DirectedSensor& item) {
                 return item.id == traffic.sensorId && item.direction == traffic.direction;
             });
-        if (sensor == estimationService_.sensors().end())
+        if (sensor == sensors.end())
             continue;
 
         auto station = std::find_if(
@@ -130,10 +175,9 @@ std::vector<::TrafficStation> ParkereAPI::trafficStations(::TimePoint time) cons
     return result;
 }
 
-std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& areaId,
+std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const ::ParkingAreaId& areaId,
                                                            ::TimePoint time) const {
-    const TimePoint historyTime = std::chrono::time_point_cast<std::chrono::seconds>(time);
-    auto snapshot = history_.at(historyTime);
+    auto snapshot = history_.at(time);
     if (!snapshot)
         snapshot = history_.latest();
     if (!snapshot)
@@ -149,39 +193,84 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
     return toEstimate(areaId, time, snapshot->bin.end(), *polygon, levels_);
 }
 
-::DailyProfile ParkereAPI::dailyProfile(const std::string& areaId, ::TimePoint date) const {
+::DailyProfile ParkereAPI::dailyProfile(const ::ParkingAreaId& areaId, ::TimePoint date) const {
     ::DailyProfile profile;
     profile.areaId = areaId;
 
-    const auto dayStart = std::chrono::floor<std::chrono::days>(date);
-    const auto nextDay = dayStart + std::chrono::days{1};
-    const TimePoint historyStart = std::chrono::time_point_cast<std::chrono::seconds>(dayStart);
-    const TimePoint historyEnd = std::chrono::time_point_cast<std::chrono::seconds>(nextDay);
+    const std::tm localDate = localCalendarTime(date);
+    const TimePoint historyStart = std::chrono::time_point_cast<TimePoint::duration>(
+        ::parkere::common::time::localMidnight(localDate));
+    std::tm nextLocalDate = localDate;
+    ++nextLocalDate.tm_mday;
+    const TimePoint historyEnd = std::chrono::time_point_cast<TimePoint::duration>(
+        ::parkere::common::time::localMidnight(nextLocalDate));
     const auto snapshots = history_.range(historyStart, historyEnd);
 
-    for (int hour = 0; hour < 24; ++hour) {
-        const auto hourStart = dayStart + std::chrono::hours{hour};
-        const auto hourEnd = hourStart + std::chrono::hours{1};
-        const auto snapshot = std::find_if(
-            snapshots.rbegin(), snapshots.rend(),
-            [&](const BinSnapshot& item) {
-                return item.bin.start < hourEnd && hourStart < item.bin.end();
-            });
+    /**
+     * @brief Accumulates one local hour's duration-weighted profile values.
+     */
+    struct HourAccumulator {
+        double sampleWeight{0.0};
+        double scoreWeight{0.0};
+        double weightedScore{0.0};
+        double trafficWeight{0.0};
+        double weightedTraffic{0.0};
+    };
+    std::array<HourAccumulator, 24> hourly;
 
-        if (snapshot == snapshots.rend())
+    for (const BinSnapshot& snapshot : snapshots) {
+        const TimePoint overlapStart = std::max(snapshot.bin.start, historyStart);
+        const TimePoint overlapEnd = std::min(snapshot.bin.end(), historyEnd);
+        if (overlapStart >= overlapEnd)
             continue;
 
+        const TimePoint midpoint = overlapStart + (overlapEnd - overlapStart) / 2;
+        const std::tm localSampleTime = localCalendarTime(midpoint);
+        if (localSampleTime.tm_year != localDate.tm_year
+            || localSampleTime.tm_yday != localDate.tm_yday
+            || localSampleTime.tm_hour < 0 || localSampleTime.tm_hour >= 24) {
+            continue;
+        }
+
         const auto polygon = std::find_if(
-            snapshot->polygons.begin(), snapshot->polygons.end(),
+            snapshot.polygons.begin(), snapshot.polygons.end(),
             [&](const PolygonOccupancy& item) { return item.polygonId == areaId; });
-        if (polygon == snapshot->polygons.end())
+        if (polygon == snapshot.polygons.end())
+            continue;
+
+        const double weight = std::chrono::duration<double>(overlapEnd - overlapStart).count();
+        HourAccumulator& accumulator =
+            hourly.at(static_cast<std::size_t>(localSampleTime.tm_hour));
+        accumulator.sampleWeight += weight;
+        if (polygon->score && std::isfinite(*polygon->score)) {
+            accumulator.weightedScore += *polygon->score * weight;
+            accumulator.scoreWeight += weight;
+        }
+        if (std::isfinite(polygon->trafficVolume)) {
+            const double boundedTrafficVolume = std::clamp(
+                polygon->trafficVolume,
+                0.0,
+                static_cast<double>(std::numeric_limits<int>::max()));
+            accumulator.weightedTraffic += boundedTrafficVolume * weight;
+            accumulator.trafficWeight += weight;
+        }
+    }
+
+    for (int hour = 0; hour < 24; ++hour) {
+        const HourAccumulator& accumulator = hourly.at(static_cast<std::size_t>(hour));
+        if (accumulator.sampleWeight <= 0.0)
             continue;
 
         ::HourlyProfilePoint point;
         point.hour = hour;
-        point.occupancyScore = polygon->score ? static_cast<int>(std::lround(*polygon->score)) : 0;
+        point.occupancyScore = accumulator.scoreWeight > 0.0
+            ? static_cast<int>(std::lround(accumulator.weightedScore / accumulator.scoreWeight))
+            : 0;
+        const double averageTraffic = accumulator.trafficWeight > 0.0
+            ? accumulator.weightedTraffic / accumulator.trafficWeight
+            : 0.0;
         const double boundedTrafficVolume = std::clamp(
-            polygon->trafficVolume, 0.0, static_cast<double>(std::numeric_limits<int>::max()));
+            averageTraffic, 0.0, static_cast<double>(std::numeric_limits<int>::max()));
         point.trafficVolume = static_cast<int>(std::lround(boundedTrafficVolume));
         point.precipitation = 0.0;
         profile.hours.push_back(point);
@@ -193,7 +282,7 @@ std::optional<::OccupancyEstimate> ParkereAPI::estimateFor(const std::string& ar
 void ParkereAPI::requestUpdate() {
     std::thread completedThread;
     {
-        std::lock_guard<std::mutex> lock(updateMutex_);
+        const std::lock_guard<std::mutex> lock(updateMutex_);
         if (updateInProgress_)
             return;
         if (updateThread_.joinable())
@@ -204,15 +293,15 @@ void ParkereAPI::requestUpdate() {
         completedThread.join();
 
     {
-        std::lock_guard<std::mutex> lock(updateMutex_);
+        const std::lock_guard<std::mutex> lock(updateMutex_);
         updateThread_ = std::thread([this]() {
             DataStatus result{false, "Estimation update failed"};
             try {
                 if (!initialized_) {
                     const Status initialization = estimationService_.initialize();
                     {
-                        std::lock_guard<std::mutex> lock(areasMutex_);
-                        loadedPolygons_ = estimationService_.polygons();
+                        const std::lock_guard<std::mutex> lock(areasMutex_);
+                        loadedAreas_ = estimationService_.areas();
                     }
                     if (!initialization.ok()) {
                         result.message = initialization.error()->message;
@@ -244,7 +333,7 @@ void ParkereAPI::requestUpdate() {
                 if (facilitySource_) {
                     const auto facilities = facilitySource_->fetchFacilities();
                     if (facilities.ok()) {
-                        std::lock_guard<std::mutex> lock(areasMutex_);
+                        const std::lock_guard<std::mutex> lock(areasMutex_);
                         loadedFacilities_ = *facilities.value();
                     } else {
                         result.ok = false;
@@ -258,25 +347,40 @@ void ParkereAPI::requestUpdate() {
             }
 
             notifyListeners(result);
-            std::lock_guard<std::mutex> lock(updateMutex_);
+            const std::lock_guard<std::mutex> lock(updateMutex_);
             updateInProgress_ = false;
         });
     }
 }
 
 void ParkereAPI::addUpdateListener(UpdateListener listener) {
-    std::lock_guard<std::mutex> lock(listenersMutex_);
+    if (!listener) {
+        logger_.log(::parkere::common::LogLevel::Warning,
+                    "ParkereAPI: ignored an empty update listener");
+        return;
+    }
+
+    const std::lock_guard<std::mutex> lock(listenersMutex_);
     listeners_.push_back(std::move(listener));
 }
 
 void ParkereAPI::notifyListeners(const DataStatus& status) {
     std::vector<UpdateListener> listeners;
     {
-        std::lock_guard<std::mutex> lock(listenersMutex_);
+        const std::lock_guard<std::mutex> lock(listenersMutex_);
         listeners = listeners_;
     }
-    for (const auto& listener : listeners)
-        listener(status);
+    for (const auto& listener : listeners) {
+        try {
+            listener(status);
+        } catch (const std::exception& error) {
+            logger_.log(::parkere::common::LogLevel::Error,
+                        std::string{"ParkereAPI update listener threw: "} + error.what());
+        } catch (...) {
+            logger_.log(::parkere::common::LogLevel::Error,
+                        "ParkereAPI update listener threw a non-standard exception");
+        }
+    }
 }
 
 } // namespace parkere::backend

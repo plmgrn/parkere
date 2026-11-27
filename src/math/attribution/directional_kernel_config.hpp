@@ -1,20 +1,26 @@
 #pragma once
 
+/**
+ * @file directional_kernel_config.hpp
+ * @brief Defines configuration values for the directional sensor influence kernel.
+ */
+
 namespace parkere::math::attribution {
 
-/** Configures the directional sensor influence kernel. 
- * The config is for estimation of traffic based on further
- * away measuring stations + other variables.
- * Intention is that this is a config that can affect what base the calculations
- * take into account. E.g. if there is an incoming traffic jam multiple blocks away, it will soon
- * affect the parking area
-*/
+/**
+ * @brief Configures distance, direction, range, threshold, and capacity influence.
+ */
 struct DirectionalKernelConfig {
-    double lengthScaleMeters = 1500.0; // distance decay length in meters
-    double angularSharpness = 2.0; // directional concentration, zero ignores direction
-    double maxRangeMeters = 5000.0; // maximum sensor-to-centroid distance in meters
-    double minRawWeight = 1e-6; // minimum raw influence retained before normalisation
-    double capacityFloor = 1.0; // minimum polygon capacity used by the kernel
+    /** @brief Distance decay length in meters; must be finite and positive. */
+    double lengthScaleMeters = 1500.0;
+    /** @brief Directional concentration; must be finite and nonnegative. */
+    double angularSharpness = 2.0;
+    /** @brief Maximum sensor-to-centroid distance in meters; must be finite and positive. */
+    double maxRangeMeters = 5000.0;
+    /** @brief Minimum raw influence retained before normalization; must be finite and nonnegative. */
+    double minRawWeight = 1e-6;
+    /** @brief Minimum polygon capacity used by the kernel; must be finite and positive. */
+    double capacityFloor = 1.0;
 };
 
 }  // namespace parkere::math::attribution

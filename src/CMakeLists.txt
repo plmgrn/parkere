@@ -13,26 +13,39 @@ qt_standard_project_setup()
 qt_policy(SET QTP0001 NEW)   # QML resources under :/qt/qml/ (check your QML-loading code first)
 qt_policy(SET QTP0004 NEW)   # qmldir files for QML subdirectories
 
-#TODO subdirectory / component handling more cleanly
+# Shared targets are configured before the components that consume them.
+add_subdirectory(common)
+
 add_subdirectory(domain)
 
-add_subdirectory(api)
+add_subdirectory(contract)
 
-if(PARKERE_BUILD_MATH)
-    add_subdirectory(math)
-endif()
+add_subdirectory(third_party)
 
-#Needs to be last in compiling to link correctly
+add_subdirectory(http)
+
+add_subdirectory(math)
+
 add_subdirectory(backend)
 
 qt_add_executable(parkere
     main.cpp
-    model/ParkingTypes.h
-    model/ParkingFacility.h
-    model/IParkereAPI.h
-    model/ICitySelector.h
-    model/MockParkereAPI.h
-    model/MockParkereAPI.cpp
+    common/score_level_policy.hpp
+    common/facility_occupancy_policy.hpp
+    common/facility_freshness_policy.hpp
+    common/time_utils.hpp
+    domain/traffic/data_quality.hpp
+    domain/traffic/directed_sensor.hpp
+    domain/traffic/raw_flow_observation.hpp
+    domain/traffic/time_bin.hpp
+    contract/ParkingTypes.h
+    domain/parking/parking_area_data.hpp
+    domain/parking/parking_facility_data.hpp
+    contract/ParkingFacility.h
+    contract/IParkereAPI.h
+    contract/ICitySelector.h
+    model/ParkingAreaFilterModel.h
+    model/ParkingAreaFilterModel.cpp
     model/ParkingAreaListModel.h
     model/ParkingAreaListModel.cpp
     model/ParkingFacilityListModel.h
@@ -52,8 +65,11 @@ qt_add_executable(parkere
 target_compile_features(parkere PRIVATE cxx_std_20)
 
 target_include_directories(parkere PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/controller
+    ${CMAKE_CURRENT_SOURCE_DIR}/model
 )
+
+target_link_libraries(parkere PRIVATE parkere_build_options)
 
 qt_add_qml_module(parkere
     URI Parkere
@@ -81,8 +97,10 @@ else()
 endif()
 
 target_link_libraries(parkere PRIVATE
-    parkere_api
+    parkere_http
     parkere_backend
+    parkere_math_engine
+    parkere_contract
     Qt6::Core
     Qt6::Gui
     Qt6::Qml

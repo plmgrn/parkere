@@ -1,30 +1,38 @@
+/**
+ * @file i_baseline_model.hpp
+ * @brief Declares the baseline model interface.
+ */
+
 #pragma once
 
-#include "common/result.hpp"
-#include "domain/parking/parking_polygon.hpp"
+#include "result.hpp"
+#include "parking/parking_polygon.hpp"
 #include "stats/gaussian.hpp"
 #include "timebase/day_type.hpp"
 #include "timebase/time_bin.hpp"
 
 namespace parkere::math::baseline {
 
-/** Supplies resident-related occupancy change for a polygon and time bin. */
+/** @brief Supplies resident-related occupancy change for a polygon and time bin. */
 class IBaselineModel {
 public:
-    /** Supports polymorphic destruction through the interface. */
+    /** @brief Supports polymorphic destruction through the interface. */
     virtual ~IBaselineModel() = default;
 
-    /** Prevents copying an interface value. */
+    /** @brief Prevents copying an interface value. */
     IBaselineModel(const IBaselineModel&) = delete;
-    /** Prevents copy assignment of an interface value. */
+    /** @brief Prevents copy assignment of an interface value. */
     IBaselineModel& operator=(const IBaselineModel&) = delete;
+    IBaselineModel(IBaselineModel&&) = delete;
+    IBaselineModel& operator=(IBaselineModel&&) = delete;
 
     /**
-     * Returns the resident change or reports unavailable baseline data.
+     * @brief Returns resident-related occupancy change for a polygon and time bin.
      * @param polygon The parking polygon being estimated.
      * @param bin The time interval being estimated.
      * @param dayType The profile day type.
-     * @return The resident-change Gaussian or an error.
+     * @return The resident-change Gaussian or an error for invalid or unavailable
+     *         data. ProfileBaselineModel represents a missing profile entry as zero.
      */
     [[nodiscard]] virtual common::Result<stats::Gaussian> residentChange(
         const parkere::parking::ParkingPolygon& polygon,
@@ -32,7 +40,7 @@ public:
         timebase::DayType dayType) const = 0;
 
 protected:
-    /** Creates a baseline-model interface. */
+    /** @brief Creates a baseline-model interface. */
     IBaselineModel() = default;
 };
 

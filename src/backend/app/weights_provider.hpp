@@ -1,12 +1,24 @@
 #pragma once
 
+/**
+ * @file weights_provider.hpp
+ * @brief Declares cached sensor-to-polygon weight construction.
+ */
+
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "backend/common/existing_types.hpp"
+#include "../common/parking_types.hpp"
+#include "../common/result.hpp"
+#include "../common/traffic_types.hpp"
+#include "attribution/i_sensor_polygon_mapper.hpp"
+#include "attribution/sensor_polygon_weights.hpp"
 
 namespace parkere::backend {
+
+using ::parkere::math::attribution::ISensorPolygonMapper;
+using ::parkere::math::attribution::SensorPolygonWeights;
 
 /**
  * @brief Builds and caches SensorPolygonWeights.
@@ -16,17 +28,29 @@ namespace parkere::backend {
  */
 class WeightsProvider {
 public:
-    /** @param mapper strategy that computes the weights, injected so it can be swapped or faked */
+    /**
+     * @brief Creates a provider using the given mapper.
+     * @param mapper Strategy that computes the weights.
+     * @policy Borrows the mapper; it must outlive this provider.
+     */
     explicit WeightsProvider(ISensorPolygonMapper& mapper);
 
     /**
-     * @return cached weights if the topology is unchanged, freshly mapped weights otherwise.
+     * @brief Gets cached weights or builds them for the supplied topology.
+     * @param sensors Directed sensors used by the mapper.
+     * @param polygons Parking polygons used by the mapper.
+     * @return Cached weights for unchanged inputs, or newly mapped weights.
      */
     Result<SensorPolygonWeights> weightsFor(const std::vector<DirectedSensor>& sensors,
                                             const std::vector<ParkingPolygon>& polygons);
 
 private:
-    /** @brief Cheap fingerprint of the topology used to detect changes. */
+    /**
+     * @brief Creates a fingerprint of all mapper inputs.
+     * @param sensors Directed sensors, treated as an order-independent set.
+     * @param polygons Parking polygons, whose order is significant.
+     * @return An exact serialized key for the supplied topology.
+     */
     static std::string topologyKey(const std::vector<DirectedSensor>& sensors,
                                    const std::vector<ParkingPolygon>& polygons);
 

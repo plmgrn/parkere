@@ -19,6 +19,7 @@ add_executable(parkere_math_tests
     engine/estimation_engine_test.cpp)
 target_compile_features(parkere_math_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_math_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(parkere_math_tests PRIVATE parkere_build_options)
 target_link_libraries(parkere_math_tests PRIVATE parkere_math GTest::gtest_main)
 
 add_executable(parkere_backend_tests
@@ -26,21 +27,36 @@ add_executable(parkere_backend_tests
     backend/helsinki_polygon_source_test.cpp
     backend/helsinki_traffic_source_test.cpp)
 target_compile_features(parkere_backend_tests PRIVATE cxx_std_20)
-target_include_directories(parkere_backend_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(parkere_backend_tests PRIVATE parkere_backend GTest::gtest_main)
+target_include_directories(parkere_backend_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/src
+)
+target_link_libraries(parkere_backend_tests PRIVATE
+    parkere_build_options
+    parkere_backend
+    GTest::gtest_main
+)
 
 add_executable(parkere_fintraffic_tests backend/fintraffic_facility_source_test.cpp)
 target_compile_features(parkere_fintraffic_tests PRIVATE cxx_std_20)
-target_link_libraries(parkere_fintraffic_tests PRIVATE parkere_backend GTest::gtest_main)
+target_include_directories(parkere_fintraffic_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(parkere_fintraffic_tests PRIVATE
+    parkere_build_options
+    parkere_backend
+    GTest::gtest_main
+)
 
 add_executable(parkere_ui_tests
     ui/payment_schedule_test.cpp
     ui/parking_facility_model_test.cpp
     ${PROJECT_SOURCE_DIR}/src/model/ParkingFacilityListModel.cpp
-    ${PROJECT_SOURCE_DIR}/src/model/ParkingAreaListModel.cpp)
+    ${PROJECT_SOURCE_DIR}/src/model/ParkingAreaListModel.cpp
+    ${PROJECT_SOURCE_DIR}/src/model/SelectionModel.cpp)
 target_compile_features(parkere_ui_tests PRIVATE cxx_std_20)
 target_include_directories(parkere_ui_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(parkere_ui_tests PRIVATE
+    parkere_build_options
+    parkere_contract
     parkere_domain
     Qt6::Core
     Qt6::Positioning

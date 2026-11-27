@@ -7,6 +7,14 @@ Item {
     property var model
     property string selectedFacilityId: ""
     signal facilitySelected(string facilityId, var coordinate)
+    property double currentTimeMs: Date.now()
+
+    Timer {
+        interval: 60000
+        repeat: true
+        running: facilityList.visible
+        onTriggered: facilityList.currentTimeMs = Date.now()
+    }
 
     Column {
         anchors.fill: parent
@@ -62,8 +70,9 @@ Item {
                 readonly property bool recentReport: {
                     if (!utilizationTime || spacesAvailable < 0 || reportedCapacity <= 0)
                         return false
-                    const age = Date.now() - utilizationTime.getTime()
-                    return !isNaN(age) && age >= -300000 && age <= 900000
+                    const age = facilityList.currentTimeMs - utilizationTime.getTime()
+                    return !isNaN(age)
+                           && facilityList.model.isFacilityReportRecent(age)
                 }
 
                 width: facilityView.width

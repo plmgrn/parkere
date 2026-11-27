@@ -1,10 +1,16 @@
-#include "backend/adapters/tampere/digitraffic_sensor_catalog.hpp"
+/**
+ * @file digitraffic_sensor_catalog.cpp
+ * @brief Implements Digitraffic sensor metadata retrieval.
+ */
 
-#include "api/json.hpp"
+#include "adapters/tampere/digitraffic_sensor_catalog.hpp"
+
+#include "json.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -17,11 +23,14 @@ DigitrafficSensorCatalog::DigitrafficSensorCatalog(IHttpClient& http,
                                                    double maxDistanceKm)
     : http_(http), bbox_(bboxLonLat), maxDistanceKm_(maxDistanceKm) {}
 
-/** Fetches station locations and direction constants, retaining nearby gathering stations. */
+/**
+ * @brief Fetches station locations and direction constants within the configured area.
+ * @return Directed sensors, or an error for invalid parameters or response data.
+ */
 Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
     if (!std::isfinite(maxDistanceKm_) || maxDistanceKm_ < 0.0)
         return Error{Error::Code::InvalidArgument, "Maximum sensor distance must be finite and non-negative"};
-    for (double coordinate : bbox_) {
+    for (const double coordinate : bbox_) {
         if (!std::isfinite(coordinate))
             return Error{Error::Code::InvalidArgument, "Sensor bounding box must be finite"};
     }
@@ -57,6 +66,7 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         return Error{Error::Code::InvalidArgument, "Digitraffic constants response has no station list"};
     }
 
+    // Converts a string or integer JSON ID to text; unsupported JSON types return empty.
     const auto stationId = [](const nlohmann::json& value) -> std::optional<std::string> {
         if (value.is_string())
             return value.get<std::string>();
@@ -91,9 +101,10 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         }
     }
 
+    // Measures distance in kilometres from lon/lat degrees to the nearest bbox point.
     const auto distanceToBoundingBoxKm = [this](double lon, double lat) {
         constexpr double earthRadiusKm = 6371.0;
-        constexpr double degreesToRadians = 3.14159265358979323846 / 180.0;
+        constexpr double degreesToRadians = std::numbers::pi / 180.0;
         const double nearestLon = std::clamp(lon, bbox_[0], bbox_[2]);
         const double nearestLat = std::clamp(lat, bbox_[1], bbox_[3]);
         const double lat1 = lat * degreesToRadians;
@@ -144,8 +155,8 @@ Result<std::vector<DirectedSensor>> DigitrafficSensorCatalog::fetchSensors() {
         // The math demo treats direction 2 as opposite direction 1 along Tien_suunta.
         const double reverseHeading =
             std::isfinite(baseHeading) ? std::fmod(baseHeading + 180.0, 360.0) : unknownHeading;
-        sensors.push_back({*id, 1, {lon, lat}, parkere::math::common::Degrees{baseHeading}});
-        sensors.push_back({*id, 2, {lon, lat}, parkere::math::common::Degrees{reverseHeading}});
+        sensors.push_back({*id, 1, {lon, lat}, parkere::common::Degrees{baseHeading}});
+        sensors.push_back({*id, 2, {lon, lat}, parkere::common::Degrees{reverseHeading}});
     }
 
     return sensors;

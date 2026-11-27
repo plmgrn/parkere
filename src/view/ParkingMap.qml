@@ -33,6 +33,11 @@ Map {
         onTriggered: map.currentTimeMs = Date.now()
     }
 
+    /**
+     * @brief Gets the display color for an occupancy level.
+     * @param level The occupancy-level value.
+     * @return The corresponding color.
+     */
     function areaColor(level) {
         switch (level) {
         case 1:
@@ -46,6 +51,12 @@ Map {
         }
     }
 
+    /**
+     * @brief Gets the fill color for a selected or unselected area.
+     * @param level The occupancy-level value.
+     * @param selected Whether the area is selected.
+     * @return A lightened occupancy color.
+     */
     function areaFillColor(level, selected) {
         var color = areaColor(level)
         return selected ? Qt.lighter(color, 1.15) : Qt.lighter(color, 1.7)
@@ -54,18 +65,6 @@ Map {
     function focusOnCoordinate(coordinate) {
         focusedCenter = coordinate
         zoomLevel = Math.max(zoomLevel, 17)
-    }
-
-    function facilityLevel(spacesAvailable, capacity, recentReport) {
-        if (!recentReport || capacity <= 0)
-            return 0
-
-        var occupancy = 100 * (capacity - spacesAvailable) / capacity
-        if (occupancy < 50)
-            return 1
-        if (occupancy < 80)
-            return 2
-        return 3
     }
 
     plugin: Plugin {
@@ -91,6 +90,12 @@ Map {
     center: map.focusedCenter
     zoomLevel: 14
 
+    /**
+     * @brief Changes zoom while keeping the map coordinate under a point fixed.
+     * @param newZoomLevel The requested map zoom level.
+     * @param position The viewport position to keep aligned.
+     * @return Nothing.
+     */
     function setZoomAt(newZoomLevel, position) {
         const coordinate = map.toCoordinate(position, false)
         map.zoomLevel = Math.max(map.minimumZoomLevel,
@@ -169,9 +174,10 @@ Map {
                 if (!utilizationTime || spacesAvailable < 0 || reportedCapacity <= 0)
                     return false
                 const age = map.currentTimeMs - utilizationTime.getTime()
-                return !isNaN(age) && age >= -300000 && age <= 900000
+                return !isNaN(age)
+                       && map.facilityModel.isFacilityReportRecent(age)
             }
-            readonly property int level: map.facilityLevel(
+            readonly property int level: map.facilityModel.facilityOccupancyLevel(
                                              spacesAvailable, reportedCapacity, recentReport)
             coordinate: position
             anchorPoint.x: facilityBadge.width / 2

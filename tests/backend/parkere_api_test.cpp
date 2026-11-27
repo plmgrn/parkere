@@ -1,3 +1,4 @@
+#include "backend/api/city_parkere_api.hpp"
 #include "backend/api/parkere_api.hpp"
 #include "backend/app/estimate_projector.hpp"
 #include "backend/app/occupancy_estimation_service.hpp"
@@ -15,6 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -28,12 +30,87 @@ namespace {
 
 using namespace std::chrono;
 
+static_assert(std::is_constructible_v<CityParkereAPI,
+    CityParkereAPI::HelsinkiApi, CityParkereAPI::TampereApi>);
+static_assert(!std::is_constructible_v<CityParkereAPI,
+    CityParkereAPI::TampereApi, CityParkereAPI::HelsinkiApi>);
+static_assert(!std::is_convertible_v<IParkereAPI&, CityParkereAPI::HelsinkiApi>);
+static_assert(!std::is_convertible_v<IParkereAPI&, CityParkereAPI::TampereApi>);
+
+class TestCityApi final : public IParkereAPI {
+public:
+    explicit TestCityApi(std::string city) : city_(std::move(city)) {}
+
+    std::vector<ParkingArea> parkingAreas() const override { return {}; }
+    std::vector<ParkingFacility> parkingFacilities() const override { return {}; }
+    std::vector<TrafficStation> trafficStations(::TimePoint) const override {
+        return {{city_, {}, {}, 0}};
+    }
+    std::optional<OccupancyEstimate> estimateFor(const std::string&, ::TimePoint) const override {
+        return std::nullopt;
+    }
+    DailyProfile dailyProfile(const std::string&, ::TimePoint) const override { return {}; }
+    void requestUpdate() override { listener_({true, city_, true}); }
+    void addUpdateListener(UpdateListener listener) override { listener_ = std::move(listener); }
+
+private:
+    std::string city_;
+    UpdateListener listener_;
+};
+
+TEST(CityParkereAPI, routesDataAndUpdatesToSelectedCity) {
+    TestCityApi helsinki{"Helsinki"};
+    TestCityApi tampere{"Tampere"};
+    CityParkereAPI api{CityParkereAPI::HelsinkiApi{helsinki},
+                       CityParkereAPI::TampereApi{tampere}};
+    std::string updatedCity;
+    api.addUpdateListener([&](const DataStatus& status) { updatedCity = status.message; });
+
+    const auto helsinkiStations = api.trafficStations({});
+    ASSERT_EQ(helsinkiStations.size(), 1U);
+    EXPECT_EQ(helsinkiStations.front().id, "Helsinki");
+    api.requestUpdate();
+    EXPECT_EQ(updatedCity, "Helsinki");
+
+    api.setCity(City::Tampere);
+    const auto tampereStations = api.trafficStations({});
+    ASSERT_EQ(tampereStations.size(), 1U);
+    EXPECT_EQ(tampereStations.front().id, "Tampere");
+    api.requestUpdate();
+    EXPECT_EQ(updatedCity, "Tampere");
+
+    api.setCity(City::Helsinki);
+    api.requestUpdate();
+    EXPECT_EQ(updatedCity, "Helsinki");
+}
+
+TEST(CityParkereAPI, ignoresUpdatesFromInactiveCity) {
+    TestCityApi helsinki{"Helsinki"};
+    TestCityApi tampere{"Tampere"};
+    CityParkereAPI api{CityParkereAPI::HelsinkiApi{helsinki},
+                       CityParkereAPI::TampereApi{tampere}};
+    std::string updatedCity;
+    api.addUpdateListener([&](const DataStatus& status) { updatedCity = status.message; });
+
+    api.setCity(City::Tampere);
+    helsinki.requestUpdate();
+    EXPECT_TRUE(updatedCity.empty());
+    tampere.requestUpdate();
+    EXPECT_EQ(updatedCity, "Tampere");
+}
+
 class TestPolygonSource final : public IPolygonSource {
 public:
-    Result<std::vector<ParkingPolygon>> fetchPolygons() override {
+    Result<std::vector<ParkingAreaData>> fetchAreas() override {
         if (fail)
             return Error{Error::Code::MissingData, "test polygon source failure"};
-        return std::vector<ParkingPolygon>{{"area-1", {23.76, 61.50}, 100.0, {}, {}}};
+        ParkingAreaData area;
+        area.name = "Area 1";
+        area.polygon = {"area-1", {23.76, 61.50}, 100.0, {}, {}};
+        parkere::parking::ParkingRestrictions restrictions;
+        restrictions.paidWeekdays = "8-18";
+        area.restrictions = std::move(restrictions);
+        return std::vector<ParkingAreaData>{std::move(area)};
     }
 
     bool fail{false};
@@ -45,9 +122,9 @@ public:
         if (fail)
             return Error{Error::Code::MissingData, "test sensor catalog failure"};
         return std::vector<DirectedSensor>{
-            {"sensor-1", 1, {23.755, 61.50}, parkere::math::common::Degrees{0.0}},
-            {"sensor-1", 2, {23.755, 61.50}, parkere::math::common::Degrees{180.0}},
-            {"sensor-2", 1, {23.765, 61.50}, parkere::math::common::Degrees{0.0}}};
+            {"sensor-1", 1, {23.755, 61.50}, parkere::common::Degrees{0.0}},
+            {"sensor-1", 2, {23.755, 61.50}, parkere::common::Degrees{180.0}},
+            {"sensor-2", 1, {23.765, 61.50}, parkere::common::Degrees{0.0}}};
     }
 
     bool fail{false};
@@ -57,11 +134,11 @@ class TestFlowSource final : public IFlowSource {
 public:
     Result<std::vector<RawFlowObservation>> fetchBin(const TimeBin& bin) override {
         return std::vector<RawFlowObservation>{
-            {"sensor-1", 1, bin, parkere::math::common::RateVehPerHour{20.0},
+            {"sensor-1", 1, bin, parkere::common::RateVehPerHour{20.0},
              parkere::math::traffic::DataQuality::Ok},
-            {"sensor-1", 2, bin, parkere::math::common::RateVehPerHour{30.0},
+            {"sensor-1", 2, bin, parkere::common::RateVehPerHour{30.0},
              parkere::math::traffic::DataQuality::Ok},
-            {"sensor-2", 1, bin, parkere::math::common::RateVehPerHour{900.0},
+            {"sensor-2", 1, bin, parkere::common::RateVehPerHour{900.0},
              parkere::math::traffic::DataQuality::Faulty}};
     }
 };
@@ -96,9 +173,29 @@ struct TestApplication {
         StepInputAssembler{},
         EstimateProjector{},
         history,
-        EngineConfig{minutes{5}, hours{4}}};
+        parkere::math::engine::EngineConfig{minutes{5}, hours{4}}};
     ParkereAPI api{history, service, ScoreLevelPolicy{}};
 };
+
+TEST(ParkereAPI, preservesSubsecondHistoryLookupBeforeEpoch) {
+    TestApplication application;
+    application.history.append({{sys_seconds{seconds{-1}}, seconds{1}},
+                                {{"area-1", 25.0, false, 0.0}}, {}});
+    application.history.append({{sys_seconds{seconds{0}}, seconds{1}},
+                                {{"area-1", 75.0, false, 0.0}}, {}});
+
+    const ::TimePoint time{milliseconds{-500}};
+    const auto estimate = application.api.estimateFor("area-1", time);
+    ASSERT_TRUE(estimate);
+    EXPECT_EQ(estimate->score, 25);
+    ASSERT_TRUE(estimate->sourceTime);
+    EXPECT_EQ(*estimate->sourceTime, sys_seconds{seconds{0}});
+
+    const auto snapshots = application.history.range(
+        ::TimePoint{milliseconds{-500}}, ::TimePoint{milliseconds{0}});
+    ASSERT_EQ(snapshots.size(), 1U);
+    EXPECT_EQ(snapshots.front().bin.start, sys_seconds{seconds{-1}});
+}
 
 DataStatus awaitUpdate(ParkereAPI& api) {
     struct WaitState {
@@ -146,7 +243,10 @@ TEST(ParkereAPI, servesLoadedAreasWhenSensorCatalogFails) {
     EXPECT_NE(status.message.find("test sensor catalog failure"), std::string::npos);
     const auto areas = application.api.parkingAreas();
     ASSERT_EQ(areas.size(), 1U);
-    EXPECT_EQ(areas.front().polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.name, "Area 1");
+    ASSERT_TRUE(areas.front().data.restrictions);
+    EXPECT_EQ(areas.front().data.restrictions->paidWeekdays, "8-18");
 }
 
 TEST(ParkereAPI, initializesEstimationAndServesLoadedAreas) {
@@ -157,7 +257,8 @@ TEST(ParkereAPI, initializesEstimationAndServesLoadedAreas) {
     ASSERT_TRUE(status.ok) << status.message;
     const auto areas = application.api.parkingAreas();
     ASSERT_EQ(areas.size(), 1U);
-    EXPECT_EQ(areas.front().polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.polygon.id, "area-1");
+    EXPECT_EQ(areas.front().data.name, "Area 1");
 
     const auto latest = application.history.latest();
     ASSERT_TRUE(latest.has_value());

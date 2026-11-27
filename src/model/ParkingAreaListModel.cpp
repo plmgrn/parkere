@@ -1,4 +1,9 @@
-#include "model/ParkingAreaListModel.h"
+/**
+ * @file ParkingAreaListModel.cpp
+ * @brief Implements the unfiltered parking-area list Model.
+ */
+
+#include "ParkingAreaListModel.h"
 
 #include <QDateTime>
 #include <QGeoCoordinate>
@@ -10,31 +15,52 @@
 #include <chrono>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <optional>
-#include <unordered_map>
 
 namespace {
 
+/**
+ * @brief Stores the inclusive start and exclusive end of a daily time range.
+ */
 struct TimeRange {
     int startMinute;
     int endMinute;
 };
 
+/**
+ * @brief Stores parsed schedule ranges and whether the source was understood.
+ */
 struct ParsedSchedule {
     bool known{true};
     std::vector<TimeRange> ranges;
 };
 
+/**
+ * @brief Converts a domain point into a Qt coordinate.
+ * @param point The longitude/latitude point.
+ * @return The corresponding Qt coordinate.
+ */
 QGeoCoordinate toGeoCoordinate(const parkere::geo::GeoPoint& point)
 {
     return QGeoCoordinate(point.lat, point.lon);
 }
 
+/**
+ * @brief Checks whether an optional schedule contains non-whitespace text.
+ * @param value The optional schedule.
+ * @return True when it contains a nonempty value.
+ */
 bool hasScheduleValue(const std::optional<std::string>& value)
 {
     return value && !QString::fromStdString(*value).trimmed().isEmpty();
 }
 
+/**
+ * @brief Parses a clock time expressed with a dot separator.
+ * @param value The clock-time text.
+ * @return Minutes from midnight, or an empty optional if invalid.
+ */
 std::optional<int> parseClockTime(const QString& value)
 {
     const QStringList parts = value.split('.');
@@ -62,10 +88,15 @@ std::optional<int> parseClockTime(const QString& value)
     return hour * 60 + minute;
 }
 
+/**
+ * @brief Parses one payment schedule value.
+ * @param value The optional source schedule.
+ * @return Its ranges and whether the source value was understood.
+ */
 ParsedSchedule parseSchedule(const std::optional<std::string>& value)
 {
     ParsedSchedule parsed;
-    if (!hasScheduleValue(value))
+    if (!value || !hasScheduleValue(value))
         return parsed;
 
     const QString text = QString::fromStdString(*value).trimmed();
@@ -105,6 +136,13 @@ ParsedSchedule parseSchedule(const std::optional<std::string>& value)
     return parsed;
 }
 
+/**
+ * @brief Selects a payment schedule for a weekday.
+ * @param restrictions The area's payment restrictions.
+ * @param paid True for the paid schedule, false for the parking-disc schedule.
+ * @param dayOfWeek The local weekday from 1 to 7.
+ * @return The corresponding optional schedule.
+ */
 const std::optional<std::string>& scheduleForDay(
     const parkere::parking::ParkingRestrictions& restrictions,
     bool paid,
@@ -124,6 +162,12 @@ const std::optional<std::string>& scheduleForDay(
     return restrictions.parkingDiscWeekdays;
 }
 
+/**
+ * @brief Checks whether any schedule exists for one payment type.
+ * @param restrictions The area's payment restrictions.
+ * @param paid True for paid schedules, false for parking-disc schedules.
+ * @return True when at least one schedule has a value.
+ */
 bool hasAnyScheduleFor(const parkere::parking::ParkingRestrictions& restrictions, bool paid)
 {
     if (paid) {
@@ -136,12 +180,22 @@ bool hasAnyScheduleFor(const parkere::parking::ParkingRestrictions& restrictions
         || hasScheduleValue(restrictions.parkingDiscSunday);
 }
 
+/**
+ * @brief Represents whether a payment rule is active or could not be resolved.
+ */
 enum class RuleActivity {
     Inactive,
     Active,
     Unknown
 };
 
+/**
+ * @brief Determines schedule activity, including ranges spanning midnight.
+ * @param todayValue The current weekday's schedule.
+ * @param yesterdayValue The previous weekday's schedule.
+ * @param minuteOfDay The local minute from midnight.
+ * @return The rule activity.
+ */
 RuleActivity scheduleActivity(const std::optional<std::string>& todayValue,
                               const std::optional<std::string>& yesterdayValue,
                               int minuteOfDay)
@@ -168,6 +222,13 @@ RuleActivity scheduleActivity(const std::optional<std::string>& todayValue,
     return RuleActivity::Inactive;
 }
 
+/**
+ * @brief Resolves whether one payment rule applies at a selected time.
+ * @param restrictions The area's payment restrictions.
+ * @param paid True for the paid rule, false for the parking-disc rule.
+ * @param selectedTime The selected date and time.
+ * @return The rule activity.
+ */
 RuleActivity paymentRuleActivity(const parkere::parking::ParkingRestrictions& restrictions,
                                  bool paid,
                                  const QDateTime& selectedTime)
@@ -180,6 +241,11 @@ RuleActivity paymentRuleActivity(const parkere::parking::ParkingRestrictions& re
                             localTime.time().hour() * 60 + localTime.time().minute());
 }
 
+/**
+ * @brief Formats the available payment schedules for display.
+ * @param restrictions The area's payment restrictions.
+ * @return A human-readable schedule summary.
+ */
 QString scheduleSummary(const parkere::parking::ParkingRestrictions& restrictions)
 {
     QStringList lines;
@@ -224,6 +290,12 @@ QString scheduleSummary(const parkere::parking::ParkingRestrictions& restriction
     return lines.join(QLatin1Char('\n'));
 }
 
+/**
+ * @brief Resolves the payment type effective at a selected time.
+ * @param restrictions The area's payment restrictions.
+ * @param selectedTime The selected date and time.
+ * @return The effective payment type.
+ */
 PaymentType paymentTypeAt(const parkere::parking::ParkingRestrictions& restrictions,
                           const QDateTime& selectedTime)
 {
@@ -264,14 +336,14 @@ ParkingAreaListModel::ParkingAreaListModel(QObject* parent)
 
 int ParkingAreaListModel::rowCount(const QModelIndex& parent) const
 {
-    return parent.isValid() ? 0 : static_cast<int>(visibleRows_.size());
+    return parent.isValid() ? 0 : static_cast<int>(rows_.size());
 }
 
 QVariant ParkingAreaListModel::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= rowCount())
         return {};
-    return roleValue(rows_[visibleRows_[static_cast<std::size_t>(index.row())]], role);
+    return roleValue(rows_[static_cast<std::size_t>(index.row())], role);
 }
 
 QHash<int, QByteArray> ParkingAreaListModel::roleNames() const
@@ -307,8 +379,6 @@ void ParkingAreaListModel::setAreas(const std::vector<ParkingArea>& areas)
     rows_.clear();
     for (const ParkingArea& area : areas)
         rows_.push_back({area, std::nullopt});
-    visibleRows_.clear();
-    refreshVisibleRows();
     endResetModel();
 
     if (rowCount() != oldCount)
@@ -320,19 +390,21 @@ void ParkingAreaListModel::setEstimates(const std::vector<OccupancyEstimate>& es
     if (rows_.empty())
         return;
 
-    std::unordered_map<std::string, const OccupancyEstimate*> byId;
+    std::map<ParkingAreaId, const OccupancyEstimate*> byId;
     for (const OccupancyEstimate& estimate : estimates)
         byId[estimate.areaId] = &estimate;
 
     // Areas without an estimate become Unknown
     for (Row& row : rows_) {
-        const auto it = byId.find(row.area.polygon.id);
+        const auto it = byId.find(row.area.data.polygon.id);
         row.estimate = it != byId.end() ? std::optional<OccupancyEstimate>(*it->second)
                                         : std::nullopt;
     }
 
-    emit dataChanged(index(0), index(rowCount() - 1),
-                     {ScoreRole, LevelRole, ConfidenceRole, SourceTimeRole});
+    if (rowCount() > 0) {
+        emit dataChanged(index(0), index(rowCount() - 1),
+                         {ScoreRole, LevelRole, ConfidenceRole, SourceTimeRole});
+    }
 }
 
 void ParkingAreaListModel::setSelectedTime(const QDateTime& time)
@@ -341,20 +413,16 @@ void ParkingAreaListModel::setSelectedTime(const QDateTime& time)
         return;
     selectedTime_ = time;
 
-    const int oldCount = rowCount();
     beginResetModel();
-    refreshVisibleRows();
     endResetModel();
-    if (rowCount() != oldCount)
-        emit countChanged();
 }
 
-std::vector<std::string> ParkingAreaListModel::areaIds() const
+std::vector<ParkingAreaId> ParkingAreaListModel::areaIds() const
 {
-    std::vector<std::string> ids;
+    std::vector<ParkingAreaId> ids;
     ids.reserve(rows_.size());
     for (const Row& row : rows_)
-        ids.push_back(row.area.polygon.id);
+        ids.push_back(row.area.data.polygon.id);
     return ids;
 }
 
@@ -379,9 +447,9 @@ QVariantMap ParkingAreaListModel::areaData(const QString& areaId) const
 
 int ParkingAreaListModel::indexOf(const QString& areaId) const
 {
-    const std::string id = areaId.toStdString();
+    const ParkingAreaId id{areaId.toStdString()};
     for (std::size_t i = 0; i < rows_.size(); ++i) {
-        if (rows_[i].area.polygon.id == id)
+        if (rows_[i].area.data.polygon.id == id)
             return static_cast<int>(i);
     }
     return -1;
@@ -393,37 +461,37 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
 
     switch (role) {
     case AreaIdRole:
-        return QString::fromStdString(area.polygon.id);
+        return QString::fromStdString(area.data.polygon.id.value());
     case NameRole:
-        return QString::fromStdString(area.name);
+        return QString::fromStdString(area.data.name);
     case ZoneRole:
         return QString::fromStdString(area.zone);
     case PaymentTypeRole:
         return static_cast<int>(paymentTypeFor(row));
     case PaymentScheduleRole:
-        return area.polygon.restrictions
-            ? scheduleSummary(*area.polygon.restrictions)
+        return area.data.restrictions
+            ? scheduleSummary(*area.data.restrictions)
             : QStringLiteral("No schedule provided");
     case CapacityRole: {
-        if (!area.polygon.capacity || !std::isfinite(*area.polygon.capacity)
-            || *area.polygon.capacity < 0.0) {
+        if (!area.data.polygon.capacity || !std::isfinite(*area.data.polygon.capacity)
+            || *area.data.polygon.capacity < 0.0) {
             return -1;
         }
         return static_cast<int>(std::min(
-            *area.polygon.capacity,
+            *area.data.polygon.capacity,
             static_cast<double>(std::numeric_limits<int>::max())));
     }
     case MaximumStayRole: {
-        if (area.polygon.restrictions) {
-            const auto& maximumStay = area.polygon.restrictions->maximumStay;
+        if (area.data.restrictions) {
+            const auto& maximumStay = area.data.restrictions->maximumStay;
             if (hasScheduleValue(maximumStay)) {
                 const QString value = QString::fromStdString(*maximumStay).trimmed();
                 if (value != QStringLiteral("-"))
                     return value + QStringLiteral(" h");
             }
         }
-        if (area.polygon.helsinkiParkingInfo) {
-            const auto& duration = area.polygon.helsinkiParkingInfo->duration;
+        if (area.data.helsinkiParkingInfo) {
+            const auto& duration = area.data.helsinkiParkingInfo->duration;
             if (hasScheduleValue(duration)) {
                 const QString value = QString::fromStdString(*duration).trimmed();
                 if (value != QStringLiteral("-"))
@@ -452,24 +520,24 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
                 row.estimate->sourceTime->time_since_epoch()).count());
     case PathRole: {
         QVariantList path;
-        for (const parkere::geo::GeoPoint& point : area.polygon.vertices)
+        for (const parkere::geo::GeoPoint& point : area.data.polygon.vertices)
             path.append(QVariant::fromValue(toGeoCoordinate(point)));
         return path;
     }
     case CenterRole:
-        return QVariant::fromValue(toGeoCoordinate(area.polygon.centroid));
+        return QVariant::fromValue(toGeoCoordinate(area.data.polygon.centroid));
     case HelsinkiParkingClassRole:
-        return area.polygon.helsinkiParkingInfo
-            ? static_cast<int>(area.polygon.helsinkiParkingInfo->classification)
+        return area.data.helsinkiParkingInfo
+            ? static_cast<int>(area.data.helsinkiParkingInfo->classification)
             : -1;
     case HelsinkiClassDescriptionRole:
     case HelsinkiTypeRole:
     case HelsinkiValidHoursRole:
     case HelsinkiDurationRole:
     case HelsinkiResidentPermitRole: {
-        if (!area.polygon.helsinkiParkingInfo)
+        if (!area.data.helsinkiParkingInfo)
             return QString();
-        const auto& info = *area.polygon.helsinkiParkingInfo;
+        const auto& info = *area.data.helsinkiParkingInfo;
         const std::optional<std::string>* value = nullptr;
         switch (role) {
         case HelsinkiClassDescriptionRole: value = &info.classDescription; break;
@@ -479,7 +547,7 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
         case HelsinkiResidentPermitRole: value = &info.residentPermit; break;
         default: break;
         }
-        return value && *value ? QString::fromStdString(**value) : QString();
+        return value != nullptr && *value ? QString::fromStdString(**value) : QString();
     }
     default:
         return {};
@@ -488,114 +556,7 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
 
 PaymentType ParkingAreaListModel::paymentTypeFor(const Row& row) const
 {
-    return row.area.polygon.restrictions
-        ? paymentTypeAt(*row.area.polygon.restrictions, selectedTime_)
+    return row.area.data.restrictions
+        ? paymentTypeAt(*row.area.data.restrictions, selectedTime_)
         : row.area.paymentType;
-}
-
-QStringList ParkingAreaListModel::zoneOptions() const
-{
-    return zoneOptions_;
-}
-
-void ParkingAreaListModel::setSearchText(const QString& text)
-{
-    const QString normalized = text.trimmed();
-    if (normalized == searchText_)
-        return;
-    searchText_ = normalized;
-
-    const int oldCount = rowCount();
-    beginResetModel();
-    refreshVisibleRows();
-    endResetModel();
-    if (rowCount() != oldCount)
-        emit countChanged();
-}
-
-void ParkingAreaListModel::setZoneFilter(const QString& zone)
-{
-    const QString normalized =
-        zone.isEmpty() || zone == "All zones" ? QString() : zone.trimmed();
-    if (normalized == zoneFilter_)
-        return;
-    zoneFilter_ = normalized;
-
-    const int oldCount = rowCount();
-    beginResetModel();
-    refreshVisibleRows();
-    endResetModel();
-    if (rowCount() != oldCount)
-        emit countChanged();
-}
-
-void ParkingAreaListModel::setPaymentTypeFilter(int paymentType)
-{
-    if (paymentType == paymentTypeFilter_)
-        return;
-    paymentTypeFilter_ = paymentType;
-
-    const int oldCount = rowCount();
-    beginResetModel();
-    refreshVisibleRows();
-    endResetModel();
-    if (rowCount() != oldCount)
-        emit countChanged();
-}
-
-void ParkingAreaListModel::refreshVisibleRows()
-{
-    visibleRows_.clear();
-    for (std::size_t i = 0; i < rows_.size(); ++i) {
-        if (rowMatchesFilters(rows_[i]))
-            visibleRows_.push_back(i);
-    }
-
-    QStringList zones;
-    for (const Row& row : rows_) {
-        const QString zone = QString::fromStdString(row.area.zone).trimmed();
-        if (!zone.isEmpty() && !zones.contains(zone))
-            zones.append(zone);
-    }
-    std::sort(zones.begin(), zones.end(),
-              [](const QString& first, const QString& second) {
-                  return first.toLower() < second.toLower();
-              });
-    zones.prepend("All zones");
-    if (zones != zoneOptions_) {
-        zoneOptions_ = zones;
-        emit zoneOptionsChanged();
-    }
-
-    if (!zoneFilter_.isEmpty() && !zoneOptions_.contains(zoneFilter_)) {
-        zoneFilter_.clear();
-        visibleRows_.clear();
-        for (std::size_t i = 0; i < rows_.size(); ++i) {
-            if (rowMatchesFilters(rows_[i]))
-                visibleRows_.push_back(i);
-        }
-    }
-}
-
-bool ParkingAreaListModel::rowMatchesFilters(const Row& row) const
-{
-    const QString name = QString::fromStdString(row.area.name);
-    const QString areaId = QString::fromStdString(row.area.polygon.id);
-    const QString zone = QString::fromStdString(row.area.zone);
-
-    if (!searchText_.isEmpty()) {
-        const QString haystack =
-            (name + " " + areaId + " " + zone).toLower();
-        if (!haystack.contains(searchText_.toLower()))
-            return false;
-    }
-
-    if (!zoneFilter_.isEmpty() && zone != zoneFilter_)
-        return false;
-
-    if (paymentTypeFilter_ >= 0 &&
-        static_cast<int>(paymentTypeFor(row)) != paymentTypeFilter_)
-        return false;
-
-    return true;
 }

@@ -1,4 +1,25 @@
-#include "backend/app/occupancy_estimation_service.hpp"
+/**
+ * @file occupancy_estimation_service.cpp
+ * @brief Implements the backend occupancy estimation service.
+ */
+
+#include "app/occupancy_estimation_service.hpp"
+#include "history/i_estimate_history_store.hpp"
+#include "history/occupancy_snapshot.hpp"
+#include "ports/i_clock.hpp"
+#include "ports/i_day_context_provider.hpp"
+#include "ports/i_flow_source.hpp"
+#include "ports/i_polygon_source.hpp"
+#include "ports/i_sensor_catalog.hpp"
+#include "attribution/sensor_polygon_weights.hpp"
+#include "baseline/baseline_table.hpp"
+#include "baseline/profile_baseline_model.hpp"
+#include "baseline/resident_change.hpp"
+#include "engine/estimation_engine.hpp"
+#include "engine/last_good_flow_store.hpp"
+#include "engine/step_result.hpp"
+#include "estimation/accumulating_estimator.hpp"
+#include "traffic/rate_to_count_normalizer.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -7,40 +28,60 @@
 
 namespace parkere::backend {
 
+using ::parkere::math::attribution::SensorPolygonWeights;
+using ::parkere::math::baseline::BaselineTable;
+using ::parkere::math::baseline::Interpolation;
+using ::parkere::math::baseline::ProfileBaselineModel;
+using ::parkere::math::baseline::ResidentChange;
+using ::parkere::math::engine::EstimationEngine;
+using ::parkere::math::engine::InMemoryLastGoodFlowStore;
+using ::parkere::math::engine::StepResult;
+using ::parkere::math::estimation::AccumulatingEstimator;
+using ::parkere::math::traffic::RateToCountNormalizer;
+
 OccupancyEstimationService::OccupancyEstimationService(EstimationPorts ports,
                                                        WeightsProvider weights,
                                                        StepInputAssembler assembler,
                                                        EstimateProjector projector,
                                                        IEstimateHistoryStore& history,
-                                                       EngineConfig engineConfig)
+                                                       ::parkere::math::engine::EngineConfig engineConfig)
     : ports_(ports),
       weights_(std::move(weights)),
-      assembler_(std::move(assembler)),
-      projector_(std::move(projector)),
+      assembler_(assembler),
+      projector_(projector),
       history_(history),
-      engineConfig_(std::move(engineConfig)) {}
+      engineConfig_(engineConfig) {}
 
 OccupancyEstimationService::~OccupancyEstimationService() = default;
 
-/** Loads parking topology before optional traffic topology and builds the estimator. */
+/**
+ * @brief Loads topology and builds a replacement estimator before publishing it.
+ * @return Success, or the first source, configuration, or engine error.
+ */
 Status OccupancyEstimationService::initialize() {
+    const std::lock_guard<std::mutex> lock(mutex_);
     const auto fail = [this](const Error& error) {
         status_.lastError = error.message;
         ++status_.consecutiveFailures;
         return Status{error};
     };
 
-    const Result<std::vector<ParkingPolygon>> polygonResult = ports_.polygons.fetchPolygons();
-    if (!polygonResult.ok())
-        return fail(*polygonResult.error());
-    polygons_ = *polygonResult.value();
+    const Result<std::vector<ParkingAreaData>> areaResult = ports_.polygons.fetchAreas();
+    if (!areaResult.ok())
+        return fail(*areaResult.error());
+    std::vector<ParkingAreaData> nextAreas = *areaResult.value();
+    std::vector<ParkingPolygon> nextPolygons;
+    nextPolygons.reserve(nextAreas.size());
+    for (const ParkingAreaData& area : nextAreas)
+        nextPolygons.push_back(area.polygon);
 
     const Result<std::vector<DirectedSensor>> sensorResult = ports_.sensors.fetchSensors();
     if (!sensorResult.ok())
         return fail(*sensorResult.error());
+    std::vector<DirectedSensor> nextSensors = *sensorResult.value();
 
     const Result<SensorPolygonWeights> weightsResult =
-        weights_.weightsFor(*sensorResult.value(), *polygonResult.value());
+        weights_.weightsFor(nextSensors, nextPolygons);
     if (!weightsResult.ok())
         return fail(*weightsResult.error());
 
@@ -51,9 +92,9 @@ Status OccupancyEstimationService::initialize() {
     const BaselineTable baselineTable{std::vector<ResidentChange>{}};
     const auto baselineResult = ProfileBaselineModel::create(
         baselineTable,
-        std::chrono::hours{1},
-        engineConfig_.binLength,
-        BaselineInterpolation::Step);
+        ::parkere::math::baseline::ProfileSlotWidth{std::chrono::hours{1}},
+        ::parkere::math::baseline::ProfileBinLength{engineConfig_.binLength},
+        Interpolation::Step);
     if (!baselineResult.ok())
         return fail(*baselineResult.error());
 
@@ -62,23 +103,30 @@ Status OccupancyEstimationService::initialize() {
         *baselineResult.value(),
         std::make_shared<AccumulatingEstimator>(),
         *weightsResult.value(),
-        *polygonResult.value(),
+        nextPolygons,
         engineConfig_,
         std::make_shared<InMemoryLastGoodFlowStore>());
     if (!engineResult.ok())
         return fail(*engineResult.error());
 
     auto nextEngine = std::make_unique<EstimationEngine>(*engineResult.value());
-    EngineState nextState = EngineState::zeroFor(*polygonResult.value());
-    sensors_ = *sensorResult.value();
+    ::parkere::math::engine::EngineState nextState =
+        ::parkere::math::engine::EngineState::zeroFor(nextPolygons);
+    areas_ = std::move(nextAreas);
+    polygons_ = std::move(nextPolygons);
+    sensors_ = std::move(nextSensors);
     engine_ = std::move(nextEngine);
     state_ = std::move(nextState);
     status_ = {};
     return {};
 }
 
-/** Processes the latest complete bin, using empty flows when the live fetch fails. */
+/**
+ * @brief Processes every pending complete bin, using empty flows when a fetch fails.
+ * @return Success, or an error that prevented a bin from being processed.
+ */
 Status OccupancyEstimationService::onTick() {
+    const std::lock_guard<std::mutex> lock(mutex_);
     const auto fail = [this](const Error& error) {
         status_.lastError = error.message;
         ++status_.consecutiveFailures;
@@ -89,91 +137,124 @@ Status OccupancyEstimationService::onTick() {
     if (engineConfig_.binLength <= std::chrono::seconds::zero())
         return fail(Error{Error::Code::InvalidArgument, "Engine bin length must be positive"});
 
-    const TimeBin bin = latestCompleteBin(ports_.clock.now());
-    if (status_.lastProcessedBin && bin.start <= status_.lastProcessedBin->start)
+    const TimeBin latestBin = latestCompleteBin(ports_.clock.now());
+    if (status_.lastProcessedBin && latestBin.start <= status_.lastProcessedBin->start)
         return {};
 
-    std::vector<RawFlowObservation> observations;
-    std::optional<Error> flowError;
-    const Result<std::vector<RawFlowObservation>> flowResult = ports_.flows.fetchBin(bin);
-    if (flowResult.ok()) {
-        observations = *flowResult.value();
-    } else {
-        flowError = *flowResult.error();
+    TimeBin bin = latestBin;
+    if (status_.lastProcessedBin) {
+        bin = {status_.lastProcessedBin->start + engineConfig_.binLength,
+               engineConfig_.binLength};
     }
 
-    const Result<DayType> dayTypeResult = ports_.dayContext.dayTypeFor(bin);
-    if (!dayTypeResult.ok())
-        return fail(*dayTypeResult.error());
-
-    std::vector<SensorTraffic> traffic;
-    traffic.reserve(observations.size());
-    for (const RawFlowObservation& observation : observations) {
-        if (observation.quality == parkere::math::traffic::DataQuality::Ok) {
-            traffic.push_back({
-                observation.sensorId,
-                observation.direction,
-                observation.rate.value()});
+    while (bin.start <= latestBin.start) {
+        std::vector<RawFlowObservation> observations;
+        std::optional<Error> flowError;
+        const Result<std::vector<RawFlowObservation>> flowResult = ports_.flows.fetchBin(bin);
+        if (flowResult.ok()) {
+            observations = *flowResult.value();
+        } else {
+            flowError = *flowResult.error();
         }
+
+        const Result<DayType> dayTypeResult = ports_.dayContext.dayTypeFor(bin);
+        if (!dayTypeResult.ok())
+            return fail(*dayTypeResult.error());
+
+        std::vector<SensorTraffic> traffic;
+        traffic.reserve(observations.size());
+        for (const RawFlowObservation& observation : observations) {
+            if (observation.quality == parkere::traffic::DataQuality::Ok) {
+                traffic.push_back({
+                    observation.sensorId,
+                    observation.direction,
+                    observation.rate.value()});
+            }
+        }
+
+        const StepInput input = assembler_.assemble(
+            std::move(observations), bin, *dayTypeResult.value());
+        const Result<StepResult> result = engine_->step(input, *state_);
+        if (!result.ok())
+            return fail(*result.error());
+
+        BinSnapshot snapshot = projector_.project(result.value()->estimates, polygons_);
+        std::size_t areasUsingFreshTraffic = 0;
+        for (const auto& estimate : result.value()->estimates) {
+            // A non-imputed share with a contributing sensor means a current good flow reached this area.
+            if (estimate.provenance.sensorsUsed > 0 && estimate.provenance.imputedShare < 1.0)
+                ++areasUsingFreshTraffic;
+        }
+
+        status_.localFreshTrafficReadings = static_cast<std::size_t>(std::count_if(
+            traffic.begin(), traffic.end(), [this](const SensorTraffic& reading) {
+                return std::any_of(sensors_.begin(), sensors_.end(),
+                    [&reading](const DirectedSensor& sensor) {
+                        return sensor.id == reading.sensorId && sensor.direction == reading.direction;
+                    });
+            }));
+        status_.areasUsingFreshTraffic = areasUsingFreshTraffic;
+        status_.areasWithScores = static_cast<std::size_t>(std::count_if(
+            snapshot.polygons.begin(), snapshot.polygons.end(),
+            [](const PolygonOccupancy& polygon) { return polygon.score.has_value(); }));
+        status_.totalAreas = snapshot.polygons.size();
+        snapshot.bin = bin;
+        snapshot.traffic = std::move(traffic);
+        history_.append(std::move(snapshot));
+        state_ = result.value()->state;
+        status_.lastProcessedBin = bin;
+        if (flowError) {
+            status_.lastError = flowError->message;
+            ++status_.consecutiveFailures;
+        } else {
+            status_.lastError.reset();
+            status_.consecutiveFailures = 0;
+        }
+        bin.start += bin.length;
     }
 
-    const StepInput input = assembler_.assemble(
-        std::move(observations), bin, *dayTypeResult.value());
-    const Result<StepResult> result = engine_->step(input, *state_);
-    if (!result.ok())
-        return fail(*result.error());
-
-    BinSnapshot snapshot = projector_.project(result.value()->estimates, polygons_);
-    std::size_t areasUsingFreshTraffic = 0;
-    for (const auto& estimate : result.value()->estimates) {
-        // A non-imputed share with a contributing sensor means a current good flow reached this area.
-        if (estimate.provenance.sensorsUsed > 0 && estimate.provenance.imputedShare < 1.0)
-            ++areasUsingFreshTraffic;
-    }
-
-    status_.localFreshTrafficReadings = static_cast<std::size_t>(std::count_if(
-        traffic.begin(), traffic.end(), [this](const SensorTraffic& reading) {
-            return std::any_of(sensors_.begin(), sensors_.end(),
-                [&reading](const DirectedSensor& sensor) {
-                    return sensor.id == reading.sensorId && sensor.direction == reading.direction;
-                });
-        }));
-    status_.areasUsingFreshTraffic = areasUsingFreshTraffic;
-    status_.areasWithScores = static_cast<std::size_t>(std::count_if(
-        snapshot.polygons.begin(), snapshot.polygons.end(),
-        [](const PolygonOccupancy& polygon) { return polygon.score.has_value(); }));
-    status_.totalAreas = snapshot.polygons.size();
-    snapshot.bin = bin;
-    snapshot.traffic = std::move(traffic);
-    history_.append(std::move(snapshot));
-    state_ = result.value()->state;
-    status_.lastProcessedBin = bin;
-    if (flowError) {
-        status_.lastError = flowError->message;
-        ++status_.consecutiveFailures;
-    } else {
-        status_.lastError.reset();
-        status_.consecutiveFailures = 0;
-    }
     return {};
 }
 
-/** @return a copy of the current service health information. */
+/**
+ * @brief Gets a synchronized snapshot of service health.
+ * @return A copy of the current status.
+ */
 ServiceStatus OccupancyEstimationService::status() const {
+    const std::lock_guard<std::mutex> lock(mutex_);
     return status_;
 }
 
-/** @return the topology loaded by initialize(). */
-const std::vector<ParkingPolygon>& OccupancyEstimationService::polygons() const {
+/**
+ * @brief Gets the loaded polygons.
+ * @return A synchronized copy of the polygons.
+ */
+std::vector<ParkingPolygon> OccupancyEstimationService::polygons() const {
+    const std::lock_guard<std::mutex> lock(mutex_);
     return polygons_;
 }
 
-/** @return the directed sensors loaded by initialize(). */
-const std::vector<DirectedSensor>& OccupancyEstimationService::sensors() const {
+/**
+ * @brief Gets the loaded area metadata.
+ * @return A synchronized copy of the area metadata.
+ */
+std::vector<ParkingAreaData> OccupancyEstimationService::areas() const {
+    const std::lock_guard<std::mutex> lock(mutex_);
+    return areas_;
+}
+
+/**
+ * @brief Gets the loaded directed sensors.
+ * @return A synchronized copy of the sensors.
+ */
+std::vector<DirectedSensor> OccupancyEstimationService::sensors() const {
+    const std::lock_guard<std::mutex> lock(mutex_);
     return sensors_;
 }
 
-/** Returns the newest bin whose end is no later than now. */
+/**
+ * @brief Finds the newest bin whose end is no later than now.
+ */
 TimeBin OccupancyEstimationService::latestCompleteBin(TimePoint now) const {
     using namespace std::chrono;
 

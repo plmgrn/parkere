@@ -1,14 +1,26 @@
+/**
+ * @file MockParkereAPI.cpp
+ * @brief Implements deterministic mock parking, traffic, and estimate data.
+ */
+
 #include "MockParkereAPI.h"
+
+#include "score_level_policy.hpp"
+#include "time_utils.hpp"
 
 #include <QTimer>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <ctime>
 
 namespace {
 
+/**
+ * @brief Configures one mock parking area.
+ */
 struct AreaSpec {
     const char* id;
     const char* name;
@@ -24,7 +36,7 @@ struct AreaSpec {
 };
 
 // Rough locations of parking areas in Tampere city centre.
-const AreaSpec kAreas[] = {
+const auto kAreas = std::to_array<AreaSpec>({
     {"hameenkatu", "Hämeenkatu", "Zone 1", PaymentType::Paid, 60,
      61.4983, 23.7655, 0.00018, 0.0022, 15, true},
     {"kauppahalli", "Kauppahalli", "Zone 1", PaymentType::Paid, 45,
@@ -42,8 +54,11 @@ const AreaSpec kAreas[] = {
     // No estimate, so that the Unknown level can be tested
     {"nasilinna", "Näsilinna", "Zone 3", PaymentType::ParkingDisc, 25,
      61.5052, 23.7570, 0.00030, 0.0010, -20, false},
-};
+});
 
+/**
+ * @brief Configures one mock traffic station.
+ */
 struct StationSpec {
     const char* id;
     const char* name;
@@ -53,42 +68,54 @@ struct StationSpec {
 };
 
 // Traffic measurement stations on the main roads leading to the centre.
-const StationSpec kStations[] = {
+const auto kStations = std::to_array<StationSpec>({
     {"tms-hatanpaa", "Hatanpään valtatie", 61.4875, 23.7705, 1.2},
     {"tms-paasikiventie", "Paasikiventie", 61.5065, 23.7480, 1.0},
     {"tms-teiskontie", "Teiskontie", 61.5005, 23.7920, 0.9},
     {"tms-pispala", "Pispalan valtatie", 61.5020, 23.7310, 0.8},
-};
+});
 
 // Typical demand by hour: weekdays are busy during working hours,
 // Saturdays in the afternoon and Sundays are quiet.
-const int kWeekdayProfile[24] = {15, 12, 10, 10, 10, 15, 25, 45, 62, 70, 74, 76,
-                                 76, 75, 72, 70, 66, 60, 52, 45, 38, 30, 24, 18};
-const int kSaturdayProfile[24] = {22, 18, 15, 12, 10, 10, 12, 18, 28, 40, 52, 64,
-                                  72, 76, 76, 72, 64, 55, 48, 44, 40, 36, 32, 26};
-const int kSundayProfile[24] = {22, 18, 15, 12, 10, 10, 10, 12, 18, 26, 36, 44,
-                                48, 50, 50, 46, 40, 34, 30, 26, 22, 18, 15, 12};
+const std::array<int, 24> kWeekdayProfile = {15, 12, 10, 10, 10, 15, 25, 45, 62, 70, 74, 76,
+                                             76, 75, 72, 70, 66, 60, 52, 45, 38, 30, 24, 18};
+const std::array<int, 24> kSaturdayProfile = {22, 18, 15, 12, 10, 10, 12, 18, 28, 40, 52, 64,
+                                              72, 76, 76, 72, 64, 55, 48, 44, 40, 36, 32, 26};
+const std::array<int, 24> kSundayProfile = {22, 18, 15, 12, 10, 10, 10, 12, 18, 26, 36, 44,
+                                            48, 50, 50, 46, 40, 34, 30, 26, 22, 18, 15, 12};
 
 const int kRainBonus = 8;
 
+/**
+ * @brief Gets local calendar fields using the shared time conversion.
+ * @param time The time point.
+ * @return The local calendar time.
+ * @note Conversion is owned by `parkere::common::time::toLocalCalendarTime`.
+ * @note Retains the zero-initialized calendar fields if conversion fails.
+ */
 std::tm toLocalTime(TimePoint time)
 {
-    const std::time_t t = std::chrono::system_clock::to_time_t(time);
     std::tm local{};
-#ifdef _WIN32
-    localtime_s(&local, &t);
-#else
-    localtime_r(&t, &local);
-#endif
+    static_cast<void>(::parkere::common::time::toLocalCalendarTime(time, local));
     return local;
 }
 
 // Identifies a calendar day, used as a seed for day-to-day variation.
+/**
+ * @brief Creates a stable integer key for a local calendar day.
+ * @param local The local calendar time.
+ * @return The year/day-of-year key.
+ */
 int dayKeyOf(const std::tm& local)
 {
     return local.tm_year * 1000 + local.tm_yday;
 }
 
+/**
+ * @brief Mixes an integer into a deterministic pseudo-random value.
+ * @param x The input value.
+ * @return The mixed value.
+ */
 std::uint32_t hash(std::uint32_t x)
 {
     x ^= x >> 16;
@@ -99,6 +126,12 @@ std::uint32_t hash(std::uint32_t x)
     return x;
 }
 
+/**
+ * @brief Gets the typical occupancy score for a weekday and hour.
+ * @param weekday The local weekday from 0 to 6.
+ * @param hour The local hour from 0 to 23.
+ * @return The configured base score.
+ */
 int baseScore(int weekday, int hour)
 {
     if (weekday == 0)
@@ -109,12 +142,23 @@ int baseScore(int weekday, int hour)
 }
 
 // Traffic above or below the usual level of the day, -5...5.
+/**
+ * @brief Gets the deterministic traffic variation for a day.
+ * @param dayKey The local calendar-day key.
+ * @return The deviation from -5 to 5.
+ */
 int trafficDeviation(int dayKey)
 {
     return static_cast<int>(hash(static_cast<std::uint32_t>(dayKey) * 7U + 1U) % 11U) - 5;
 }
 
 // About every third day has a few hours of rain.
+/**
+ * @brief Gets deterministic precipitation for a day and hour.
+ * @param dayKey The local calendar-day key.
+ * @param hour The local hour from 0 to 23.
+ * @return Precipitation in millimeters per hour.
+ */
 double precipitation(int dayKey, int hour)
 {
     const std::uint32_t h = hash(static_cast<std::uint32_t>(dayKey));
@@ -127,13 +171,28 @@ double precipitation(int dayKey, int hour)
     return 0.3 + static_cast<double>((h >> 13) % 18U) / 10.0;
 }
 
+/**
+ * @brief Maps a score to its occupancy level.
+ * @param score The occupancy score from 0 to 100.
+ * @return The corresponding occupancy level.
+ * @policy Classification is owned by `parkere::common::ScoreLevelPolicy`.
+ */
 OccupancyLevel levelFor(int score)
 {
-    if (score < 50)
+    const ::parkere::common::ScoreLevel level =
+        ::parkere::common::ScoreLevelPolicy{}.levelFor(static_cast<double>(score));
+    switch (level) {
+    case ::parkere::common::ScoreLevel::Low:
         return OccupancyLevel::LikelyFree;
-    if (score < 80)
+    case ::parkere::common::ScoreLevel::Medium:
         return OccupancyLevel::FillingUp;
-    return OccupancyLevel::LikelyFull;
+    case ::parkere::common::ScoreLevel::High:
+    case ::parkere::common::ScoreLevel::Full:
+        return OccupancyLevel::LikelyFull;
+    case ::parkere::common::ScoreLevel::Unknown:
+        return OccupancyLevel::Unknown;
+    }
+    return OccupancyLevel::Unknown;
 }
 
 } // namespace
@@ -147,26 +206,26 @@ MockParkereAPI::MockParkereAPI()
 
     for (const AreaSpec& spec : kAreas) {
         ParkingArea area;
-        area.name = spec.name;
+        area.data.name = spec.name;
         area.zone = spec.zone;
         area.paymentType = spec.paymentType;
-        area.polygon.id = spec.id;
+        area.data.polygon.id = ParkingAreaId{spec.id};
         if (spec.capacity)
-            area.polygon.capacity = static_cast<double>(*spec.capacity);
-        area.polygon.vertices = {
+            area.data.polygon.capacity = static_cast<double>(*spec.capacity);
+        area.data.polygon.vertices = {
             {spec.longitude - spec.halfWidth, spec.latitude - spec.halfHeight},
             {spec.longitude + spec.halfWidth, spec.latitude - spec.halfHeight},
             {spec.longitude + spec.halfWidth, spec.latitude + spec.halfHeight},
             {spec.longitude - spec.halfWidth, spec.latitude + spec.halfHeight},
         };
 
-        parkere::geo::GeoPoint& center = area.polygon.centroid;
-        for (const parkere::geo::GeoPoint& point : area.polygon.vertices) {
+        parkere::geo::GeoPoint& center = area.data.polygon.centroid;
+        for (const parkere::geo::GeoPoint& point : area.data.polygon.vertices) {
             center.lat += point.lat;
             center.lon += point.lon;
         }
-        center.lat /= static_cast<double>(area.polygon.vertices.size());
-        center.lon /= static_cast<double>(area.polygon.vertices.size());
+        center.lat /= static_cast<double>(area.data.polygon.vertices.size());
+        center.lon /= static_cast<double>(area.data.polygon.vertices.size());
 
         // Each area is linked to the nearest traffic station
         AreaProfile profile;
@@ -204,7 +263,7 @@ std::vector<TrafficStation> MockParkereAPI::trafficStations(TimePoint time) cons
     return result;
 }
 
-std::optional<OccupancyEstimate> MockParkereAPI::estimateFor(const std::string& areaId,
+std::optional<OccupancyEstimate> MockParkereAPI::estimateFor(const ParkingAreaId& areaId,
                                                              TimePoint time) const
 {
     const int index = areaIndex(areaId);
@@ -216,7 +275,7 @@ std::optional<OccupancyEstimate> MockParkereAPI::estimateFor(const std::string& 
     return OccupancyEstimate{areaId, score, levelFor(score), time, time, 1.0};
 }
 
-DailyProfile MockParkereAPI::dailyProfile(const std::string& areaId, TimePoint date) const
+DailyProfile MockParkereAPI::dailyProfile(const ParkingAreaId& areaId, TimePoint date) const
 {
     DailyProfile profile;
     profile.areaId = areaId;
@@ -273,11 +332,11 @@ void MockParkereAPI::setFailUpdates(bool fail)
     failUpdates_ = fail;
 }
 
-int MockParkereAPI::areaIndex(const std::string& areaId) const
+int MockParkereAPI::areaIndex(const ParkingAreaId& areaId) const
 {
     const auto it = std::find_if(areas_.begin(), areas_.end(),
                                  [&](const ParkingArea& area) {
-                                     return area.polygon.id == areaId;
+                                     return area.data.polygon.id == areaId;
                                  });
     return it == areas_.end() ? -1 : static_cast<int>(it - areas_.begin());
 }

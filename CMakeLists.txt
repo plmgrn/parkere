@@ -8,14 +8,21 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+add_library(parkere_build_options INTERFACE)
+if(MSVC)
+    target_compile_options(parkere_build_options INTERFACE /W4 /WX)
+else()
+    target_compile_options(parkere_build_options INTERFACE
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Werror
+    )
+endif()
+
 # imported targets carry include dirs and link flags on every OS
 #find_package(OpenSSL REQUIRED)
 #find_package(cpr CONFIG REQUIRED)
-
-option(PARKERE_BUILD_MATH
-    "Build the optional parkere_math component"
-    ON
-)
 
 option(PARKERE_BUILD_TESTS
     "Build Parkere test executables"
@@ -26,11 +33,6 @@ add_subdirectory(src)
 if(PARKERE_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
-endif()
-
-if(PARKERE_BUILD_MATH)
-    target_link_libraries(parkere PRIVATE parkere_math)
-    target_compile_definitions(parkere PRIVATE PARKERE_HAS_MATH=1)
 endif()
 
 find_program(CLANG_UML_EXECUTABLE NAMES clang-uml)

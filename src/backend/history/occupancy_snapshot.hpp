@@ -1,9 +1,16 @@
 #pragma once
 
+/**
+ * @file occupancy_snapshot.hpp
+ * @brief Defines backend snapshots of estimated occupancy and traffic.
+ */
+
 #include <optional>
+#include <string>
 #include <vector>
 
-#include "backend/common/existing_types.hpp"
+#include "../common/time_types.hpp"
+#include "parking/parking_ids.hpp"
 
 namespace parkere::backend {
 
@@ -14,16 +21,16 @@ namespace parkere::backend {
  * dependency on the UI contract. ParkereAPI converts at the very edge.
  */
 struct PolygonOccupancy {
-    PolygonId polygonId{};                 //matches ParkingPolygon id
+    /** @policy Refers to the canonical identifier defined by ParkingAreaId. */
+    parkere::parking::ParkingAreaId polygonId;
     std::optional<double> score;           //0..100, empty means Unknown (e.g. capacity missing)
-    double demandMean{0.0};                //mean of parked demand, in vehicles
-    double demandVariance{0.0};            //variance of parked demand, kept for uncertainty display
     bool imputed{false};                   //true if inputs were carried or inflated by the engine
     double trafficVolume{0.0};             //estimated area-attributed arrivals and departures, vehicles per hour
 };
 
 /** @brief Valid measured flow for one sensor direction and one bin. */
 struct SensorTraffic {
+    /** @policy Pairs with direction to identify SensorPolygonWeights::SensorKey. */
     std::string sensorId;
     int direction{0};
     double volume{0.0};                     //vehicles per hour
@@ -34,7 +41,6 @@ struct SensorTraffic {
  */
 struct BinSnapshot {
     TimeBin bin;                           //bin that the estimates describe
-    bool predicted{false};                 //true for baseline-only (future) values, false for engine output
     std::vector<PolygonOccupancy> polygons;
     std::vector<SensorTraffic> traffic;
 };

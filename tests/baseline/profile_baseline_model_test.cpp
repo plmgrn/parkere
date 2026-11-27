@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -12,6 +13,11 @@ namespace parkere::math::baseline {
 namespace {
 
 using namespace std::chrono;
+
+static_assert(!std::is_invocable_v<decltype(&ProfileBaselineModel::create),
+    BaselineTable, ProfileBinLength, ProfileSlotWidth, Interpolation, DayTypeResolver>);
+static_assert(!std::is_convertible_v<seconds, ProfileSlotWidth>);
+static_assert(!std::is_convertible_v<seconds, ProfileBinLength>);
 
 /** Builds an entry for one polygon, day type, and profile slot. */
 ResidentChange entry(
@@ -28,7 +34,8 @@ common::Result<std::shared_ptr<const ProfileBaselineModel>> model(
     Interpolation interpolation = Interpolation::Linear,
     DayTypeResolver resolver = {}) {
     return ProfileBaselineModel::create(
-        BaselineTable{std::move(entries)}, hours{1}, cadence, interpolation, std::move(resolver));
+        BaselineTable{std::move(entries)}, ProfileSlotWidth{hours{1}},
+        ProfileBinLength{cadence}, interpolation, std::move(resolver));
 }
 
 const parkere::parking::ParkingPolygon polygon{"p", {0.0, 0.0}, 100.0, {}};
@@ -128,7 +135,7 @@ TEST(ProfileBaselineModelTest, ResolvesNeighborDayTypeAtWeekdayToWeekendBoundary
 
 TEST(ProfileBaselineModelTest, RejectsSlotWidthNotMultipleOfCadenceWithBothValues) {
     const auto created = ProfileBaselineModel::create(
-        BaselineTable{{}}, hours{1}, minutes{40});
+        BaselineTable{{}}, ProfileSlotWidth{hours{1}}, ProfileBinLength{minutes{40}});
 
     ASSERT_FALSE(created.ok());
     ASSERT_NE(created.error(), nullptr);

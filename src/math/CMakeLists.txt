@@ -1,16 +1,9 @@
-add_library(parkere_math STATIC)
+add_library(parkere_math INTERFACE)
 
-target_compile_features(parkere_math PUBLIC cxx_std_20)
-target_include_directories(parkere_math PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(parkere_math PUBLIC parkere_domain)
+target_compile_features(parkere_math INTERFACE cxx_std_20)
+target_include_directories(parkere_math INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(parkere_math INTERFACE parkere_domain parkere_common)
 
-if(MSVC)
-    target_compile_options(parkere_math PRIVATE /W4 /WX)
-else()
-    target_compile_options(parkere_math PRIVATE -Wall -Wextra -Wpedantic -Werror)
-endif()
-
-add_subdirectory(common)
 add_subdirectory(geo)
 add_subdirectory(stats)
 add_subdirectory(timebase)
@@ -19,3 +12,14 @@ add_subdirectory(attribution)
 add_subdirectory(baseline)
 add_subdirectory(estimation)
 add_subdirectory(engine)
+
+target_link_libraries(parkere_math INTERFACE
+    parkere_math_geo
+    parkere_math_stats
+    parkere_math_timebase
+    parkere_math_traffic
+    parkere_math_attribution
+    parkere_math_baseline
+    parkere_math_estimation
+    parkere_math_engine
+)

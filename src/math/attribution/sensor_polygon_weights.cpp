@@ -7,7 +7,13 @@ namespace {
 
 const std::vector<WeightEntry> emptyWeights;
 
-/** Finds a directed sensor's entries without modifying the map. */
+/**
+ * @brief Finds a directed sensor's entries without modifying the map.
+ * @param weights Weight table to search.
+ * @param sensorId Sensor identifier.
+ * @param direction Opaque direction identity.
+ * @return Matching entries, or a shared empty list if the key is absent.
+ */
 const std::vector<WeightEntry>& findWeights(
     const SensorPolygonWeights::WeightMap& weights,
     const std::string& sensorId,
@@ -32,7 +38,7 @@ const std::vector<WeightEntry>& SensorPolygonWeights::departuresOf(
 }
 
 /**
- * Returns the sorted union of sensor keys appearing in either weight table.
+ * @brief Returns the sorted union of sensor keys appearing in either weight table.
  * @return Every flow expected by at least one directional table.
  */
 std::vector<SensorPolygonWeights::SensorKey> SensorPolygonWeights::expectedFlows() const {

@@ -1,20 +1,18 @@
+/**
+ * @file raw_flow_observation.hpp
+ * @brief Declares the math namespace alias for raw traffic observations.
+ */
+
 #pragma once
 
-#include "common/units.hpp"
-#include "timebase/time_bin.hpp"
-#include "traffic/data_quality.hpp"
-
-#include <string>
+#include "../../domain/traffic/raw_flow_observation.hpp"
 
 namespace parkere::math::traffic {
 
-/** A measured vehicle rate for a sensor direction and fixed time bin. */
-struct RawFlowObservation {
-    std::string sensorId;
-    int direction;
-    timebase::TimeBin bin;
-    common::RateVehPerHour rate;
-    DataQuality quality;
-};
+/**
+ * @brief Math namespace alias for the domain raw-flow observation type.
+ * @owner The definition is in domain/traffic/raw_flow_observation.hpp.
+ */
+using RawFlowObservation = ::parkere::traffic::RawFlowObservation;
 
 }  // namespace parkere::math::traffic

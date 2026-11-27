@@ -1,3 +1,8 @@
+/**
+ * @file i_state_estimator.hpp
+ * @brief Declares the interface for advancing polygon cumulative state.
+ */
+
 #pragma once
 
 #include "estimation/polygon_state.hpp"
@@ -5,19 +10,23 @@
 
 namespace parkere::math::estimation {
 
-/** Advances cumulative state from estimated arrivals and departures. */
+/**
+ * @brief Advances cumulative state from estimated arrivals and departures.
+ */
 class IStateEstimator {
 public:
-    /** Supports polymorphic destruction through the interface. */
+    /** @brief Supports polymorphic destruction through the interface. */
     virtual ~IStateEstimator() = default;
 
-    /** Prevents copying an interface value. */
+    /** @brief Prevents copying an interface value. */
     IStateEstimator(const IStateEstimator&) = delete;
-    /** Prevents copy assignment of an interface value. */
+    /** @brief Prevents copy assignment of an interface value. */
     IStateEstimator& operator=(const IStateEstimator&) = delete;
+    IStateEstimator(IStateEstimator&&) = delete;
+    IStateEstimator& operator=(IStateEstimator&&) = delete;
 
     /**
-     * Returns the next polygon state after applying this bin's flows.
+     * @brief Applies one bin's flows to the previous polygon state.
      * @param state The previous polygon state.
      * @param arrivals The estimated arrivals for the bin.
      * @param departures The estimated departures for the bin.
@@ -29,7 +38,7 @@ public:
         const stats::Gaussian& departures) const = 0;
 
 protected:
-    /** Creates a state-estimator interface. */
+    /** @brief Creates a state-estimator interface. */
     IStateEstimator() = default;
 };
 

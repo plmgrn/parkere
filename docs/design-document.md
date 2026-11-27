@@ -70,10 +70,10 @@ The details of the calculation are in `docs/parkere-math-design.md`.
 | Core language | C++ | C++20 | Backend uses `std::chrono` time zone support, math library uses `std::span` and `<numbers>` |
 | Build system | CMake, Ninja, MinGW-w64 GCC | CMake ≥ 3.21, Ninja ≥ 1.12.1, GCC 13.1.0 | |
 | Deployment | `windeployqt` (`parkere_deploy` target), static libgcc/libstdc++/winpthread | Qt 6 | Executable runs without a Qt or MinGW installation |
-| UI framework | Qt: Core, Gui, Qml, Quick, Location, Positioning | ≥ 6.5 (developed with 6.11.3) | See section 4.7 |
-| Map | Qt Location `osm` plugin, tiles from tile.openstreetmap.org | Qt ≥ 6.5 | See section 4.7 |
-| HTTP client | cpp-httplib (single header, included in `src/api/`) | 0.64.0 | Making HTTP requests to external APIs |
-| JSON | nlohmann/json (single header, included in `src/api/`) | 3.12.0 | Parsing JSON data from external APIs |
+| UI framework | Qt: Core, Gui, Qml, Quick, Location, Positioning | ≥ 6.5 (developed with 6.11.3) | See section 5.8 |
+| Map | Qt Location `osm` plugin, tiles from tile.openstreetmap.org | Qt ≥ 6.5 | See section 5.8 |
+| HTTP client | cpp-httplib (single header, included in `src/third_party/`) | 0.64.0 | |
+| JSON | nlohmann/json (single header, included in `src/third_party/`) | 3.12.0 | |
 | TLS and compression | OpenSSL (linked statically), zlib; built with vcpkg | | Needed by cpp-httplib for HTTPS and gzip responses |
 | Unit testing | GoogleTest (fetched with CMake `FetchContent`), CTest | GoogleTest 1.14.0 | |
 | Version control | Git, GitHub | Feature branches merged to `develop` through pull requests; | |
@@ -86,23 +86,26 @@ Where the libraries are used: Qt Quick and Qt Qml in the View, Models and Contro
 
 ### 4.1 Main components
 
-The application has a layered structure. The UI is at the top, the backend under it, the math library and shared domain types below the backend, and third-party libraries and external services at the bottom. Dependencies point downwards. The only exception is the interface between the UI and the backend (see below).
+The application has a layered structure. The UI is at the top, the backend under it, the math library and shared domain types below the backend, and third-party libraries and external services at the bottom. The UI and backend depend on a separate shared contract (see below).
 
 ![Component diagram](../media/screenshots/komponenttikaavio.drawio.png)
 
-The application is built from five CMake targets:
+The main CMake targets are:
 
 | Component | Type | Contents |
 |---|---|---|
-| `parkere` | Executable | UI (`model/`, `controller/`, `view/`) and `main.cpp` |
-| `parkere_backend` | Static library | Integration layer between external data and the UI: `api`, `app`, `history`, `ports`, `adapters` |
-| `parkere_math` | Static library | Occupancy estimation engine and its interfaces (`docs/parkere-math-design.md`) |
-| `parkere_domain` | Header-only library | Types shared by the UI and the math library: `GeoPoint`, `ParkingPolygon`, `FacilityRef` |
-| `parkere_api` | Static library | HTTP and JSON: cpp-httplib, nlohmann/json, OpenSSL, zlib |
+| `parkere` | Executable | UI (`model/`, `controller/`, `view/`), composition root, and shared contract |
+| `parkere_backend` | Static library | Internal integration layer: `api`, `app`, `history`, `ports`, `adapters` |
+| `parkere_math` | Static library | Occupancy estimation engine and its modules |
+| `parkere_domain` | Interface library | Qt-free domain values shared by the UI, backend, and math |
+| `parkere_contract` | Interface library | Qt-free API interfaces and DTOs shared by Controller and backend |
+| `parkere_common` | Interface library | Standard-library error, result, and unit types |
+| `parkere_http` | Static library | HTTP helpers and OpenSSL/zlib integration |
+| `parkere_vendor_headers` | Interface library | Bundled cpp-httplib and nlohmann/json include path |
 
-**UI.** The UI follows the Model-View-Controller pattern. The View (QML files) calls `Q_INVOKABLE` methods of the Controller (`MapController`) and binds to the properties and signals of the Models. The Controller handles user actions, updates the Models and gets its data through two interfaces, `IParkereAPI` and `ICitySelector`. The UI uses Qt Quick, Qt Location and Qt Positioning, and the map tiles come from OpenStreetMap.
+**UI.** The UI follows the Model-View-Controller pattern. The View (QML files) calls `Q_INVOKABLE` methods of the Controller (`MapController`) and binds to the properties and signals of the Models. The Controller handles user actions, updates the Models and gets its data through the shared contract interfaces, `IParkereAPI` and `ICitySelector`. The UI uses Qt Quick, Qt Location and Qt Positioning, and the map tiles come from OpenStreetMap.
 
-**Interface between the UI and the backend.** `IParkereAPI` and `ICitySelector` are defined on the UI side (`src/model/`), and the backend implements them. So the backend depends on an interface owned by the UI, not the other way round. No proxy was needed between them, because the backend implements the interface that the UI expects directly. The interfaces use only `std::` types, so the backend does not depend on Qt.
+**Interface between the UI and the backend.** `IParkereAPI`, `ICitySelector`, and the Qt-free DTOs are defined in `src/contract/`. The Controller and backend depend on this shared boundary; backend implementation headers remain private to the backend target. The contract uses `std::` and shared domain types, so it does not depend on Qt.
 
 **Backend.** The backend uses a ports-and-adapters structure:
 
@@ -129,6 +132,82 @@ Changing the time does not call the external APIs. The estimates are read from t
 #### 4.3.1 Class diagram of the UI
 
 ![UI class diagram](../media/screenshots/UI.drawio.png)
+```mermaid
+classDiagram
+    class EstimationEngine
+    class EngineConfig
+    class ImputationPolicy
+    class StepInput
+    class StepResult
+    class EngineState
+    class RateToCountNormalizer
+    class ISensorPolygonMapper
+    class DirectionalKernelMapper
+    class SensorPolygonWeights
+    class WeightEntry
+    class IBaselineModel
+    class ProfileBaselineModel
+    class BaselineTable
+    class IStateEstimator
+    class AccumulatingEstimator
+    class ILastGoodFlowStore
+    class InMemoryLastGoodFlowStore
+    class RawFlowObservation
+    class DirectedSensor
+    class FlowObservation
+    class DataQuality
+    class TimeBin
+    class DayType
+    class Gaussian
+    class PolygonState
+    class PolygonEstimate
+    class Provenance
+    class ParkingPolygon
+    class GeoPoint
+    class FacilityRef
+    class Error
+    class Result
+
+    EstimationEngine --> RateToCountNormalizer
+    RateToCountNormalizer --> FlowObservation
+    EstimationEngine --> SensorPolygonWeights
+    ISensorPolygonMapper <|.. DirectionalKernelMapper
+    DirectionalKernelMapper --> SensorPolygonWeights
+    DirectionalKernelMapper --> DirectedSensor
+    DirectionalKernelMapper --> ParkingPolygon
+    SensorPolygonWeights o-- WeightEntry
+    EstimationEngine --> IBaselineModel
+    IBaselineModel <|.. ProfileBaselineModel
+    ProfileBaselineModel --> BaselineTable
+    EstimationEngine --> IStateEstimator
+    IStateEstimator <|.. AccumulatingEstimator
+    EstimationEngine --> ILastGoodFlowStore
+    ILastGoodFlowStore <|.. InMemoryLastGoodFlowStore
+    StepInput o-- RawFlowObservation
+    StepInput --> TimeBin
+    StepInput --> DayType
+    RawFlowObservation --> DataQuality
+    RawFlowObservation --> TimeBin
+    FlowObservation --> DataQuality
+    FlowObservation --> TimeBin
+    FlowObservation --> Gaussian
+    EstimationEngine --> StepInput
+    EstimationEngine --> EngineConfig
+    EstimationEngine --> ImputationPolicy
+    EstimationEngine --> Result
+    EstimationEngine --> EngineState
+    EstimationEngine --> StepResult
+    EngineState o-- PolygonState
+    StepResult o-- EngineState
+    StepResult o-- PolygonEstimate
+    PolygonEstimate --> TimeBin
+    PolygonEstimate --> Gaussian
+    PolygonEstimate --> Provenance
+    ProfileBaselineModel --> ParkingPolygon
+    ParkingPolygon --> GeoPoint
+    ParkingPolygon o-- FacilityRef
+    Result --> Error
+```
 
 `MapController` is the only class in the UI that uses the backend, and it uses it only through the `IParkereAPI` and `ICitySelector` interfaces. It handles the user actions coming from QML and updates the six Models. The Models do not know about the Controller or the backend. They only hold data and state, and QML binds to their properties and signals. `MockParkereAPI` implements `IParkereAPI` with generated test data, so the UI could be developed before the real backend was ready. `IParkereAPI` notifies its listeners with a `DataStatus` value when a data update finishes (Observer pattern). The diagram shows only the public methods that matter for the architecture.
 

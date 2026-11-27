@@ -1,4 +1,9 @@
-#include "model/MapLayersModel.h"
+/**
+ * @file MapLayersModel.cpp
+ * @brief Implements map-layer visibility state.
+ */
+
+#include "MapLayersModel.h"
 
 MapLayersModel::MapLayersModel(QObject* parent)
     : QObject(parent)

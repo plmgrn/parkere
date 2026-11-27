@@ -1,18 +1,18 @@
+/**
+ * @file directed_sensor.hpp
+ * @brief Declares the math namespace alias for directed sensor metadata.
+ */
+
 #pragma once
 
-#include "common/units.hpp"
-#include "domain/geo/geo_point.hpp"
-
-#include <string>
+#include "../../domain/traffic/directed_sensor.hpp"
 
 namespace parkere::math::traffic {
 
-/** Identifies one sensor direction and its already-resolved heading. */
-struct DirectedSensor {
-    std::string id;
-    int direction;
-    parkere::geo::GeoPoint position;
-    common::Degrees headingDeg;
-};
+/**
+ * @brief Math namespace alias for the domain directed-sensor type.
+ * @owner The definition is in domain/traffic/directed_sensor.hpp.
+ */
+using DirectedSensor = ::parkere::traffic::DirectedSensor;
 
 }  // namespace parkere::math::traffic

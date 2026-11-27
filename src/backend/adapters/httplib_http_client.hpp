@@ -1,5 +1,10 @@
 #pragma once
 
+/**
+ * @file httplib_http_client.hpp
+ * @brief Declares an HTTPS IHttpClient implementation using cpp-httplib.
+ */
+
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -17,12 +22,12 @@
 #pragma GCC diagnostic pop
 #endif
 
-#include "backend/ports/i_http_client.hpp"
+#include "ports/i_http_client.hpp"
 
 namespace parkere::backend {
 
 /**
- * IHttpClient implementation on top of cpp-httplib (HTTPS only).
+ * @brief IHttpClient implementation on top of cpp-httplib (HTTPS only).
  *
  * Calls are synchronous, so callers must not invoke get() from the GUI thread
  * for anything that can take long.
@@ -30,7 +35,7 @@ namespace parkere::backend {
 class HttplibHttpClient final : public IHttpClient {
 public:
     /**
-     * Performs an HTTPS GET.
+     * @brief Performs an HTTPS GET.
      * @param url     absolute https:// URL
      * @param headers extra request headers
      * @return response body for 2xx answers, otherwise an Error describing the failure
@@ -68,15 +73,18 @@ private:
     static constexpr int kConnectTimeoutSeconds = 5;
     static constexpr int kReadTimeoutSeconds = 15;
 
-    /** Host part ("tie.digitraffic.fi") and path+query part ("/api/...") of a URL. */
+    /**
+     * @brief Host and path components extracted from a URL.
+     */
     struct UrlParts {
         std::string authority;
         std::string path;
     };
 
     /**
-     * Splits an https URL into authority and path.
-     * @return the parts, or nullopt when the scheme is not https or there is no host
+     * @brief Splits an HTTPS URL into authority and path.
+     * @param url Absolute URL to split.
+     * @return The parts, or empty when the scheme is not HTTPS or there is no host.
      */
     static std::optional<UrlParts> splitHttpsUrl(const std::string& url) {
         const std::size_t schemeEnd = url.find("://");

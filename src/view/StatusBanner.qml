@@ -28,6 +28,10 @@ Rectangle {
 
     Connections {
         target: statusBanner.statusModel
+        /**
+         * @brief Shows a new status message while status is active.
+         * @return Nothing.
+         */
         function onStatusChanged() {
             if (statusBanner.statusModel.loading
                     || statusBanner.statusModel.hasError
@@ -36,6 +40,7 @@ Rectangle {
         }
     }
 
+    // @owner This presentation-only delay is owned by StatusBanner.
     Timer {
         id: successTimer
 

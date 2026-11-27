@@ -37,8 +37,9 @@ How the estimate works at the moment:
 
 The application follows an MVC layout: QML views display the map and controls, C++ controllers
 handle user actions, and models expose parking and traffic state to the UI. `main.cpp` selects the
-API implementation and connects it to the controller. The controller calls `IParkereAPI`; concrete
-`ParkereAPI` and data-source implementations live in `src/backend/`. Parking polygons and estimates
+API implementation and connects it to the controller. The controller calls `IParkereAPI`, defined
+with `ICitySelector` and Qt-free DTOs in `src/contract/`; concrete `ParkereAPI` and data-source
+implementations live in `src/backend/`. Parking polygons and estimates
 are loaded into `ParkingAreaListModel`, while map selection and details are managed by
 `SelectionModel`.
 
@@ -347,6 +348,7 @@ python -m pip install -r requirements.txt
 | `scripts/check_apis.py` | Live checks of the Tampere traffic-light detector metadata, traffic volumes, congestion and queue lengths. Validates the JSON structure. Live readings can be empty for some measurement types or time windows. |
 | `scripts/export_tms_map.py` | Generates `tms_map.html` and `tms_stations.geojson`. The map shows current traffic-light detector amounts at their linked City of Tampere intersection locations, alongside Digitraffic TMS stations. TMS station popups also show the current five-minute rolling vehicle counts for Direction 1 and Direction 2 when available. |
 | `scripts/python_scripts/helsinki_parking_check.py` | Smoke test and response cheat sheet for Helsinki parking areas and parking statistics. |
+| `scripts/python_scripts/generate_helsinki_area_names.py` | Generates street-address display names for Helsinki parking areas (the Parkkiopas API has none) by reverse-geocoding each area's centroid with the Helsinki Servicemap address API. Areas sharing an address are numbered, e.g. "Kaartinkuja 3 (2)". Writes `src/backend/adapters/helsinki_area_names_data.cpp`, which is committed and compiled into the app. Re-run it when Parkkiopas adds new areas; takes about ten minutes. Areas missing from the table are shown as "Parking area" plus the start of their id. |
 | `scripts/python_scripts/helsinki_traffic_check.py` | Smoke test and response cheat sheet for HRI Helsinki traffic metadata, Helsinki/around-Helsinki sensor catalogs and latest-hour observations. |
 
 Run them with `python scripts/python_scripts/<script>.py`.
@@ -498,7 +500,7 @@ Third-party components include:
 
 * Qt 6 (Core, Gui, Qml, Quick, Location and Positioning), distributed under its applicable Qt
   license for the installed kit
-* cpp-httplib (`src/api/httplib.h`) and nlohmann/json (`src/api/json.hpp`)
+* cpp-httplib (`src/third_party/httplib.h`) and nlohmann/json (`src/third_party/json.hpp`)
 * zlib and OpenSSL, installed by vcpkg for HTTP and compressed-response support
 * GoogleTest, fetched only when `PARKERE_BUILD_TESTS=ON`
 

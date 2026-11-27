@@ -1,6 +1,11 @@
-#include "backend/adapters/tampere/digitraffic_flow_source.hpp"
+/**
+ * @file digitraffic_flow_source.cpp
+ * @brief Implements Digitraffic fixed-window flow retrieval.
+ */
 
-#include "api/json.hpp"
+#include "adapters/tampere/digitraffic_flow_source.hpp"
+
+#include "json.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -16,11 +21,13 @@ namespace parkere::backend {
 DigitrafficFlowSource::DigitrafficFlowSource(IHttpClient& http)
     : http_(http) {}
 
-/** Fetches the fixed five-minute flows matching bin, marking stale measurements faulty. */
+/**
+ * @brief Fetches fixed-window flows matching a bin and marks stale reports faulty.
+ */
 Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const TimeBin& bin) {
     using namespace std::chrono;
-    using parkere::math::common::RateVehPerHour;
-    using parkere::math::traffic::DataQuality;
+    using parkere::common::RateVehPerHour;
+    using parkere::traffic::DataQuality;
 
     if (bin.length <= seconds::zero())
         return Error{Error::Code::InvalidArgument, "Traffic bin length must be positive"};
@@ -41,14 +48,20 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
     if (!payload.is_object() || !payload.contains("stations") || !payload["stations"].is_array())
         return Error{Error::Code::InvalidArgument, "Digitraffic flow response has no station list"};
 
+    // Parses `text`, an ISO-like timestamp with an explicit UTC offset; invalid fields return empty.
     const auto parseTimestamp = [](std::string_view text) -> std::optional<TimePoint> {
         if (text.size() < 20 || text[4] != '-' || text[7] != '-' || text[10] != 'T'
             || text[13] != ':' || text[16] != ':') {
             return std::nullopt;
         }
 
+        // Parses `length` characters at `offset` into `value`; succeeds only when the full field parses.
+        // Fixed fields fit the minimum length above; offset fields require the full zone suffix.
+        // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
         const auto parsePart = [text](std::size_t offset, std::size_t length, int& value) {
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
             const char* first = text.data() + offset;
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
             const char* last = first + length;
             const auto parsed = std::from_chars(first, last, value);
             return parsed.ec == std::errc{} && parsed.ptr == last;
@@ -108,6 +121,7 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
         return localAsUtc - minutes{offsetMinutes};
     };
 
+    // Converts a string or integer JSON ID to text; unsupported JSON types return empty.
     const auto stationId = [](const nlohmann::json& value) -> std::optional<std::string> {
         if (value.is_string())
             return value.get<std::string>();
@@ -116,6 +130,9 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
         return std::nullopt;
     };
 
+    /**
+     * @brief A selected flow and whether it came from an unsuffixed sensor name.
+     */
     struct FlowCandidate {
         RawFlowObservation observation;
         bool unsuffixedName;
@@ -135,6 +152,7 @@ Result<std::vector<RawFlowObservation>> DigitrafficFlowSource::fetchBin(const Ti
                 return Error{Error::Code::InvalidArgument, "Digitraffic sensor value is malformed"};
 
             const std::string name = sensor["name"].get<std::string>();
+            // Matches `candidate` to `base` or a supported `_MS1`/`_MS2` suffix.
             const auto matchesFlowName = [](std::string_view candidate, std::string_view base) {
                 return candidate == base
                     || (candidate.size() == base.size() + 4

@@ -1,39 +1,30 @@
+/**
+ * @file score_level_policy.hpp
+ * @brief Provides backend names for the common score-level policy.
+ */
+
 #pragma once
 
-#include <optional>
-
-#include "backend/common/existing_types.hpp"
+#include "../../common/score_level_policy.hpp"
 
 namespace parkere::backend {
 
-/** @brief Backend-side occupancy classes. ParkereAPI maps these to the UI's level type. */
-enum class OccupancyLevel { Unknown, Low, Medium, High, Full };
-
-/** @brief Score thresholds (0..100) separating the levels.
- * Final policy agreed with the app semantics:
- * 0-39   LikelyFree/Low
- * 40-69  FillingUp/Medium
- * 70-91  LikelyFull/High
- * 92-100 Full
+/**
+ * @brief Backend compatibility name for a common score category.
+ * @note The category definition is owned by `parkere::common::ScoreLevel`.
  */
-struct LevelThresholds {
-    double mediumFrom{40.0};
-    double highFrom{70.0};
-    double fullFrom{92.0};
-};
+using OccupancyLevel = ::parkere::common::ScoreLevel;
 
 /**
- * @brief Single place that turns a 0..100 score into a level.
+ * @brief Backend compatibility name for the common score thresholds.
+ * @note The threshold definition is owned by `parkere::common::ScoreLevelThresholds`.
  */
-class ScoreLevelPolicy {
-public:
-    explicit ScoreLevelPolicy(LevelThresholds thresholds = {});
+using LevelThresholds = ::parkere::common::ScoreLevelThresholds;
 
-    /** @return Unknown for an empty score, otherwise the level the score falls into. */
-    OccupancyLevel levelFor(std::optional<double> score) const;
-
-private:
-    LevelThresholds thresholds_;
-};
+/**
+ * @brief Backend compatibility name for the common score policy.
+ * @note The policy definition is owned by `parkere::common::ScoreLevelPolicy`.
+ */
+using ScoreLevelPolicy = ::parkere::common::ScoreLevelPolicy;
 
 } // namespace parkere::backend

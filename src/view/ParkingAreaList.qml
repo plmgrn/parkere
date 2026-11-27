@@ -8,6 +8,11 @@ Item {
     property string selectedAreaId: ""
     signal areaSelected(string areaId, var coordinate)
 
+    /**
+     * @brief Converts a payment-type value to its display label.
+     * @param paymentType The payment-type value.
+     * @return The corresponding label, or "Unknown".
+     */
     function paymentTypeName(paymentType) {
         if (paymentType === 1)
             return "Parking disc"
@@ -119,6 +124,12 @@ Item {
                 }
             }
 
+            /**
+             * @brief Gets the display color for an occupancy level.
+             * @param level The occupancy-level value.
+             * @return The corresponding color.
+             * @policy Display levels come from ScoreLevelPolicy through the API.
+             */
             function areaColor(level) {
                 if (level === 1)
                     return "#3f8f87"
@@ -129,6 +140,12 @@ Item {
                 return "#9aaba7"
             }
 
+            /**
+             * @brief Gets the display label for an occupancy level.
+             * @param level The occupancy-level value.
+             * @return The corresponding label, or "NO ESTIMATE".
+             * @policy Display levels come from ScoreLevelPolicy through the API.
+             */
             function availabilityName(level) {
                 if (level === 1)
                     return "LIKELY FREE"
@@ -137,10 +154,6 @@ Item {
                 if (level === 3)
                     return "LIKELY FULL"
                 return "NO ESTIMATE"
-            }
-
-            function paymentTypeName(paymentType) {
-                return paymentType === 1 ? "Parking disc" : "Paid"
             }
         }
     }

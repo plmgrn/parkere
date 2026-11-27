@@ -1,18 +1,26 @@
 #pragma once
 
+/**
+ * @file engine_state.hpp
+ * @brief Declares caller-owned cumulative state for the estimation engine.
+ */
+
 #include "estimation/polygon_state.hpp"
-#include "domain/parking/parking_polygon.hpp"
+#include "parking/parking_polygon.hpp"
 
 #include <vector>
 
 namespace parkere::math::engine {
 
-/** Holds caller-owned polygon states for a pure engine step. */
+/**
+ * @brief Holds caller-owned polygon states for an engine step.
+ */
 struct EngineState {
+    /** @brief Polygon states in the engine's configured polygon order. */
     std::vector<estimation::PolygonState> polygonStates;
 
     /**
-     * Creates zero cumulative state entries in polygon-list order.
+     * @brief Creates zero cumulative state entries in polygon-list order.
      * @param polygons The polygons to initialize.
      * @return An engine state with one zero entry per polygon.
      */
@@ -20,6 +28,11 @@ struct EngineState {
         const std::vector<parkere::parking::ParkingPolygon>& polygons);
 };
 
+/**
+ * @brief Creates zero cumulative state entries in polygon-list order.
+ * @param polygons The polygons to initialize.
+ * @return An engine state with one zero entry per polygon.
+ */
 inline EngineState EngineState::zeroFor(
     const std::vector<parkere::parking::ParkingPolygon>& polygons) {
     EngineState state;

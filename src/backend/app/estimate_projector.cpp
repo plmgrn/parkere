@@ -1,19 +1,25 @@
-#include "backend/app/estimate_projector.hpp"
+/**
+ * @file estimate_projector.cpp
+ * @brief Implements conversion from math estimates to backend snapshots.
+ */
+
+#include "app/estimate_projector.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <map>
 #include <optional>
-#include <string>
-#include <unordered_map>
 
 namespace parkere::backend {
 
-/** Converts estimates into a UI-neutral snapshot, retaining uncertainty and provenance. */
-BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estimates,
-                                       const std::vector<ParkingPolygon>& polygons) const {
-    std::unordered_map<std::string, const ParkingPolygon*> polygonsById;
-    polygonsById.reserve(polygons.size());
+/**
+ * @brief Projects estimates into a UI-neutral snapshot.
+ */
+BinSnapshot EstimateProjector::project(
+    const std::vector<::parkere::math::estimation::PolygonEstimate>& estimates,
+    const std::vector<ParkingPolygon>& polygons) const {
+    std::map<parkere::parking::ParkingAreaId, const ParkingPolygon*> polygonsById;
     for (const ParkingPolygon& polygon : polygons)
         polygonsById.emplace(polygon.id, &polygon);
 
@@ -22,7 +28,7 @@ BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estim
         snapshot.bin = estimates.front().bin;
     snapshot.polygons.reserve(estimates.size());
 
-    for (const PolygonEstimate& estimate : estimates) {
+    for (const ::parkere::math::estimation::PolygonEstimate& estimate : estimates) {
         std::optional<double> score;
         double trafficVolume = 0.0;
         const double binHours =
@@ -36,16 +42,19 @@ BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estim
         }
 
         const auto polygon = polygonsById.find(estimate.polygonId);
-        if (polygon != polygonsById.end() && polygon->second->capacity) {
-            const double capacity = *polygon->second->capacity;
-            const double demandMean = estimate.parkedDemand.mean;
-            const double demandVariance = estimate.parkedDemand.variance;
-            if (std::isfinite(capacity) && capacity > 0.0
-                && std::isfinite(demandMean) && std::isfinite(demandVariance)) {
-                const double rawScore = demandMean / capacity * 100.0;
-                if (std::isfinite(rawScore)) {
-                    // The score definition is the agreed default: mean demand as a share of capacity.
-                    score = std::clamp(rawScore, 0.0, 100.0);
+        if (polygon != polygonsById.end()) {
+            const auto& polygonCapacity = polygon->second->capacity;
+            if (polygonCapacity) {
+                const double capacity = *polygonCapacity;
+                const double demandMean = estimate.parkedDemand.mean;
+                const double demandVariance = estimate.parkedDemand.variance;
+                if (std::isfinite(capacity) && capacity > 0.0
+                    && std::isfinite(demandMean) && std::isfinite(demandVariance)) {
+                    const double rawScore = demandMean / capacity * 100.0;
+                    if (std::isfinite(rawScore)) {
+                        // The score definition is the agreed default: mean demand as a share of capacity.
+                        score = std::clamp(rawScore, 0.0, 100.0);
+                    }
                 }
             }
         }
@@ -53,8 +62,6 @@ BinSnapshot EstimateProjector::project(const std::vector<PolygonEstimate>& estim
         snapshot.polygons.push_back({
             estimate.polygonId,
             score,
-            estimate.parkedDemand.mean,
-            estimate.parkedDemand.variance,
             estimate.provenance.imputedShare > 0.0,
             trafficVolume});
     }

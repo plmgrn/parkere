@@ -1,10 +1,15 @@
 #pragma once
 
+/**
+ * @file digitraffic_sensor_catalog.hpp
+ * @brief Declares the Digitraffic traffic-sensor catalog.
+ */
+
 #include <array>
 #include <vector>
 
-#include "backend/ports/i_http_client.hpp"
-#include "backend/ports/i_sensor_catalog.hpp"
+#include "ports/i_http_client.hpp"
+#include "ports/i_sensor_catalog.hpp"
 
 namespace parkere::backend {
 
@@ -22,12 +27,17 @@ namespace parkere::backend {
 class DigitrafficSensorCatalog final : public ISensorCatalog {
 public:
     /**
+     * @brief Creates a catalog limited to a bounding box and distance.
      * @param http transport
      * @param bboxLonLat {minLon, minLat, maxLon, maxLat}
      * @param maxDistanceKm stations farther than this from the bbox are ignored (cordon candidates)
      */
     DigitrafficSensorCatalog(IHttpClient& http, std::array<double, 4> bboxLonLat, double maxDistanceKm);
 
+    /**
+     * @brief Fetches nearby gathering stations and their directed sensors.
+     * @return Directed sensors, or an error for invalid parameters or response data.
+     */
     Result<std::vector<DirectedSensor>> fetchSensors() override;
 
 private:

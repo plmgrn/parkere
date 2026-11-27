@@ -1,4 +1,9 @@
-#include "backend/app/weights_provider.hpp"
+/**
+ * @file weights_provider.cpp
+ * @brief Implements cached sensor-to-polygon weight construction.
+ */
+
+#include "app/weights_provider.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -14,7 +19,9 @@ namespace parkere::backend {
 WeightsProvider::WeightsProvider(ISensorPolygonMapper& mapper)
     : mapper_(mapper) {}
 
-/** Returns cached weights for unchanged inputs, otherwise maps and caches the topology. */
+/**
+ * @brief Gets cached weights or builds and caches them for new inputs.
+ */
 Result<SensorPolygonWeights> WeightsProvider::weightsFor(
     const std::vector<DirectedSensor>& sensors,
     const std::vector<ParkingPolygon>& polygons) {
@@ -31,7 +38,9 @@ Result<SensorPolygonWeights> WeightsProvider::weightsFor(
     return *cached_;
 }
 
-/** Creates an exact key for all mapper inputs while preserving polygon index order. */
+/**
+ * @brief Creates an exact key for mapper inputs while preserving polygon order.
+ */
 std::string WeightsProvider::topologyKey(const std::vector<DirectedSensor>& sensors,
                                          const std::vector<ParkingPolygon>& polygons) {
     const auto appendText = [](std::ostringstream& stream, const std::string& value) {
@@ -68,7 +77,7 @@ std::string WeightsProvider::topologyKey(const std::vector<DirectedSensor>& sens
 
     // Weight entries contain polygon indices, so polygon order is part of the key.
     for (const ParkingPolygon& polygon : polygons) {
-        appendText(key, polygon.id);
+        appendText(key, polygon.id.value());
         appendNumber(key, polygon.centroid.lon);
         appendNumber(key, polygon.centroid.lat);
         appendCapacity(key, polygon.capacity);
