@@ -76,7 +76,7 @@ bool validProfileConfig(
  */
 std::optional<stats::Gaussian> lookup(
     const BaselineTable& table,
-    const std::string& polygonId,
+    const parkere::parking::ParkingAreaId& polygonId,
     timebase::DayType dayType,
     std::size_t slot) {
     const auto entry = table.find(polygonId, dayType, slot);
@@ -124,7 +124,7 @@ std::optional<stats::Gaussian> lookupWeeklySlot(
     std::chrono::sys_days weekStart,
     std::int64_t slotsPerDay,
     const BaselineTable& table,
-    const std::string& polygonId,
+    const parkere::parking::ParkingAreaId& polygonId,
     std::chrono::sys_days currentDate,
     timebase::DayType currentDayType,
     const DayTypeResolver& resolver,
@@ -219,7 +219,7 @@ ProfileBaselineModel::ProfileBaselineModel(
  * @return True when the table contains this key.
  */
 bool ProfileBaselineModel::hasEntry(
-    const std::string& polygonId,
+    const parkere::parking::ParkingAreaId& polygonId,
     timebase::DayType dayType,
     std::size_t slot) const {
     return table_.hasEntry(polygonId, dayType, slot);

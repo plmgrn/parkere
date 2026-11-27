@@ -3,7 +3,6 @@
 
 add_library(parkere_backend STATIC
     history/in_memory_estimate_history.cpp
-    app/score_level_policy.cpp
     app/estimate_projector.cpp
     app/step_input_assembler.cpp
     app/weights_provider.cpp

@@ -15,8 +15,8 @@
 #include <chrono>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <optional>
-#include <unordered_map>
 
 namespace {
 
@@ -390,7 +390,7 @@ void ParkingAreaListModel::setEstimates(const std::vector<OccupancyEstimate>& es
     if (rows_.empty())
         return;
 
-    std::unordered_map<std::string, const OccupancyEstimate*> byId;
+    std::map<ParkingAreaId, const OccupancyEstimate*> byId;
     for (const OccupancyEstimate& estimate : estimates)
         byId[estimate.areaId] = &estimate;
 
@@ -417,9 +417,9 @@ void ParkingAreaListModel::setSelectedTime(const QDateTime& time)
     endResetModel();
 }
 
-std::vector<std::string> ParkingAreaListModel::areaIds() const
+std::vector<ParkingAreaId> ParkingAreaListModel::areaIds() const
 {
-    std::vector<std::string> ids;
+    std::vector<ParkingAreaId> ids;
     ids.reserve(rows_.size());
     for (const Row& row : rows_)
         ids.push_back(row.area.data.polygon.id);
@@ -447,7 +447,7 @@ QVariantMap ParkingAreaListModel::areaData(const QString& areaId) const
 
 int ParkingAreaListModel::indexOf(const QString& areaId) const
 {
-    const std::string id = areaId.toStdString();
+    const ParkingAreaId id{areaId.toStdString()};
     for (std::size_t i = 0; i < rows_.size(); ++i) {
         if (rows_[i].area.data.polygon.id == id)
             return static_cast<int>(i);
@@ -461,7 +461,7 @@ QVariant ParkingAreaListModel::roleValue(const Row& row, int role) const
 
     switch (role) {
     case AreaIdRole:
-        return QString::fromStdString(area.data.polygon.id);
+        return QString::fromStdString(area.data.polygon.id.value());
     case NameRole:
         return QString::fromStdString(area.data.name);
     case ZoneRole:

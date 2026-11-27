@@ -12,7 +12,6 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
-#include <string>
 
 namespace parkere::math::baseline {
 
@@ -42,6 +41,7 @@ struct ProfileBinLength {
 /**
  * @brief Looks up resident profile levels with optional interpolation.
  * @note Supply a day-type resolver to recognize holidays on neighboring dates.
+ * @policy The factory returns shared ownership of an immutable model.
  */
 class ProfileBaselineModel final : public IBaselineModel {
 public:
@@ -68,6 +68,8 @@ public:
      * @param dayType The caller-resolved day type for this bin's date.
      * @return The interpolated resident-change Gaussian or an error.
      * @note Use hasEntry to distinguish a missing profile from a stored zero.
+     * @assumption Missing profile entries represent zero resident change.
+     * @unverified The domain meaning of zero rather than unavailable data is not confirmed.
      */
     [[nodiscard]] common::Result<stats::Gaussian> residentChange(
         const parkere::parking::ParkingPolygon& polygon,
@@ -82,7 +84,7 @@ public:
      * @return True when the table contains this key.
      */
     [[nodiscard]] bool hasEntry(
-        const std::string& polygonId,
+        const parkere::parking::ParkingAreaId& polygonId,
         timebase::DayType dayType,
         std::size_t slot) const;
 

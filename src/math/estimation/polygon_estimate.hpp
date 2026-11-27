@@ -8,8 +8,7 @@
 #include "estimation/provenance.hpp"
 #include "stats/gaussian.hpp"
 #include "timebase/time_bin.hpp"
-
-#include <string>
+#include "domain/parking/parking_ids.hpp"
 
 namespace parkere::math::estimation {
 
@@ -17,8 +16,8 @@ namespace parkere::math::estimation {
  * @brief Represents estimated arrivals, departures, and parking demand for a bin.
  */
 struct PolygonEstimate {
-    /** @brief Identifier of the parking polygon. */
-    std::string polygonId;
+    /** @brief Identifier of the parking polygon. @policy Refers to ParkingAreaId. */
+    parkere::parking::ParkingAreaId polygonId;
     /** @brief Time interval represented by this estimate. */
     timebase::TimeBin bin;
     /** @brief Estimated vehicles arriving during the bin. */

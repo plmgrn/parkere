@@ -11,7 +11,6 @@
 #include <QDateTime>
 #include <QVariantMap>
 #include <optional>
-#include <string>
 #include <vector>
 
 /**
@@ -99,7 +98,7 @@ public:
      * @brief Gets identifiers for all source areas, including filtered-out rows.
      * @return The area identifiers.
      */
-    [[nodiscard]] std::vector<std::string> areaIds() const;
+    [[nodiscard]] std::vector<ParkingAreaId> areaIds() const;
 
     /**
      * @brief Checks whether the source Model contains an area.

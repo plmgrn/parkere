@@ -110,6 +110,7 @@ bool isHelsinkiDaylightTime(const std::chrono::year_month_day& date, int hour) {
  * @brief Converts a timezone-free Helsinki timestamp to system time.
  * @param text Timestamp in YYYY-MM-DDTHH:MM:SS form.
  * @return System time, or empty when the timestamp is invalid.
+ * @unverified The source timestamp has no offset to distinguish the repeated autumn hour.
  */
 std::optional<TimePoint> parseHelsinkiTime(std::string_view text) {
     using namespace std::chrono;
@@ -227,7 +228,7 @@ Result<std::vector<DirectedSensor>> HelsinkiTrafficSource::fetchSensors() {
  */
 Result<std::vector<RawFlowObservation>> HelsinkiTrafficSource::fetchBin(const TimeBin& bin) {
     using parkere::common::RateVehPerHour;
-    using parkere::math::traffic::DataQuality;
+    using parkere::traffic::DataQuality;
 
     if (bin.length <= std::chrono::seconds::zero())
         return Error{Error::Code::InvalidArgument, "Traffic bin length must be positive"};

@@ -9,7 +9,10 @@
 
 namespace parkere::common {
 
-/** @brief Describes a failure returned by a library operation. */
+/**
+ * @brief Describes a failure returned by a library operation.
+ * @owner This is the canonical shared error value and failure-code definition.
+ */
 struct Error {
 
     /** @brief Classifies the failure. */

@@ -1,5 +1,6 @@
 #include "controller/MapController.h"
 
+#include "common/time_utils.hpp"
 #include "model/ParkingAreaListModel.h"
 #include "model/ParkingFacilityListModel.h"
 #include "model/SelectionModel.h"
@@ -7,16 +8,18 @@
 #include "model/TrafficStationListModel.h"
 #include "model/MapLayersModel.h"
 
+#include <QDebug>
 #include <QMetaObject>
 #include <QPointer>
-#include <QDebug>
 #include <QTime>
 
 #include <chrono>
+#include <string>
 #include <vector>
 
 MapController::MapController(IParkereAPI& api,
                              ICitySelector& citySelector,
+                             ::parkere::common::ILogger& logger,
                              ParkingAreaListModel& areas,
                              ParkingFacilityListModel& facilities,
                              SelectionModel& selection,
@@ -27,6 +30,7 @@ MapController::MapController(IParkereAPI& api,
     : QObject(parent)
     , api_(api)
     , citySelector_(citySelector)
+    , logger_(logger)
     , areas_(areas)
     , facilities_(facilities)
     , selection_(selection)
@@ -58,11 +62,7 @@ void MapController::start()
 
 void MapController::selectArea(const QString& areaId)
 {
-    if (!areas_.contains(areaId)) {
-        selection_.clearSelection();
-        return;
-    }
-    selection_.setSelectedArea(areaId, areas_.areaData(areaId));
+    selection_.selectArea(areaId, areas_);
 }
 
 void MapController::clearSelection()
@@ -72,12 +72,7 @@ void MapController::clearSelection()
 
 void MapController::selectFacility(const QString& facilityId)
 {
-    const QVariantMap data = facilities_.facilityData(facilityId);
-    if (data.isEmpty()) {
-        selection_.clearSelection();
-        return;
-    }
-    selection_.setSelectedArea(facilityId, data);
+    selection_.selectFacility(facilityId, facilities_);
 }
 
 void MapController::setSelectedTime(const QDateTime& time)
@@ -107,16 +102,33 @@ void MapController::setSourceMode(const QString& mode)
     emit sourceModeChanged();
 }
 
+QString MapController::currentCity() const
+{
+    return currentCity_ == City::Tampere ? QStringLiteral("Tampere")
+                                         : QStringLiteral("Helsinki");
+}
+
 void MapController::setCity(const QString& city)
 {
     const QString normalized = city.trimmed();
-    if (normalized != "Helsinki" && normalized != "Tampere")
+    City selectedCity;
+    if (normalized == QStringLiteral("Helsinki"))
+        selectedCity = City::Helsinki;
+    else if (normalized == QStringLiteral("Tampere"))
+        selectedCity = City::Tampere;
+    else {
+        QString message;
+        QDebug output(&message);
+        output << "Ignoring unsupported city:" << city;
+        logger_.log(::parkere::common::LogLevel::Warning,
+                    message.toStdString());
         return;
-    if (normalized == currentCity_)
+    }
+    if (selectedCity == currentCity_)
         return;
 
-    citySelector_.setCity(normalized.toStdString());
-    currentCity_ = normalized;
+    citySelector_.setCity(selectedCity);
+    currentCity_ = selectedCity;
     emit currentCityChanged();
 
     clearSelection();
@@ -145,7 +157,8 @@ void MapController::onUpdateFinished(const DataStatus& result)
     status_.setResult(result.ok, QString::fromStdString(result.message));
     const auto facilities = api_.parkingFacilities();
     facilities_.setFacilities(facilities);
-    qInfo() << "Parking facilities available:" << facilities.size();
+    logger_.log(::parkere::common::LogLevel::Info,
+                "Parking facilities available: " + std::to_string(facilities.size()));
     if (!result.ok && !result.parkingDataUpdated) {
         if (areas_.rowCount() == 0)
             areas_.setAreas(api_.parkingAreas());
@@ -172,7 +185,7 @@ void MapController::updateEstimates()
 
     const TimePoint time = toTimePoint(selectedTime);
     std::vector<OccupancyEstimate> estimates;
-    for (const std::string& areaId : areas_.areaIds()) {
+    for (const ParkingAreaId& areaId : areas_.areaIds()) {
         if (const auto estimate = api_.estimateFor(areaId, time))
             estimates.push_back(*estimate);
     }
@@ -195,7 +208,7 @@ void MapController::updateSelection()
 {
     if (!selection_.hasSelection())
         return;
-    if (selection_.selectedArea().value(QStringLiteral("isFacility")).toBool()) {
+    if (selection_.isFacility()) {
         selectFacility(selection_.selectedAreaId());
         return;
     }
@@ -204,8 +217,8 @@ void MapController::updateSelection()
 
 TimePoint MapController::toTimePoint(const QDateTime& time)
 {
-    const std::chrono::milliseconds sinceEpoch(time.toMSecsSinceEpoch());
-    return TimePoint(std::chrono::duration_cast<TimePoint::duration>(sinceEpoch));
+    return ::parkere::common::time::fromUnixMilliseconds(
+        std::chrono::milliseconds{time.toMSecsSinceEpoch()});
 }
 
 bool MapController::estimateAvailable(const QDateTime& time) const

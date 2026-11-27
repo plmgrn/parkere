@@ -14,8 +14,13 @@
 
 /**
  * @brief Represents a system-clock time point.
+ * @owner This is the contract's native-precision system-clock time-point alias.
+ * @note The backend uses its separate second-resolution alias in backend/common/time_types.hpp.
  */
 using TimePoint = std::chrono::system_clock::time_point;
+
+/** @brief Contract name for the domain parking-area identifier. */
+using ParkingAreaId = parkere::parking::ParkingAreaId;
 
 /**
  * @brief Payment methods and states for a parking area.
@@ -62,7 +67,8 @@ enum class OccupancyLevel {
  * @note Score is in the range 0 to 100; confidence, when present, is 0 to 1.
  */
 struct OccupancyEstimate {
-    std::string areaId;
+    /** @policy Refers to the canonical identifier defined by ParkingAreaId. */
+    ParkingAreaId areaId;
     int score = 0;                     // 0-100
     OccupancyLevel level = OccupancyLevel::Unknown;
     TimePoint time;                    // Requested estimate time
@@ -85,7 +91,8 @@ struct HourlyProfilePoint {
  * @brief Hourly occupancy, traffic, and precipitation for one area and day.
  */
 struct DailyProfile {
-    std::string areaId;
+    /** @policy Refers to the canonical identifier defined by ParkingAreaId. */
+    ParkingAreaId areaId;
     std::vector<HourlyProfilePoint> hours;
 };
 

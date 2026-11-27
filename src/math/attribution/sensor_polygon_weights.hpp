@@ -21,6 +21,7 @@ class SensorPolygonWeights {
 public:
     /**
      * @brief Identifies a directed sensor by ID and opaque direction identity.
+     * @owner This is the canonical sensor-and-direction key type.
      */
     using SensorKey = std::pair<std::string, int>;
 

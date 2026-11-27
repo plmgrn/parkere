@@ -7,10 +7,10 @@
 
 #include "baseline/resident_change.hpp"
 #include "common/result.hpp"
+#include "domain/parking/parking_ids.hpp"
 
 #include <cstddef>
 #include <map>
-#include <string>
 #include <tuple>
 #include <vector>
 
@@ -34,7 +34,7 @@ public:
      * @return The matching resident change or an error.
      */
     [[nodiscard]] common::Result<ResidentChange> find(
-        const std::string& polygonId,
+        const parkere::parking::ParkingAreaId& polygonId,
         timebase::DayType dayType,
         std::size_t slot) const;
 
@@ -46,12 +46,12 @@ public:
      * @return True when the table contains this key.
      */
     [[nodiscard]] bool hasEntry(
-        const std::string& polygonId,
+        const parkere::parking::ParkingAreaId& polygonId,
         timebase::DayType dayType,
         std::size_t slot) const;
 
 private:
-    using Key = std::tuple<std::string, timebase::DayType, std::size_t>;
+    using Key = std::tuple<parkere::parking::ParkingAreaId, timebase::DayType, std::size_t>;
     std::map<Key, ResidentChange> entries_;
 };
 

@@ -5,6 +5,9 @@
 
 #include "MockParkereAPI.h"
 
+#include "common/score_level_policy.hpp"
+#include "common/time_utils.hpp"
+
 #include <QTimer>
 
 #include <algorithm>
@@ -84,19 +87,16 @@ const std::array<int, 24> kSundayProfile = {22, 18, 15, 12, 10, 10, 10, 12, 18, 
 const int kRainBonus = 8;
 
 /**
- * @brief Converts a system time point to the process-local calendar time.
+ * @brief Gets local calendar fields using the shared time conversion.
  * @param time The time point.
  * @return The local calendar time.
+ * @note Conversion is owned by `parkere::common::time::toLocalCalendarTime`.
+ * @note Retains the zero-initialized calendar fields if conversion fails.
  */
 std::tm toLocalTime(TimePoint time)
 {
-    const std::time_t t = std::chrono::system_clock::to_time_t(time);
     std::tm local{};
-#ifdef _WIN32
-    localtime_s(&local, &t);
-#else
-    localtime_r(&t, &local);
-#endif
+    static_cast<void>(::parkere::common::time::toLocalCalendarTime(time, local));
     return local;
 }
 
@@ -175,14 +175,24 @@ double precipitation(int dayKey, int hour)
  * @brief Maps a score to its occupancy level.
  * @param score The occupancy score from 0 to 100.
  * @return The corresponding occupancy level.
+ * @policy Classification is owned by `parkere::common::ScoreLevelPolicy`.
  */
 OccupancyLevel levelFor(int score)
 {
-    if (score < 40)
+    const ::parkere::common::ScoreLevel level =
+        ::parkere::common::ScoreLevelPolicy{}.levelFor(static_cast<double>(score));
+    switch (level) {
+    case ::parkere::common::ScoreLevel::Low:
         return OccupancyLevel::LikelyFree;
-    if (score < 70)
+    case ::parkere::common::ScoreLevel::Medium:
         return OccupancyLevel::FillingUp;
-    return OccupancyLevel::LikelyFull;
+    case ::parkere::common::ScoreLevel::High:
+    case ::parkere::common::ScoreLevel::Full:
+        return OccupancyLevel::LikelyFull;
+    case ::parkere::common::ScoreLevel::Unknown:
+        return OccupancyLevel::Unknown;
+    }
+    return OccupancyLevel::Unknown;
 }
 
 } // namespace
@@ -199,7 +209,7 @@ MockParkereAPI::MockParkereAPI()
         area.data.name = spec.name;
         area.zone = spec.zone;
         area.paymentType = spec.paymentType;
-        area.data.polygon.id = spec.id;
+        area.data.polygon.id = ParkingAreaId{spec.id};
         if (spec.capacity)
             area.data.polygon.capacity = static_cast<double>(*spec.capacity);
         area.data.polygon.vertices = {
@@ -253,7 +263,7 @@ std::vector<TrafficStation> MockParkereAPI::trafficStations(TimePoint time) cons
     return result;
 }
 
-std::optional<OccupancyEstimate> MockParkereAPI::estimateFor(const std::string& areaId,
+std::optional<OccupancyEstimate> MockParkereAPI::estimateFor(const ParkingAreaId& areaId,
                                                              TimePoint time) const
 {
     const int index = areaIndex(areaId);
@@ -265,7 +275,7 @@ std::optional<OccupancyEstimate> MockParkereAPI::estimateFor(const std::string& 
     return OccupancyEstimate{areaId, score, levelFor(score), time, time, 1.0};
 }
 
-DailyProfile MockParkereAPI::dailyProfile(const std::string& areaId, TimePoint date) const
+DailyProfile MockParkereAPI::dailyProfile(const ParkingAreaId& areaId, TimePoint date) const
 {
     DailyProfile profile;
     profile.areaId = areaId;
@@ -322,7 +332,7 @@ void MockParkereAPI::setFailUpdates(bool fail)
     failUpdates_ = fail;
 }
 
-int MockParkereAPI::areaIndex(const std::string& areaId) const
+int MockParkereAPI::areaIndex(const ParkingAreaId& areaId) const
 {
     const auto it = std::find_if(areas_.begin(), areas_.end(),
                                  [&](const ParkingArea& area) {

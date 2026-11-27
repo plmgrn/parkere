@@ -24,6 +24,7 @@ namespace parkere::backend {
  *   fields  properties.id, properties.paikkamaara (capacity), properties.kohteen_tyyppi (type),
  *           properties.osoite (address), payment restriction schedules and maximum parking time;
  *           geometry is MultiPolygon in lon/lat
+ * @unverified Completeness beyond the configured 5000-feature limit is not confirmed.
  */
 class TamperePolygonSource final : public IPolygonSource {
 public:
@@ -36,6 +37,7 @@ public:
     /**
      * @brief Fetches general Tampere parking areas.
      * @return Parsed area data or an error for an invalid response.
+     * @unverified Polygon holes and additional components are not preserved.
      */
     Result<std::vector<ParkingAreaData>> fetchAreas() override;
 

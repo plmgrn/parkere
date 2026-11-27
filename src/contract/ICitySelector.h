@@ -5,7 +5,11 @@
  * @brief Declares the city-selection contract shared by the Controller and backend.
  */
 
-#include <string>
+/** @brief Cities supported by the parking API. */
+enum class City {
+    Helsinki,
+    Tampere
+};
 
 /**
  * @brief Selects which city's data the backend provides.
@@ -25,7 +29,7 @@ public:
 
     /**
      * @brief Selects a city.
-     * @param city The city name.
+     * @param city The city to select.
      */
-    virtual void setCity(const std::string& city) = 0;
+    virtual void setCity(City city) = 0;
 };

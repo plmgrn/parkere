@@ -33,6 +33,14 @@ add_subdirectory(backend)
 
 qt_add_executable(parkere
     main.cpp
+    common/score_level_policy.hpp
+    common/facility_occupancy_policy.hpp
+    common/facility_freshness_policy.hpp
+    common/time_utils.hpp
+    domain/traffic/data_quality.hpp
+    domain/traffic/directed_sensor.hpp
+    domain/traffic/raw_flow_observation.hpp
+    domain/traffic/time_bin.hpp
     contract/ParkingTypes.h
     domain/parking/parking_area_data.hpp
     domain/parking/parking_facility_data.hpp

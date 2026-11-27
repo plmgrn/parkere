@@ -86,6 +86,7 @@ Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
      * @brief Computes planar shoelace area and centroid for a ring.
      * @param vertices Ring vertices without the closing vertex.
      * @return Absolute doubled area and centroid, or empty for invalid/zero area.
+     * @unverified Equivalence with math geo geometry is not established.
      */
     const auto ringAreaAndCentroid = [](const std::vector<parkere::geo::GeoPoint>& vertices)
         -> std::optional<std::pair<double, parkere::geo::GeoPoint>> {
@@ -236,7 +237,12 @@ Result<std::vector<ParkingAreaData>> TamperePolygonSource::fetchAreas() {
 
         ParkingAreaData area;
         area.name = std::move(name);
-        area.polygon = {id, centroid, capacity, {}, std::move(largestRing)};
+        area.polygon = {
+            parkere::parking::ParkingAreaId{id},
+            centroid,
+            capacity,
+            {},
+            std::move(largestRing)};
         area.restrictions = std::move(restrictions);
         areas.push_back(std::move(area));
     }

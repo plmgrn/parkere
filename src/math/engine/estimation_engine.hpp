@@ -24,6 +24,7 @@ namespace parkere::math::engine {
 
 /**
  * @brief Computes per-polygon estimates using injected last-good flow state.
+ * @policy Shared-pointer dependencies remain shared-owned by the engine.
  */
 class EstimationEngine {
 public:

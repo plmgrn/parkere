@@ -93,8 +93,8 @@ namespace parkere::math::traffic {
          * @brief Builds a count distribution from its expected vehicle count.
          * @param meanCount Expected number of vehicles in the bin.
          * @return A Gaussian count estimate.
-         * @note The current model assumes Poisson arrivals, so variance equals
-         * the mean; whether this fits the source data remains unverified.
+         * @assumption Count variance equals the mean under a Poisson model.
+         * @unverified Whether this variance model fits each traffic source is not confirmed.
          */
         stats::Gaussian countDistribution(double meanCount) {
             return {meanCount, meanCount};

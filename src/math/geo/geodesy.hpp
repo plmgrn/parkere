@@ -16,6 +16,7 @@ namespace parkere::math::geo {
  * @param b The destination point.
  * @return The distance in meters.
  * @note Uses the haversine formula and a spherical Earth model.
+ * @owner This is the canonical geodesic distance helper.
  */
 [[nodiscard]] common::Meters distanceMeters(const parkere::geo::GeoPoint& a,
                                             const parkere::geo::GeoPoint& b);
@@ -26,6 +27,7 @@ namespace parkere::math::geo {
  * @param b The destination point.
  * @return The initial bearing in degrees.
  * @note The result is normalized to the range [0, 360).
+ * @owner This is the canonical geodesic bearing helper.
  */
 [[nodiscard]] common::Degrees bearingDegrees(const parkere::geo::GeoPoint& a,
                                              const parkere::geo::GeoPoint& b);

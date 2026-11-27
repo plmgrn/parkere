@@ -40,6 +40,7 @@ Rectangle {
         }
     }
 
+    // @owner This presentation-only delay is owned by StatusBanner.
     Timer {
         id: successTimer
 

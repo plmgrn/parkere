@@ -35,7 +35,8 @@ public:
      * @param time Time to look up.
      * @return The matching snapshot with the latest bin start, or empty when none contains time.
      */
-    [[nodiscard]] std::optional<BinSnapshot> at(TimePoint time) const override;
+    [[nodiscard]] std::optional<BinSnapshot> at(
+        std::chrono::system_clock::time_point time) const override;
 
     /**
      * @brief Finds snapshots whose bins intersect a half-open time range.
@@ -43,7 +44,9 @@ public:
      * @param to Exclusive end of the requested range.
      * @return Copies of matching snapshots ordered by start time.
      */
-    [[nodiscard]] std::vector<BinSnapshot> range(TimePoint from, TimePoint to) const override;
+    [[nodiscard]] std::vector<BinSnapshot> range(
+        std::chrono::system_clock::time_point from,
+        std::chrono::system_clock::time_point to) const override;
 
     /**
      * @brief Finds the newest snapshot.

@@ -5,6 +5,7 @@
  * @brief Declares the estimate history storage interface.
  */
 
+#include <chrono>
 #include <optional>
 #include <vector>
 
@@ -37,18 +38,21 @@ public:
 
     /**
      * @brief Finds the snapshot whose bin contains a time.
-     * @param time Time to look up.
+     * @param time Time to look up, preserving system-clock precision.
      * @return The matching snapshot with the latest bin start, or empty when none contains time.
      */
-    [[nodiscard]] virtual std::optional<BinSnapshot> at(TimePoint time) const = 0;
+    [[nodiscard]] virtual std::optional<BinSnapshot> at(
+        std::chrono::system_clock::time_point time) const = 0;
 
     /**
      * @brief Finds snapshots whose bins intersect a half-open time range.
-     * @param from Inclusive start of the requested range.
-     * @param to Exclusive end of the requested range.
+     * @param from Inclusive start of the requested range, at system-clock precision.
+     * @param to Exclusive end of the requested range, at system-clock precision.
      * @return Matching snapshots ordered by bin start.
      */
-    [[nodiscard]] virtual std::vector<BinSnapshot> range(TimePoint from, TimePoint to) const = 0;
+    [[nodiscard]] virtual std::vector<BinSnapshot> range(
+        std::chrono::system_clock::time_point from,
+        std::chrono::system_clock::time_point to) const = 0;
 
     /**
      * @brief Finds the newest snapshot.

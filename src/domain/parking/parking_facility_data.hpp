@@ -6,6 +6,7 @@
  */
 
 #include "domain/geo/geo_point.hpp"
+#include "domain/parking/parking_ids.hpp"
 
 #include <optional>
 #include <string>
@@ -17,7 +18,8 @@ namespace parkere::parking {
  * @note Availability fields may be absent when the source has no valid report.
  */
 struct ParkingFacilityData {
-    std::string id;
+    /** @policy Stores the canonical identifier defined by ParkingFacilityId. */
+    ParkingFacilityId id;
     std::string name;
     geo::GeoPoint position;
     std::string status;

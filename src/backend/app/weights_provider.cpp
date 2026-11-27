@@ -83,7 +83,7 @@ std::string WeightsProvider::topologyKey(const std::vector<DirectedSensor>& sens
 
     // Weight entries contain polygon indices, so polygon order is part of the key.
     for (const ParkingPolygon& polygon : polygons) {
-        appendText(key, polygon.id);
+        appendText(key, polygon.id.value());
         appendNumber(key, polygon.centroid.lon);
         appendNumber(key, polygon.centroid.lat);
         appendCapacity(key, polygon.capacity);

@@ -5,6 +5,7 @@ Rectangle {
     id: panel
 
     property var facility: ({})
+    required property var facilityModel
     property double now: Date.now()
     signal closeRequested()
     onVisibleChanged: if (visible) now = Date.now()
@@ -29,7 +30,7 @@ Rectangle {
         const age = readingAge()
         if (isNaN(age))
             return "No reported availability"
-        if (age < -300000 || age > 900000)
+        if (!panel.facilityModel.isFacilityReportRecent(age))
             return "OUTDATED OR INVALID READING"
         if (facility.reportedCapacity <= 0)
             return "REPORTED CAPACITY UNAVAILABLE"

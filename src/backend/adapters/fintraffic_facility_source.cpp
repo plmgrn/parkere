@@ -143,7 +143,8 @@ Result<std::vector<ParkingFacilityData>> FintrafficFacilitySource::fetchFaciliti
                 return Error{Error::Code::InvalidArgument, "Fintraffic facility coordinates are invalid"};
 
             ParkingFacilityData facility;
-            facility.id = "fintraffic:" + std::to_string(id);
+            facility.id = parkere::parking::ParkingFacilityId{
+                "fintraffic:" + std::to_string(id)};
             facility.name = item.at("name").value("fi", std::string{});
             if (facility.name.empty())
                 return Error{Error::Code::InvalidArgument, "Fintraffic facility name is missing"};
