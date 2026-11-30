@@ -1,6 +1,6 @@
-#name: gather-traffic-lights
+name: gather-traffic-lights
 
-#on:
+on:
   schedule:
     - cron: "5 * * * *"          # hourly, each run polls internally for ~50 min
   workflow_dispatch:
